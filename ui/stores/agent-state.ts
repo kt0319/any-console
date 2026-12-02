@@ -26,6 +26,7 @@ export const useAgentStateStore = defineStore("agent-state", () => {
         const prevState = agentStates[sessionId];
         if (entry.state === "working") {
           if (prevState !== "working") workingStartedAt[sessionId] = Date.now();
+          delete doneSessions[sessionId];
         } else if (entry.state === "idle") {
           const startedAt = workingStartedAt[sessionId];
           if (prevState === "working" && startedAt !== undefined && Date.now() - startedAt >= WORKING_MIN_DURATION_MS) {

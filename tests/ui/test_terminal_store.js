@@ -324,6 +324,23 @@ describe("terminal store: agentStates", () => {
     }
   });
 
+  it("done中にworkingへ戻るとdoneSessionsはクリアされ、再度idleで立ち直す", () => {
+    vi.useFakeTimers();
+    try {
+      agentStore().applyAgentStates([{ session_id: "s1", state: "working" }]);
+      vi.advanceTimersByTime(WORKING_MIN_DURATION_MS);
+      agentStore().applyAgentStates([{ session_id: "s1", state: "idle" }]);
+      expect(agentStore().doneSessions.s1).toBe(true);
+      agentStore().applyAgentStates([{ session_id: "s1", state: "working" }]);
+      expect(agentStore().doneSessions.s1).toBeUndefined();
+      vi.advanceTimersByTime(WORKING_MIN_DURATION_MS);
+      agentStore().applyAgentStates([{ session_id: "s1", state: "idle" }]);
+      expect(agentStore().doneSessions.s1).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("switchTab でタブを見ると doneSessions がクリアされる", () => {
     seedTabs(store, [{ id: 1, sessionId: "s1" }]);
     vi.useFakeTimers();
