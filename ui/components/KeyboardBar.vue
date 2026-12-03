@@ -50,6 +50,7 @@
             class="quick-key quick-flick-arrow quick-modifier"
             :class="{ active: modifierState.shift }"
             @touchstart.prevent="shiftFlick.onStart"
+            @touchmove.prevent="shiftFlick.onMove"
             @touchend.prevent="shiftFlick.onEnd"
             @touchcancel="onQuickKeyCancel($event)"
             @click="toggleShift"
@@ -62,6 +63,7 @@
             class="quick-key quick-flick-arrow quick-modifier"
             :class="{ active: modifierState.ctrl }"
             @touchstart.prevent="ctrlFlick.onStart"
+            @touchmove.prevent="ctrlFlick.onMove"
             @touchend.prevent="ctrlFlick.onEnd"
             @touchcancel="onQuickKeyCancel($event)"
             @click="toggleCtrl"
@@ -75,6 +77,7 @@
           <div
             class="quick-key quick-flick-arrow"
             @touchstart.prevent="spaceFlick.onStart"
+            @touchmove.prevent="spaceFlick.onMove"
             @touchend.prevent="spaceFlick.onEnd"
             @touchcancel="onQuickKeyCancel($event)"
             @click="sendSpace"
@@ -136,6 +139,7 @@ import { useSnippetCycle } from "../composables/useSnippetCycle.ts";
 import { useKeyboardBarFlicks } from "../composables/useKeyboardBarFlicks.ts";
 import { useKeyboardBarState } from "../composables/useKeyboardBarState.ts";
 import { useQwertyKeyViews } from "../composables/useQwertyKeyViews.ts";
+import { showFlickDirection } from "../utils/flick-direction.ts";
 import KeyboardQwertyKey from "./KeyboardQwertyKey.vue";
 import KeyboardInput from "./KeyboardInput.vue";
 import SendSnippet from "./SendSnippet.vue";
@@ -170,6 +174,7 @@ function doReload() {
 
 function onQuickKeyCancel(e: Event) {
   (e.currentTarget as HTMLElement).classList.remove("pressed");
+  showFlickDirection(e.currentTarget as HTMLElement, null);
 }
 
 // showFnView は上段タブ（Fn）と KeyboardQwertyKey.vue の external-fn-view prop で共有する。

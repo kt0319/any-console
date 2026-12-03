@@ -25,6 +25,7 @@
               class="quick-key"
               :class="{ 'quick-flick-arrow': qwertyHasFlick(keyDef) }"
               @touchstart.prevent="onQwertyTouchStart($event)"
+              @touchmove.prevent="onQwertyTouchMove($event, keyDef)"
               @touchend.prevent="onQwertyTouchEnd($event, keyDef)"
               @touchcancel="onQuickKeyCancel($event)"
               @click="onQwertyTap(keyDef)"
@@ -60,6 +61,7 @@
             v-for="keyDef in numberKeys" :key="keyDef.key"
             class="quick-key quick-fn-key quick-flick-arrow"
             @touchstart.prevent="onFnNumberTouchStart"
+            @touchmove.prevent="onFnNumberTouchMove($event, keyDef)"
             @touchend.prevent="(e) => onFnNumberTouchEnd(e, keyDef)"
             @touchcancel="onQuickKeyCancel($event)"
             @click="sendKeyToTerminal({ key: keyDef.key })"
@@ -87,6 +89,7 @@ import { useQwertyKeyPress } from "../composables/useQwertyKeyPress.ts";
 import { useQwertyCamera } from "../composables/useQwertyCamera.ts";
 import { qwertyHasFlick, qwertyFlickUpLabel, qwertyDisplayLabel } from "../utils/qwerty-key.ts";
 import { restartTapBounce } from "../utils/dom.ts";
+import { showFlickDirection } from "../utils/flick-direction.ts";
 
 const props = defineProps({
   active: { type: Boolean, default: false },
@@ -124,8 +127,8 @@ const { cameraInputEl, openCamera, onCameraFileChange } = useQwertyCamera({
 });
 
 const {
-  onQwertyTouchStart, onQwertyTouchEnd, onQwertyTap,
-  onFnNumberTouchStart, onFnNumberTouchEnd,
+  onQwertyTouchStart, onQwertyTouchMove, onQwertyTouchEnd, onQwertyTap,
+  onFnNumberTouchStart, onFnNumberTouchMove, onFnNumberTouchEnd,
 } = useQwertyKeyPress({
   modifierState, sendKeyToTerminal, openCamera,
 });
@@ -140,6 +143,7 @@ function displayLabel(keyDef: QwertyKeyDef) {
 
 function onQuickKeyCancel(e: Event) {
   (e.currentTarget as HTMLElement).classList.remove("pressed");
+  showFlickDirection(e.currentTarget as HTMLElement, null);
 }
 
 function onModifierKeyStart(e: Event) {

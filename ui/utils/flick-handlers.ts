@@ -1,4 +1,5 @@
 import { FLICK_THRESHOLD } from "./constants.ts";
+import { resolveFlickDirection, showFlickDirection } from "./flick-direction.ts";
 
 type FlickActions = {
   up?: () => void;
@@ -9,7 +10,7 @@ type FlickActions = {
 };
 
 export function createFlickHandlers(actions: FlickActions = {}) {
-  const { up, down, left, right, tap } = actions;
+  const { tap } = actions;
   let startX = 0;
   let startY = 0;
   return {
@@ -18,16 +19,19 @@ export function createFlickHandlers(actions: FlickActions = {}) {
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
     },
+    onMove(e: TouchEvent) {
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      showFlickDirection(e.currentTarget as HTMLElement, resolveFlickDirection(dx, dy, FLICK_THRESHOLD));
+    },
     onEnd(e: TouchEvent) {
-      (e.currentTarget as HTMLElement).classList.remove("pressed");
+      const el = e.currentTarget as HTMLElement;
+      el.classList.remove("pressed");
+      showFlickDirection(el, null);
       const dx = e.changedTouches[0].clientX - startX;
       const dy = e.changedTouches[0].clientY - startY;
-      const absX = Math.abs(dx);
-      const absY = Math.abs(dy);
-      if (absY > absX && dy < -FLICK_THRESHOLD) up?.();
-      else if (absY > absX && dy > FLICK_THRESHOLD) down?.();
-      else if (absX > absY && dx < -FLICK_THRESHOLD) left?.();
-      else if (absX > absY && dx > FLICK_THRESHOLD) right?.();
+      const direction = resolveFlickDirection(dx, dy, FLICK_THRESHOLD);
+      if (direction) actions[direction]?.();
       else tap?.();
     },
   };

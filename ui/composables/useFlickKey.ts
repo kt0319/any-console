@@ -2,6 +2,7 @@ import {
   LONG_PRESS_MS, FLICK_THRESHOLD,
   REPEAT_DELAY, REPEAT_INTERVAL, MIN_REPEAT_INTERVAL, REPEAT_ACCELERATION,
 } from "../utils/constants.ts";
+import { dominantFlickDirection, showFlickDirection } from "../utils/flick-direction.ts";
 
 type FlickKeyDef = { key: string };
 
@@ -70,6 +71,7 @@ export function attachFlickKey(
     const dy = e.touches[0].clientY - startY;
     const key = resolveKey(dx, dy, FLICK_THRESHOLD);
     cancelLongPress();
+    showFlickDirection(el, key ? dominantFlickDirection(dx, dy) : null);
     if (!key) { stopRepeat(); return; }
     if (opts.onFlick && opts.onFlick(key, dx, dy)) { stopRepeat(); return; }
     if (repeatingKey && repeatingKey.key === key.key) return;
@@ -82,6 +84,7 @@ export function attachFlickKey(
   el.addEventListener("touchend", (e) => {
     if (e.cancelable) e.preventDefault();
     el.classList.remove("pressed");
+    showFlickDirection(el, null);
     cancelLongPress();
     lastTouchTimestamp = Date.now();
     if (longPressFired) return;
@@ -99,6 +102,7 @@ export function attachFlickKey(
 
   el.addEventListener("touchcancel", () => {
     el.classList.remove("pressed");
+    showFlickDirection(el, null);
     stopRepeat();
     cancelLongPress();
     lastTouchTimestamp = Date.now();
