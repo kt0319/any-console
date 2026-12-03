@@ -22,6 +22,11 @@
       </ul>
       <div v-else class="session-sidebar-empty">No sessions</div>
 
+      <button type="button" class="session-sidebar-open-row" @click="openSessionView('SessionOpenHome')">
+        <span class="mdi mdi-plus session-sidebar-icon" aria-hidden="true"></span>
+        <span>Open session</span>
+      </button>
+
       <!-- タブがまだ無いワークスペースの承認待ちdispatch。通常のセッション行と同じ見た目で、Pendingバッジと非アクティブ色だけで区別する。 -->
       <template v-if="pendingDispatchWorkspaces.length > 0">
         <ul class="session-sidebar-list session-sidebar-list-pending">
@@ -62,6 +67,7 @@ import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
 import { useDockerContainers } from "../composables/useDockerContainers.ts";
 import { useDispatchQueue } from "../composables/useDispatchQueue.ts";
 import { useSessionListOverlay } from "../composables/useSessionListOverlay.ts";
+import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useInfoPillActions } from "../composables/useInfoPillActions.ts";
 import { useTabClose } from "../composables/useTabClose.ts";
 import { useSplitDropDrag } from "../composables/useSplitDropDrag.ts";
@@ -77,7 +83,6 @@ type SessionItem = ReturnType<typeof sessionSidebarItems>[number];
 type PendingDispatchItem = ReturnType<typeof pendingDispatchSidebarItems>[number];
 
 // セッション一覧オーバーレイ（SessionListPanel.vue）の中身。行の組み立ては ui/utils/session-sidebar.ts。
-// Open Session/Settingsはタブバーのボタンから独立して開くため、このビューからは遷移しない。
 
 const terminalStore = useTerminalStore();
 const agentStateStore = useAgentStateStore();
@@ -85,6 +90,7 @@ const layoutStore = useLayoutStore();
 const workspaceStore = useWorkspaceStore();
 const { confirmAndCloseTab } = useTabClose();
 const { close: closeSessionList } = useSessionListOverlay();
+const { openView: openSessionView } = useSessionOpenNav();
 
 // GitHub連携のあるワークスペースごとにPR/Actionsをポーリングする（差分開始/停止は useGitHubPollingFor に集約）。
 const githubWorkspaceKeys = computed(() => {
@@ -273,6 +279,35 @@ onBeforeUnmount(() => {
 
 /* 共通見た目は、このビューのpending dispatch行とSessionSidebarRow.vueがscopedを跨いで共有するため ui/styles/session-sidebar.css に集約している。 */
 
+
+/* セッション行（session-sidebar.css）と左端・高さ・区切り線を揃える。 */
+.session-sidebar-open-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px 0 16px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.session-sidebar-open-row:active {
+  background: var(--bg-tertiary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .session-sidebar-open-row:hover {
+    background: var(--accent-bg-12);
+  }
+}
 
 .session-sidebar-empty {
   padding: 16px 12px;

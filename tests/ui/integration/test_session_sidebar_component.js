@@ -87,6 +87,15 @@ describe("SessionSidebar: セッション選択とモバイル全面表示", () 
     localStorage.removeItem("any_console_session_sidebar_width");
   });
 
+  it("一覧末尾の Open session ボタンで Open Session を開く", async () => {
+    seedSidebar({ panelBottom: true });
+    const { useSessionOpenNav } = await import("../../../ui/composables/useSessionOpenNav.ts");
+    const { isOpen, closeNav } = useSessionOpenNav();
+    await wrapper.findAll("button").find((b) => b.text() === "Open session").trigger("click");
+    expect(isOpen.value).toBe(true);
+    closeNav();
+  });
+
   it("エージェント状態がある行は行2のブランチアイコンを、ステータスのアイコンに置き換える", async () => {
     const { terminalStore } = seedSidebar();
     useAgentStateStore().agentStates.s1 = "working";
