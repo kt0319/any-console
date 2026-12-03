@@ -72,4 +72,22 @@ describe("SessionOpenHome: タブ無しのカテゴリセクション", () => {
     expect(head.attributes("aria-expanded")).toBe("true");
     expect(body().style.display).not.toBe("none");
   });
+
+  it("ワークスペースが無いときだけ Add workspace ボタンを出し、追加画面を開く", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => [] })));
+    vi.resetModules();
+    setActivePinia(createPinia());
+    const { default: SessionOpenHome } = await import("../../../ui/components/SessionOpenHome.vue");
+    const pushView = vi.fn();
+    const wrapper = mount(SessionOpenHome, { global: { provide: { modalTitle: ref(""), pushView } } });
+    await flushPromises();
+
+    await wrapper.findAll("button").find((b) => b.text() === "Add workspace").trigger("click");
+    expect(pushView).toHaveBeenCalledWith("WorkspaceAdd");
+  });
+
+  it("ワークスペースがあれば Add workspace ボタンを出さない", async () => {
+    const wrapper = await mountSessionOpenHome();
+    expect(wrapper.findAll("button").filter((b) => b.text() === "Add workspace")).toHaveLength(0);
+  });
 });

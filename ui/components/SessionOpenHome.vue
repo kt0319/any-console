@@ -79,9 +79,12 @@
           />
         </template>
 
-        <div v-if="workspaceStore.allWorkspaces.length === 0" class="workspace-list-empty">
-          No workspaces. Add one from Settings &rsaquo; Edit Workspaces
-        </div>
+        <template v-if="workspaceStore.allWorkspaces.length === 0">
+          <div class="workspace-list-empty">No workspaces to display</div>
+          <button type="button" class="list-outline-btn" @click="pushView('WorkspaceAdd')">
+            <span class="mdi mdi-plus" aria-hidden="true"></span> Add workspace
+          </button>
+        </template>
         </template>
       </div>
       </div>
@@ -116,6 +119,7 @@ import { useCollapsedWorkspaceGroups } from "../composables/useCollapsedWorkspac
 // default null はテスト用。実行時は常に provide されるため non-null で扱う。
 const modalView = useModalView();
 const modalTitle = modalView.modalTitle!;
+const pushView = modalView.pushView!;
 const popView = modalView.popView!;
 const { canNavigateBack, closeNav } = useSessionOpenNav();
 modalTitle.value = "Open Session";
