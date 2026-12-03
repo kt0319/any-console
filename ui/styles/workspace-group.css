@@ -1,4 +1,4 @@
-/* ワークスペースのグループ見出し（SessionOpenHome の一覧 / Job タブのカテゴリ共通） */
+/* ワークスペースのグループ見出しと一覧の空表示（SessionOpenHome / WorkspaceEditList / JobEditList 共通） */
 
 .ws-group-header:not(:first-child) {
   margin-top: 4px;
@@ -49,4 +49,11 @@
   .ws-group-toggle:hover {
     color: var(--text-primary);
   }
+}
+
+.workspace-list-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
 }

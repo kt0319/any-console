@@ -32,6 +32,12 @@ import SendHistory from "./SendHistory.vue";
 import NotificationConfig from "./NotificationConfig.vue";
 import CircleKeypadConfig from "./CircleKeypadConfig.vue";
 import PreviewConfig from "./PreviewConfig.vue";
+import WorkspaceEditList from "./WorkspaceEditList.vue";
+import WorkspaceAddView from "./WorkspaceAddView.vue";
+import WorkspaceEditPane from "./WorkspaceEditPane.vue";
+import JobEditList from "./JobEditList.vue";
+import JobConfig from "./JobConfig.vue";
+import IconPicker from "./IconPicker.vue";
 
 // 歯車ボタンから開くSettings系列の全面オーバーレイ。シェルはModalShell.vueに共通化済みで、ここはビュー列挙とuseSettingsNav.tsへの配線のみ。
 
@@ -60,6 +66,12 @@ const VIEWS: Record<string, unknown> = {
   NotificationConfig,
   CircleKeypadConfig,
   PreviewConfig,
+  WorkspaceEditList,
+  WorkspaceAdd: WorkspaceAddView,
+  WorkspaceEdit: WorkspaceEditPane,
+  JobEditList,
+  JobConfig,
+  IconPicker,
 };
 
 function close() {

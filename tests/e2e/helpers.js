@@ -161,8 +161,9 @@ export async function openWorkspaces(page) {
 
 
 export async function openAddWorkspace(page) {
-  await openWorkspaces(page);
-  await page.locator('[data-tooltip="Add workspace"]').click();
+  await openSettingsModal(page);
+  await openSettingsView(page, "Edit Workspaces");
+  await page.locator(".edit-workspaces .list-outline-btn").click();
 }
 
 /** 既存セッションがあると resume されてタブが開くため、Get Started メニューかタブのどちらかの表示をブート完了とみなす。 */

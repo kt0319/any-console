@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { test, expect, loadToken, login, deleteWorkspaceViaApi, openWorkspaces, openAddWorkspace, TOKEN_REQUIRED_MSG } from "./helpers.js";
+import { test, expect, loadToken, login, deleteWorkspaceViaApi, openWorkspaces, openAddWorkspace, openSettingsModal, openSettingsView, TOKEN_REQUIRED_MSG } from "./helpers.js";
 
 test.describe.configure({ mode: "serial" });
 
@@ -43,9 +43,9 @@ test.describe("workspace lifecycle", () => {
     await page.locator(".ws-add-input").fill(wsDir);
     await page.locator(".ws-add-submit-btn").click();
 
-    // 登録成功後は Workspaces 一覧へ戻る（Settings → Workspaces → Add Workspace の1つ上）。
-    await expect(page.locator(".modal-title")).toHaveText("Open Session", { timeout: 10_000 });
-    await expect(page.locator(".ws-list-name", { hasText: wsName })).toBeVisible({ timeout: 10_000 });
+    // 登録成功後は1つ上の Edit Workspaces へ戻る。
+    await expect(page.locator(".modal-title")).toHaveText("Edit Workspaces", { timeout: 10_000 });
+    await expect(page.locator(".edit-workspace-name", { hasText: wsName })).toBeVisible({ timeout: 10_000 });
   });
 
   test("Add Workspace 画面から Add group ダイアログを開ける", async ({ page }) => {
@@ -91,14 +91,14 @@ test.describe("workspace lifecycle", () => {
     await expect(page.locator(".form-message.error")).toContainText("Directory does not exist", { timeout: 5000 });
   });
 
-  test("Workspaces 一覧に表示され、Edit から Delete できる（確認ダイアログあり）", async ({ page }) => {
-    await openWorkspaces(page);
-    await expect(page.locator(".modal-title")).toHaveText("Open Session");
+  test("Edit Workspaces に表示され、そこから Delete できる（確認ダイアログあり）", async ({ page }) => {
+    await openSettingsModal(page);
+    await openSettingsView(page, "Edit Workspaces");
 
-    const row = page.locator(".ws-list-item", { has: page.locator(".ws-list-name", { hasText: wsName }) });
+    const row = page.locator(".edit-workspace-row", { hasText: wsName });
     await expect(row).toBeVisible({ timeout: 10_000 });
 
-    await row.locator('.ws-list-edit-btn[aria-label="Edit workspace"]').click();
+    await row.click();
     await expect(page.locator(".modal-title")).toHaveText(wsName);
     await page.locator('[aria-label="Add group"]').click();
     await expect(page.locator(".ws-group-dialog")).toBeVisible({ timeout: 5000 });
@@ -116,6 +116,7 @@ test.describe("workspace lifecycle", () => {
     await expect(dialog).toBeVisible({ timeout: 5000 });
     await dialog.locator(".dialog-btn-ok").click();
     await expect(page.locator(".toast", { hasText: `Deleted "${wsName}"` })).toBeVisible({ timeout: 5000 });
-    await expect(page.locator(".ws-list-name", { hasText: wsName })).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.locator(".modal-title")).toHaveText("Edit Workspaces");
+    await expect(row).toHaveCount(0, { timeout: 10_000 });
   });
 });

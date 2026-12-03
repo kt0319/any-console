@@ -2,7 +2,7 @@ import { on } from "../app-bridge.ts";
 import { createViewStackNav } from "./createViewStackNav.ts";
 import { useExclusiveOverlay } from "./useExclusiveOverlay.ts";
 
-// Open Session系列（SessionOpenHome/WorkspaceAdd/WorkspaceEdit/JobConfig/IconPicker）専用のビュースタック（SessionOpenModal.vueがホスト）。
+// Open Session系列（SessionOpenHome/WorkspaceAdd/IconPicker）専用のビュースタック（SessionOpenModal.vueがホスト）。
 // SettingsやSessionListとは独立して開閉する。実装本体は createViewStackNav.ts。
 // isOpenはスタック深さでは判定できない（SessionOpenHomeルート自体が「開いている」状態）ため明示的なrefで持つ。
 

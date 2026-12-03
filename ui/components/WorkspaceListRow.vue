@@ -31,9 +31,6 @@
         <button type="button" class="ws-list-job-btn hover-bg-text" aria-label="Select job" data-tooltip="Select job" @click.stop="$emit('selectJob', ws)">
           <span class="mdi mdi-play-circle-outline" aria-hidden="true"></span>
         </button>
-        <button type="button" class="ws-list-edit-btn hover-bg-text" aria-label="Edit workspace" data-tooltip="Edit workspace" @click.stop="$emit('edit', ws)">
-          <span class="mdi mdi-pencil-outline"></span>
-        </button>
       </div>
     </div>
     <div v-if="worktrees.length" class="ws-list-worktrees">
@@ -70,7 +67,7 @@ const props = defineProps({
   isRunning: { type: Function as PropType<(name: string, action: string) => boolean>, required: true },
 });
 
-defineEmits(["tap", "selectJob", "openChanges", "gitAction", "edit", "removeWorktree", "dragStart"]);
+defineEmits(["tap", "selectJob", "openChanges", "gitAction", "removeWorktree", "dragStart"]);
 
 function pushActionFor(ws: Record<string, any>) {
   return ws.has_upstream === false ? "push-upstream" : "push";
@@ -281,24 +278,6 @@ function pushActionFor(ws: Record<string, any>) {
   padding: 0 6px;
   font-size: 11px;
   line-height: 1;
-}
-
-/* SessionOpenHome.vue のグループヘッダー編集ボタンと同一スタイル（scoped のため両方で定義）。 */
-.ws-list-edit-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  margin-left: 4px;
-  padding: 0;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text-muted);
-  font-size: 14px;
-  cursor: pointer;
 }
 
 .ws-list-mini-btn {

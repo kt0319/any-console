@@ -36,37 +36,24 @@ describe("SessionOpenHome: タブ無しのカテゴリセクション", () => {
     localStorage.clear();
   });
 
-  it("タブは無く、Workspace / Sessions / Job のセクションを順に1つのリストへ並べる", async () => {
+  it("タブは無く、Sessions / Workspace のセクションを順に1つのリストへ並べる", async () => {
     const wrapper = await mountSessionOpenHome();
     expect(wrapper.findAll("[role=tab]")).toHaveLength(0);
-    expect(sectionTitles(wrapper)).toEqual(["Workspace", "Sessions", "Job"]);
+    expect(sectionTitles(wrapper)).toEqual(["Sessions", "Workspace"]);
   });
 
-  it("Workspace セクションにワークスペース一覧と Add workspace ボタンを出す", async () => {
+  it("Workspace セクションは一覧だけを出し、追加・編集のボタンは置かない", async () => {
     const wrapper = await mountSessionOpenHome();
     expect(wrapper.find(".terminal-ws-list").exists()).toBe(true);
-    expect(wrapper.find('[aria-label="Add workspace"]').exists()).toBe(true);
+    expect(wrapper.find('[aria-label="Add workspace"]').exists()).toBe(false);
     expect(wrapper.find('[aria-label="Add group"]').exists()).toBe(false);
+    expect(wrapper.find('[aria-label="Edit workspace"]').exists()).toBe(false);
   });
 
   it("Sessions セクションに New terminal ボタンを出す", async () => {
     const wrapper = await mountSessionOpenHome();
     expect(wrapper.findAll('[aria-label="New terminal"]')).toHaveLength(1);
     expect(wrapper.text()).toContain("No detached sessions");
-  });
-
-  it("Job セクションに Add job ボタンと、Global・ワークスペース固有のジョブを出す", async () => {
-    const wrapper = await mountSessionOpenHome();
-    await flushPromises();
-    const jobs = wrapper.find(".session-open-jobs");
-    expect(wrapper.findAll('[aria-label="Add job"]')).toHaveLength(1);
-    expect(jobs.findAll(".ws-group-title").map((h) => h.text())).toEqual(["Global", "alpha"]);
-    expect(jobs.find(".ws-group-header .mdi-earth").exists()).toBe(true);
-    expect(jobs.findAll(".job-default-badge").map((b) => b.text())).toEqual(["default"]);
-    expect(jobs.text()).not.toContain("empty");
-    expect(jobs.findAll(".job-item-label").map((l) => l.text())).toEqual(["Terminal", "Deploy", "Build"]);
-    expect(jobs.findAll('[aria-label="Edit"]')).toHaveLength(2);
-    expect(jobs.findAll('[aria-label^="Run "]').map((b) => b.attributes("aria-label"))).toEqual(["Run Build"]);
   });
 
   it("セクション見出しをタップすると中身を開閉し、状態を localStorage に保存する", async () => {
@@ -84,20 +71,5 @@ describe("SessionOpenHome: タブ無しのカテゴリセクション", () => {
     await head.trigger("click");
     expect(head.attributes("aria-expanded")).toBe("true");
     expect(body().style.display).not.toBe("none");
-  });
-
-  it("Job セクションのワークスペース見出しをタップすると、そのジョブ行を開閉する", async () => {
-    const wrapper = await mountSessionOpenHome();
-    await flushPromises();
-    const jobs = wrapper.find(".session-open-jobs");
-    const toggle = jobs.findAll(".ws-group-toggle").find((t) => t.text() === "alpha");
-    const buildRow = () => jobs.findAll(".job-item-row").find((r) => r.text().includes("Build"));
-    expect(toggle.attributes("aria-expanded")).toBe("true");
-    expect(buildRow().element.style.display).not.toBe("none");
-
-    await toggle.trigger("click");
-    expect(toggle.attributes("aria-expanded")).toBe("false");
-    expect(buildRow().element.style.display).toBe("none");
-    expect(JSON.parse(localStorage.getItem("any_console_collapsed_workspace_groups"))).toContain("job:alpha");
   });
 });

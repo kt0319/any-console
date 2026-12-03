@@ -655,3 +655,23 @@ describe("a11y: TerminalSettingsModal", () => {
     wrapper.unmount();
   });
 });
+
+describe("a11y: 設定の編集一覧", () => {
+  it.each(["WorkspaceEditList", "JobEditList"])("%s に a11y 違反が無い", async (name) => {
+    setActivePinia(createPinia());
+    const responses = {
+      "/groups": [],
+      "/workspaces": [{ name: "alpha", path: "/alpha" }],
+      "/common/jobs": { deploy: { label: "Deploy", command: "echo" } },
+      "/jobs/workspaces": { alpha: {} },
+    };
+    vi.stubGlobal("fetch", vi.fn(async (url) => ({ ok: true, status: 200, json: async () => responses[url] ?? [] })));
+    const { default: component } = name === "WorkspaceEditList"
+      ? await import("../../../ui/components/WorkspaceEditList.vue")
+      : await import("../../../ui/components/JobEditList.vue");
+    const wrapper = mount(component, { attachTo: document.body, global: { provide: { modalTitle: ref(""), pushView: vi.fn() } } });
+    await flushPromises();
+    await expectNoA11yViolations(wrapper.element);
+    wrapper.unmount();
+  });
+});

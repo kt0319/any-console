@@ -1,5 +1,8 @@
 <template>
-  <div class="session-open-jobs">
+  <div class="modal-scroll-body edit-jobs">
+    <button type="button" class="list-outline-btn" @click="addJob">
+      <span class="mdi mdi-plus" aria-hidden="true"></span> Add job
+    </button>
     <div v-if="isLoading" class="workspace-list-empty loading-dots">Loading</div>
     <template v-else>
       <section v-for="category in categories" :key="category.key">
@@ -11,15 +14,12 @@
           <span class="mdi ws-group-chevron" :class="collapsedGroups.has(category.collapseKey) ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" @click="toggleGroup(category.collapseKey)"></span>
         </div>
         <div v-for="job in category.jobs" v-show="!collapsedGroups.has(category.collapseKey)" :key="job.name" class="job-item-row hover-bg" :class="{ 'job-item-detached': job.detached }">
-          <div class="job-item session-open-job-name">
+          <div class="job-item edit-job-name">
             <span class="job-item-icon" v-html="renderIconStr(job.icon || 'mdi-play', job.icon_color, 18)"></span>
             <span class="job-item-label">{{ job.label || job.name }}</span>
             <span v-if="job.default" class="job-default-badge" data-tooltip="Runs when a workspace is tapped">default</span>
           </div>
-          <button v-if="category.workspace" type="button" class="job-item-edit-btn session-open-job-run" data-tooltip="Run" :aria-label="`Run ${job.label || job.name}`" @click="runJob(category.workspace, job)">
-            <span class="mdi mdi-play" aria-hidden="true"></span>
-          </button>
-          <button v-if="!job.builtin" type="button" class="job-item-edit-btn session-open-job-edit" data-tooltip="Edit" aria-label="Edit" @click="editJob(category.workspace, job)">
+          <button v-if="!job.builtin" type="button" class="job-item-edit-btn" data-tooltip="Edit" aria-label="Edit" @click="editJob(category.workspace, job)">
             <span class="mdi mdi-pencil-outline" aria-hidden="true"></span>
           </button>
         </div>
@@ -30,10 +30,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useCollapsedWorkspaceGroups } from "../composables/useCollapsedWorkspaceGroups.ts";
-import { useRunJob } from "../composables/useRunJob.ts";
+import { useModalView } from "../composables/useModalView.ts";
 import { useApi } from "../composables/useApi.ts";
 import { useBusListener } from "../composables/useBusListener.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
@@ -54,12 +54,14 @@ interface Job {
   builtin?: boolean;
 }
 
-const pushView = inject<(view: string, state?: Record<string, any>) => void>("pushView")!;
+// default null はテスト用。実行時は常に provide されるため non-null で扱う。
+const modalView = useModalView();
+const pushView = modalView.pushView!;
+modalView.modalTitle!.value = "Edit Jobs";
 const GLOBAL_JOB_ICON = "mdi-earth";
 
 const workspaceStore = useWorkspaceStore();
 const { collapsedGroups, toggleGroup } = useCollapsedWorkspaceGroups();
-const { runJobInWorkspace } = useRunJob();
 const { apiGet } = useApi();
 
 const jobsByWorkspace = ref<Record<string, Record<string, Omit<Job, "name">>>>({});
@@ -114,8 +116,13 @@ async function loadJobs() {
   }
 }
 
-async function runJob(workspace: Record<string, any>, job: Job) {
-  await runJobInWorkspace(workspace, job);
+function addJob() {
+  pushView("JobConfig", {
+    workspaceName: "",
+    isCommon: true,
+    jobEntry: null,
+    onReturn: () => emit("jobs:refresh"),
+  });
 }
 
 function editJob(workspace: Record<string, any> | null, job: Job) {
@@ -133,11 +140,7 @@ onMounted(loadJobs);
 </script>
 
 <style scoped>
-.session-open-job-name {
+.edit-job-name {
   cursor: default;
-}
-
-.session-open-job-run {
-  margin-right: 6px;
 }
 </style>

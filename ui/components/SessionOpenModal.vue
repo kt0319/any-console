@@ -21,8 +21,6 @@ import { provideModalView } from "../composables/useModalView.ts";
 import ModalShell from "./ModalShell.vue";
 import SessionOpenHome from "./SessionOpenHome.vue";
 import WorkspaceAddView from "./WorkspaceAddView.vue";
-import WorkspaceEditPane from "./WorkspaceEditPane.vue";
-import JobConfig from "./JobConfig.vue";
 import IconPicker from "./IconPicker.vue";
 
 // Settings/セッション一覧とは独立したビュースタック（useSessionOpenNav）を持つ Open Session 系のモーダル。
@@ -42,8 +40,6 @@ provideModalView({
 const VIEWS: Record<string, unknown> = {
   SessionOpenHome,
   WorkspaceAdd: WorkspaceAddView,
-  WorkspaceEdit: WorkspaceEditPane,
-  JobConfig,
   IconPicker,
 };
 

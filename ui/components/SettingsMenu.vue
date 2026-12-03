@@ -2,6 +2,18 @@
   <div class="modal-scroll-body">
     <div class="settings-menu">
       <div class="settings-category-head">
+        <span class="settings-category-title">Manage</span>
+      </div>
+      <div class="settings-menu-group">
+        <button type="button" class="settings-menu-item" @click="pushView('WorkspaceEditList')">
+          <span class="mdi mdi-folder-edit-outline"></span> Edit Workspaces
+        </button>
+        <button type="button" class="settings-menu-item" @click="pushView('JobEditList')">
+          <span class="mdi mdi-playlist-edit"></span> Edit Jobs
+        </button>
+      </div>
+
+      <div class="settings-category-head">
         <span class="settings-category-title">Customize</span>
       </div>
       <div class="settings-menu-group">

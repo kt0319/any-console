@@ -1,5 +1,7 @@
 // Settings メニュー（SettingsMenu.vue）の遷移先。コマンドパレットから直接開くために使う。
 export const SETTINGS_VIEW_ENTRIES = [
+  { view: "WorkspaceEditList", label: "Edit Workspaces", icon: "mdi-folder-edit-outline" },
+  { view: "JobEditList", label: "Edit Jobs", icon: "mdi-playlist-edit" },
   { view: "TerminalConfig", label: "Terminal", icon: "mdi-format-font-size-increase" },
   { view: "EditorConfig", label: "Editor", icon: "mdi-application-edit-outline" },
   { view: "DisplayConfig", label: "Display", icon: "mdi-monitor-eye" },

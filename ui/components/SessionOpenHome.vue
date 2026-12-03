@@ -15,12 +15,23 @@
       </template>
 
       <div class="settings-category-head">
+        <button type="button" class="open-session-section-toggle" :aria-expanded="!collapsedGroups.has('section:sessions')" @click="toggleGroup('section:sessions')">
+          <span class="settings-category-title">Sessions</span>
+        </button>
+        <button type="button" class="ws-toolbar-btn ws-toolbar-btn-terminal hover-bg-text" aria-label="New terminal" data-tooltip="New terminal" @click="openBareTerminal">
+          <span class="mdi mdi-console"></span>
+          <span class="ws-toolbar-btn-label">New terminal</span>
+        </button>
+        <span class="mdi open-session-section-chevron" :class="collapsedGroups.has('section:sessions') ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" @click="toggleGroup('section:sessions')"></span>
+      </div>
+      <div v-show="!collapsedGroups.has('section:sessions')">
+      <DetachedSessionsList v-if="detachedSessions.length" />
+      <div v-else class="workspace-list-empty">No detached sessions</div>
+      </div>
+
+      <div class="settings-category-head">
         <button type="button" class="open-session-section-toggle" :aria-expanded="!collapsedGroups.has('section:workspace')" @click="toggleGroup('section:workspace')">
           <span class="settings-category-title">Workspace</span>
-        </button>
-        <button type="button" class="ws-toolbar-btn ws-toolbar-btn-terminal hover-bg-text" aria-label="Add workspace" data-tooltip="Add workspace" @click="pushView('WorkspaceAdd')">
-          <span class="mdi mdi-plus"></span>
-          <span class="ws-toolbar-btn-label">Add workspace</span>
         </button>
         <span class="mdi open-session-section-chevron" :class="collapsedGroups.has('section:workspace') ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" @click="toggleGroup('section:workspace')"></span>
       </div>
@@ -63,46 +74,16 @@
             @select-job="selectJob"
             @open-changes="openChanges"
             @git-action="doAction"
-            @edit="openEditWs"
             @remove-worktree="removeWorktree"
             @drag-start="(e: PointerEvent) => onDragStart(e, flatIdx)"
           />
         </template>
 
         <div v-if="workspaceStore.allWorkspaces.length === 0" class="workspace-list-empty">
-          No workspaces to display
+          No workspaces. Add one from Settings &rsaquo; Edit Workspaces
         </div>
         </template>
       </div>
-      </div>
-
-      <div class="settings-category-head">
-        <button type="button" class="open-session-section-toggle" :aria-expanded="!collapsedGroups.has('section:sessions')" @click="toggleGroup('section:sessions')">
-          <span class="settings-category-title">Sessions</span>
-        </button>
-        <button type="button" class="ws-toolbar-btn ws-toolbar-btn-terminal hover-bg-text" aria-label="New terminal" data-tooltip="New terminal" @click="openBareTerminal">
-          <span class="mdi mdi-console"></span>
-          <span class="ws-toolbar-btn-label">New terminal</span>
-        </button>
-        <span class="mdi open-session-section-chevron" :class="collapsedGroups.has('section:sessions') ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" @click="toggleGroup('section:sessions')"></span>
-      </div>
-      <div v-show="!collapsedGroups.has('section:sessions')">
-      <DetachedSessionsList v-if="detachedSessions.length" />
-      <div v-else class="workspace-list-empty">No detached sessions</div>
-      </div>
-
-      <div class="settings-category-head">
-        <button type="button" class="open-session-section-toggle" :aria-expanded="!collapsedGroups.has('section:job')" @click="toggleGroup('section:job')">
-          <span class="settings-category-title">Job</span>
-        </button>
-        <button type="button" class="ws-toolbar-btn ws-toolbar-btn-terminal hover-bg-text" aria-label="Add job" data-tooltip="Add job" @click="openAddJob">
-          <span class="mdi mdi-plus"></span>
-          <span class="ws-toolbar-btn-label">Add job</span>
-        </button>
-        <span class="mdi open-session-section-chevron" :class="collapsedGroups.has('section:job') ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" @click="toggleGroup('section:job')"></span>
-      </div>
-      <div v-show="!collapsedGroups.has('section:job')">
-      <SessionOpenJobsTab />
       </div>
     </div>
 
@@ -120,7 +101,6 @@ import { useDetachedSessions } from "../composables/useDetachedSessions.ts";
 import { useApi } from "../composables/useApi.ts";
 import { useWorktreeRemoveConfirm } from "../composables/useWorktreeRemoveConfirm.ts";
 import RecentJobsList from "./RecentJobsList.vue";
-import SessionOpenJobsTab from "./SessionOpenJobsTab.vue";
 import WorkspaceJobDialog from "./WorkspaceJobDialog.vue";
 import { useDefaultJob } from "../composables/useDefaultJob.ts";
 import { useRunJob } from "../composables/useRunJob.ts";
@@ -136,7 +116,6 @@ import { useCollapsedWorkspaceGroups } from "../composables/useCollapsedWorkspac
 // default null はテスト用。実行時は常に provide されるため non-null で扱う。
 const modalView = useModalView();
 const modalTitle = modalView.modalTitle!;
-const pushView = modalView.pushView!;
 const popView = modalView.popView!;
 const { canNavigateBack, closeNav } = useSessionOpenNav();
 modalTitle.value = "Open Session";
@@ -215,15 +194,6 @@ function openBareTerminal() {
   bridgeEmit("terminal:launch", {});
 }
 
-function openAddJob() {
-  pushView("JobConfig", {
-    workspaceName: "",
-    isCommon: true,
-    jobEntry: null,
-    onReturn: () => bridgeEmit("jobs:refresh"),
-  });
-}
-
 const { defaultJob, loadDefaultJob } = useDefaultJob();
 const { runJobInWorkspace } = useRunJob();
 const jobDialog = ref<InstanceType<typeof WorkspaceJobDialog> | null>(null);
@@ -245,10 +215,6 @@ function openChanges(ws: Record<string, any>) {
   // WorkspaceDetailはSettingsのスタックとは独立しているため、他のピル等と
   // 同じgit:openFileModalイベント経由で開く（useSettingsNav.ts参照）。
   bridgeEmit("git:openFileModal", { pane: "changes" });
-}
-
-function openEditWs(ws: Record<string, any>) {
-  pushView("WorkspaceEdit", { workspace: ws });
 }
 
 function removeWorktree(base: Record<string, any>, wt: Record<string, any>) {
@@ -370,13 +336,6 @@ onBeforeUnmount(() => {
 
 .ws-toolbar-btn-label {
   font-size: 12px;
-}
-
-.workspace-list-empty {
-  padding: 16px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 </style>

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { test, expect, BASE_URL, loadToken, login, bearerHeaders, deleteWorkspaceViaApi, openWorkspaces, useLoginWithSessionCleanup, TOKEN_REQUIRED_MSG } from "./helpers.js";
+import { test, expect, BASE_URL, loadToken, login, bearerHeaders, deleteWorkspaceViaApi, openWorkspaces, openSettingsModal, openSettingsView, useLoginWithSessionCleanup, TOKEN_REQUIRED_MSG } from "./helpers.js";
 
 const COMMIT_MSG_INITIAL = "feat: e2e 初期コミット";
 const COMMIT_MSG_UI = "test: e2e からのコミット";
@@ -189,12 +189,13 @@ test.describe("workspace detail panes", () => {
     git(wsDir, "checkout", branchName);
   });
 
-  test("ワークスペース一覧のAdd jobでジョブを追加し、インライン展開したJobsから実行できる（確認ダイアログあり）", async ({ page }) => {
+  test("Edit JobsのAdd jobでジョブを追加し、ワークスペース一覧のSelect jobから実行できる（確認ダイアログあり）", async ({ page }) => {
     const jobLabel = "E2E Job";
     const jobCommand = "echo job-e2e-$((40+2))";
 
-    await openWorkspaces(page);
-    await page.locator('[aria-label="Add job"]').click();
+    await openSettingsModal(page);
+    await openSettingsView(page, "Edit Jobs");
+    await page.locator(".edit-jobs .list-outline-btn").click();
     await expect(page.locator(".modal-title")).toHaveText("Add Job", { timeout: 5000 });
     await page.locator(".ws-settings-row", { hasText: "Scope" }).locator("select").selectOption(wsName);
     await page.locator('input[placeholder="Display name"]').fill(jobLabel);
@@ -203,7 +204,8 @@ test.describe("workspace detail panes", () => {
     await page.locator(".form-check-label", { hasText: "Confirm dialog" }).locator("input").check();
     await page.locator("button.primary", { hasText: "Save" }).click();
 
-    await expect(page.locator(".modal-title")).toHaveText("Open Session", { timeout: 10_000 });
+    await expect(page.locator(".modal-title")).toHaveText("Edit Jobs", { timeout: 10_000 });
+    await openWorkspaces(page);
     const row = page.locator(".ws-list-item", { has: page.locator(".ws-list-header-label", { hasText: wsName }) });
     await row.locator('[aria-label="Select job"]').click();
     const jobItem = page.locator(".ws-job-dialog .job-item-row", { has: page.locator(".job-item-label", { hasText: jobLabel }) });

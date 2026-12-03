@@ -42,7 +42,7 @@
     <button
       v-if="hasMoreRecentJobs"
       type="button"
-      class="recent-jobs-more hover-bg-text"
+      class="recent-jobs-more list-outline-btn"
       @click="showMore"
     >
       <span class="mdi mdi-chevron-down"></span>
@@ -193,25 +193,4 @@ function showMore() {
     background: var(--error-bg-20, rgba(255, 85, 114, 0.15));
   }
 }
-
-.recent-jobs-more {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
-  background: transparent;
-  border: none;
-  border-radius: var(--radius);
-  color: var(--text-muted);
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.recent-jobs-more .mdi {
-  font-size: 20px;
-}
-
 </style>

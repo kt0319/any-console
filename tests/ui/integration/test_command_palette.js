@@ -148,7 +148,7 @@ describe("コマンドパレット（サイドバー統合）", () => {
 
       expect(activeLabel()).toBe("Settings");
       await input.trigger("keydown", { key: "ArrowUp" });
-      expect(activeLabel()).toBe("Settings | Terminal");
+      expect(activeLabel()).toBe("Settings | Edit Workspaces");
       await input.trigger("keydown", { key: "ArrowDown" });
       expect(activeLabel()).toBe("Settings");
       wrapper.unmount();

@@ -2,10 +2,12 @@
  * 設定モーダルの全ビューの E2E スモーク。全メニュー項目が開け、タイトル（戻るボタン）でメニューへ戻れることを確認する。
  * Auth / System Info（末尾の Backup & Restore 含む）は代表的な表示内容も検証する（読み取りのみ）。
  */
-import { test, expect, loadToken, login, openSettingsModal, openSettingsView, openAddWorkspace, TOKEN_REQUIRED_MSG } from "./helpers.js";
+import { test, expect, loadToken, login, openSettingsModal, openSettingsView, TOKEN_REQUIRED_MSG } from "./helpers.js";
 
-// メニューラベル → 遷移後のモーダルタイトル。Workspaces/Add Workspace・Send Snippet/Send History は設定メニュー外の導線のため対象外。
+// メニューラベル → 遷移後のモーダルタイトル。Add Workspace・Send Snippet/Send History は設定メニュー外の導線のため対象外。
 const SETTINGS_VIEWS = [
+  ["Edit Workspaces", "Edit Workspaces"],
+  ["Edit Jobs", "Edit Jobs"],
   ["Terminal", "Terminal"],
   ["Editor", "Editor"],
   ["Display", "Display"],
@@ -33,11 +35,12 @@ test.describe("settings views", () => {
     }
   });
 
-  test("Workspaces の「+」から Add Workspace が開いて戻れる", async ({ page }) => {
-    await openAddWorkspace(page);
+  test("Edit Workspaces から Add Workspace が開いて戻れる", async ({ page }) => {
+    await openSettingsView(page, "Edit Workspaces");
+    await page.locator(".edit-workspaces .list-outline-btn").click();
     await expect(page.locator(".modal-title")).toHaveText("Add Workspace", { timeout: 10_000 });
     await page.locator(".modal-title-wrap").click();
-    await expect(page.locator(".modal-title")).toHaveText("Open Session", { timeout: 5000 });
+    await expect(page.locator(".modal-title")).toHaveText("Edit Workspaces", { timeout: 5000 });
   });
 
   test("Auth ビューにトークン設定状態と自デバイスが表示される", async ({ page }) => {
