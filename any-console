@@ -22,8 +22,12 @@ is_macos() { [ "$OS_NAME" = "Darwin" ]; }
 # ユーザー域で実行する LaunchAgent を使う。sudo 不要。
 LAUNCHD_LABEL="net.highedge.any-console"
 LAUNCHD_PLIST="$HOME/Library/LaunchAgents/$LAUNCHD_LABEL.plist"
-# journalctl が無いため stdout/stderr はログファイルへ出す。
-LOG_FILE="$SCRIPT_DIR/logs/$SERVICE_NAME.log"
+# journalctl が無いため、ログはサーバが logs/ へ日付別ファイルに書き出し、保持日数
+# （ANY_CONSOLE_LOG_RETENTION_DAYS、既定 90）を超えたものを自動削除する。
+# STDERR_LOG_FILE には panic など tracing を経由しない出力だけが残る（日付別ファイルの
+# 自動削除の対象にならないよう any-console. で始まらない名前にする）。
+LOG_DIR="$SCRIPT_DIR/logs"
+STDERR_LOG_FILE="$LOG_DIR/stderr.log"
 
 # このスクリプトがバイナリ配布レイアウト（install.shが`~/.any-console`へ
 # 展開したもの。server/Cargo.tomlを含むソースツリーが無い）で動いているか、
@@ -891,6 +895,14 @@ generate_plist() {
     <string>$data_dir_xml</string>
 "
   fi
+  ssl_env+="    <key>ANY_CONSOLE_LOG_DIR</key>
+    <string>${LOG_DIR//&/\&amp;}</string>
+"
+  if [ -n "${ANY_CONSOLE_LOG_RETENTION_DAYS:-}" ]; then
+    ssl_env+="    <key>ANY_CONSOLE_LOG_RETENTION_DAYS</key>
+    <string>${ANY_CONSOLE_LOG_RETENTION_DAYS//[^0-9]/}</string>
+"
+  fi
   # LaunchAgent はユーザーセッション内で動くため UserName 不要。
   # agent も最小 env のため PATH（Homebrew 含む）と HOME を明示する。
   # ProcessType=Interactive は必須: 未指定だと GUI セッション内のバックグラウンド
@@ -923,9 +935,9 @@ $ssl_env  </dict>
   <key>ProcessType</key>
   <string>Interactive</string>
   <key>StandardOutPath</key>
-  <string>$LOG_FILE</string>
+  <string>/dev/null</string>
   <key>StandardErrorPath</key>
-  <string>$LOG_FILE</string>
+  <string>$STDERR_LOG_FILE</string>
 </dict>
 </plist>
 PLIST
@@ -1060,11 +1072,13 @@ cmd_status() {
 
 cmd_logs() {
   if is_macos; then
-    if [ ! -f "$LOG_FILE" ]; then
-      warn "No log file yet at $LOG_FILE (start the service first)."
+    local latest_log
+    latest_log=$(ls -1 "$LOG_DIR"/"$SERVICE_NAME".????-??-??.log 2>/dev/null | tail -n 1)
+    if [ -z "$latest_log" ]; then
+      warn "No log file yet under $LOG_DIR (start the service first)."
       return 0
     fi
-    tail -n 50 -f "$LOG_FILE"
+    tail -n 50 -f "$latest_log"
   else
     journalctl -u "$SERVICE_NAME" -f --no-pager -n 50
   fi

@@ -51,6 +51,7 @@ url = "2.5.8"
 # 一切影響しない（依存として取得されるがコード上は#[cfg(feature=...)]の
 # 中でしか使われない）。
 include_dir = { version = "0.7", optional = true }
+tracing-appender = "0.2"
 
 [features]
 embed-assets = ["dep:include_dir"]

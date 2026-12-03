@@ -64,12 +64,10 @@ async fn main() {
         .install_default()
         .expect("failed to install rustls aws-lc crypto provider");
 
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-        )
-        .init();
+    if let Err(e) = any_console_server::logging::init_from_env() {
+        eprintln!("logging setup failed: {e}");
+        std::process::exit(1);
+    }
 
     match any_console_server::rlimit::raise_nofile_limit() {
         Ok((before, after)) => tracing::info!("nofile limit soft={before} -> {after}"),

@@ -248,13 +248,15 @@ For the systemd (Linux) and launchd (macOS) setups, all operations go through th
 ./any-console stop         Stop the service           (systemctl / launchctl)
 ./any-console restart      Restart the service        (systemctl / launchctl)
 ./any-console status       Show status (service state, URL, version)
-./any-console logs         Show service logs          (journalctl / log file)
+./any-console logs         Show service logs          (journalctl / latest file under logs/)
 ./any-console run          Run in foreground (no service; any OS)
 ./any-console hooks-setup  Register Claude Code hooks for accurate agent state detection
 ./any-console https-setup  Issue / renew a Tailscale cert for direct-port dev previews
 ./any-console uninstall    Remove the service registration, optionally clean up files
 ./any-console version      Show version
 ```
+
+On macOS the server writes daily files `logs/any-console.YYYY-MM-DD.log` and deletes files beyond the retention period (default 90 days). To change it, run `ANY_CONSOLE_LOG_RETENTION_DAYS=30 ./any-console setup` (the value is stored in the launchd plist). On Linux, journald handles log retention.
 
 `run` skips the service manager entirely and starts the server binary directly in the foreground. Useful for WSL or for quick test runs without registering a service.
 
