@@ -169,6 +169,7 @@ export const STASH_CACHE_TTL_MS = 5 * 60 * 1000;
 export const ERROR_DEDUP_WINDOW_MS = 5000;
 export const TOAST_SWIPE_DISMISS_PX = 40;
 export const TOAST_TAP_MAX_DELTA_PX = 5;
+export const TOAST_TOP_GAP_PX = 8;
 export const ICON_GRID_MAX_DISPLAY = 200;
 
 export const SESSION_SIDEBAR_DEFAULT_WIDTH_PX = 320;

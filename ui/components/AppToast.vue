@@ -28,7 +28,7 @@
 
 <script setup lang="ts">
 import { ref, nextTick } from "vue";
-import { TOAST_DEFAULT_DURATION_MS, TOAST_SWIPE_DISMISS_PX, TOAST_TAP_MAX_DELTA_PX } from "../utils/constants.ts";
+import { TOAST_DEFAULT_DURATION_MS, TOAST_SWIPE_DISMISS_PX, TOAST_TAP_MAX_DELTA_PX, TOAST_TOP_GAP_PX } from "../utils/constants.ts";
 import { emit } from "../app-bridge.ts";
 import { copyText } from "../utils/clipboard.ts";
 
@@ -51,8 +51,14 @@ interface ToastItem {
 let idCounter = 0;
 const toasts = ref<ToastItem[]>([]);
 
+// タブバーに重ねないようターミナル領域の上端を基準にする。ログイン画面にはこの領域が無いので画面上端になる。
+function toastBaseTop() {
+  const contentArea = document.querySelector(".content-area");
+  return (contentArea ? contentArea.getBoundingClientRect().top : 0) + TOAST_TOP_GAP_PX;
+}
+
 function restack() {
-  let offset = 24;
+  let offset = toastBaseTop();
   for (const toast of toasts.value) {
     toast.top = offset;
     offset += 48;
@@ -114,7 +120,7 @@ function dismissByKey(key: string) {
 function show(message: string | { message?: string } | null | undefined, type = "error", duration = TOAST_DEFAULT_DURATION_MS, action: ToastAction | null = null, key: string | null = null) {
   const text = typeof message === "string" ? message : String(message?.message || message || "Unknown error");
   const id = ++idCounter;
-  const toast: ToastItem = { id, message: text, lines: text.split("\n"), type, top: 24, action, key, swipeDy: 0 };
+  const toast: ToastItem = { id, message: text, lines: text.split("\n"), type, top: toastBaseTop(), action, key, swipeDy: 0 };
   toasts.value.push(toast);
   nextTick(restack);
   if (duration > 0) {

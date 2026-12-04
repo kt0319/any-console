@@ -9,6 +9,7 @@ vi.mock("../../../ui/utils/constants.ts", () => ({
   TOAST_DEFAULT_DURATION_MS: 5000,
   TOAST_SWIPE_DISMISS_PX: 40,
   TOAST_TAP_MAX_DELTA_PX: 5,
+  TOAST_TOP_GAP_PX: 8,
 }));
 
 // Teleport to="body" のため wrapper.find() ではなく document.body から検索する
