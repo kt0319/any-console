@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
 .session-sidebar-list {
   list-style: none;
   margin: 0;
-  padding: 0 0 4px;
+  padding: 0;
 }
 
 /* 承認待ち行は開いているセッションより沈んだ見た目にして非アクティブと分かるようにする。 */
@@ -294,7 +294,6 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--accent);
   font-size: 14px;
-  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
