@@ -14,32 +14,9 @@
           <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideTabPosition" value="bottom" /> Bottom</label>
         </div>
       </div>
-      <div class="display-settings-field">
-        <span class="display-settings-field-label">Title bar</span>
-        <div class="display-settings-radio-row">
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideTitleBarPosition" value="off" /> Off</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideTitleBarPosition" value="top" /> Top</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideTitleBarPosition" value="bottom" /> Bottom</label>
-        </div>
-      </div>
-      <div class="display-settings-field">
-        <span class="display-settings-field-label">Keyboard bar</span>
-        <div class="display-settings-radio-row">
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideKeyboardBarMode" value="off" /> Off</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideKeyboardBarMode" value="sidebar" /> Beside sidebar</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideKeyboardBarMode" value="full" /> Full width</label>
-        </div>
-      </div>
-      <div class="display-settings-field">
-        <span class="display-settings-field-label">Info Pills</span>
-        <div class="display-settings-radio-row">
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideInfoPillMode" value="off" /> Off</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideInfoPillMode" value="float-top" /> Float (Top)</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideInfoPillMode" value="float-bottom" /> Float (Bottom)</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideInfoPillMode" value="bar-top" /> Bar (Top)</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideInfoPillMode" value="bar-bottom" /> Bar (Bottom)</label>
-        </div>
-      </div>
+      <DisplayToggleChoice v-model="layoutPrefs.wideTitleBarPosition" label="Title bar" :groups="TITLE_BAR_GROUPS" default-on="top" />
+      <DisplayToggleChoice v-model="layoutPrefs.wideKeyboardBarMode" label="Keyboard bar" :groups="KEYBOARD_BAR_GROUPS" default-on="sidebar" />
+      <DisplayToggleChoice v-model="layoutPrefs.wideInfoPillMode" label="Info Pills" :groups="INFO_PILL_GROUPS" default-on="float-top" />
     </div>
     <div class="settings-item">
       <span class="settings-item-label">Narrow screen (folded / portrait phone, etc.)</span>
@@ -51,31 +28,14 @@
           <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowTabPosition" value="bottom" /> Bottom</label>
         </div>
       </div>
+      <DisplayToggleChoice v-model="layoutPrefs.narrowTitleBarPosition" label="Title bar" :groups="TITLE_BAR_GROUPS" default-on="bottom" />
       <div class="display-settings-field">
-        <span class="display-settings-field-label">Title bar</span>
-        <div class="display-settings-radio-row">
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowTitleBarPosition" value="off" /> Off</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowTitleBarPosition" value="top" /> Top</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowTitleBarPosition" value="bottom" /> Bottom</label>
-        </div>
+        <label class="form-check-label display-settings-field-label">
+          <input type="checkbox" v-model="layoutPrefs.narrowKeyboardBar" />
+          Keyboard bar
+        </label>
       </div>
-      <div class="display-settings-field">
-        <span class="display-settings-field-label">Keyboard bar</span>
-        <div class="display-settings-radio-row">
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowKeyboardBar" :value="false" /> Off</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowKeyboardBar" :value="true" /> On</label>
-        </div>
-      </div>
-      <div class="display-settings-field">
-        <span class="display-settings-field-label">Info Pills</span>
-        <div class="display-settings-radio-row">
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowInfoPillMode" value="off" /> Off</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowInfoPillMode" value="float-top" /> Float (Top)</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowInfoPillMode" value="float-bottom" /> Float (Bottom)</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowInfoPillMode" value="bar-top" /> Bar (Top)</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowInfoPillMode" value="bar-bottom" /> Bar (Bottom)</label>
-        </div>
-      </div>
+      <DisplayToggleChoice v-model="layoutPrefs.narrowInfoPillMode" label="Info Pills" :groups="INFO_PILL_GROUPS" default-on="float-bottom" />
     </div>
     <div v-if="!infoPillConfig.loaded" class="text-muted-center loading-dots">Loading</div>
     <template v-else>
@@ -103,7 +63,7 @@
       <input type="checkbox" v-model="debugMode" />
       <div class="settings-toggle-copy">
         <span class="settings-item-label">Debug mode</span>
-        <span class="settings-note">Show real-time logs (WS / API / events) in the title bar instead of the tab title. Requires the title bar to be enabled above (has no effect if set to Off).</span>
+        <span class="settings-note">Show real-time logs (WS / API / events) in the title bar instead of the tab title. Requires the title bar to be enabled above.</span>
       </div>
     </label>
     <div class="settings-item" :class="{ 'display-settings-disabled': !debugMode }">
@@ -123,6 +83,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import DisplayToggleChoice from "./DisplayToggleChoice.vue";
 import { useDebugMode, useDebugLevels } from "../composables/useDebugMode.ts";
 import { useLayoutPrefs } from "../composables/useLayoutPrefs.ts";
 import { DEFAULT_LAYOUT_PREFS } from "../utils/layout-prefs.ts";
@@ -130,6 +91,11 @@ import { DEBUG_LEVELS, MOBILE_BREAKPOINT_PX } from "../utils/constants.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import { useInfoPillConfigStore } from "../stores/info-pill-config.ts";
 import { INFO_PILLS } from "../utils/info-pills.ts";
+
+const POSITION_GROUP = { name: "position", options: [{ value: "top", label: "Top" }, { value: "bottom", label: "Bottom" }] };
+const TITLE_BAR_GROUPS = [POSITION_GROUP];
+const KEYBOARD_BAR_GROUPS = [{ name: "width", checkbox: { label: "Full width (below the sidebar)", checked: "full", unchecked: "sidebar" } }];
+const INFO_PILL_GROUPS = [{ name: "style", checkbox: { label: "Float", checked: "float", unchecked: "bar" } }, POSITION_GROUP];
 
 const { modalTitle } = useModalView();
 const debugMode = useDebugMode();
@@ -207,8 +173,13 @@ onMounted(() => { modalTitle!.value = "Display"; });
   margin-top: 8px;
 }
 
-.display-settings-field-label {
-  display: block;
+.display-settings-field :deep(.display-settings-choices) {
+  padding-left: 24px;
+}
+
+.display-settings-field-label,
+.display-settings-field :deep(.display-settings-field-label) {
+  display: flex;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
