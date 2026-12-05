@@ -743,10 +743,8 @@ mod tests {
     async fn start_proxy_pipes_data_bidirectionally() {
         let (state, _dir) = test_state();
         let _ = state.preview.tls.set(None);
-        let up_port = free_port();
-        let up_listener = tokio::net::TcpListener::bind(("127.0.0.1", up_port))
-            .await
-            .unwrap();
+        let up_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let up_port = up_listener.local_addr().unwrap().port();
         tokio::spawn(async move {
             if let Ok((mut sock, _)) = up_listener.accept().await {
                 let mut buf = [0u8; 64];
