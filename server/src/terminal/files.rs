@@ -93,9 +93,10 @@ pub async fn download_terminal_session_file(
     Path(session_id): Path<String>,
     _auth: RequireAuth,
     QueryParams(query): QueryParams<crate::git_files::DownloadQuery>,
+    headers: HeaderMap,
 ) -> Result<Response, ApiError> {
     let root = terminal_session_root(&state, &session_id).await?;
-    crate::git_files::download_under(&root, &query.path).await
+    crate::git_files::download_under(&root, &query.path, &headers).await
 }
 
 #[derive(Deserialize)]
@@ -204,9 +205,10 @@ pub async fn download_terminal_session_open_path(
     Path(session_id): Path<String>,
     _auth: RequireAuth,
     QueryParams(query): QueryParams<FileContentQuery>,
+    headers: HeaderMap,
 ) -> Result<Response, ApiError> {
     let target = resolve_terminal_open_file(&state, &session_id, &query.path).await?;
-    crate::git_files::download_file(&target).await
+    crate::git_files::download_file(&target, &headers).await
 }
 
 #[cfg(test)]

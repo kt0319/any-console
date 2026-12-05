@@ -3,11 +3,14 @@ import { useApi } from "./useApi.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
 import {
+  terminalSessionDownloadPath,
   terminalSessionFileContentPath,
   terminalSessionFilesPath,
+  workspaceDownloadPath,
   workspaceFileContentPath,
   workspaceFilesPath,
 } from "../utils/endpoints.ts";
+import { withMediaUrl } from "../utils/media-preview.ts";
 
 export function useFileBrowserNav({ getTerminalSessionId = () => "" }: {
   getTerminalSessionId?: () => string,
@@ -38,6 +41,12 @@ export function useFileBrowserNav({ getTerminalSessionId = () => "" }: {
     const workspace = workspaceStore.selectedWorkspace;
     if (!workspace) return "";
     return workspaceFileContentPath(workspace, path);
+  }
+
+  function resolveDownloadUrl(path: string) {
+    const sessionId = getTerminalSessionId();
+    if (sessionId) return terminalSessionDownloadPath(sessionId, path);
+    return workspaceDownloadPath(workspaceStore.selectedWorkspace!, path);
   }
 
   async function fetchInto(
@@ -78,9 +87,10 @@ export function useFileBrowserNav({ getTerminalSessionId = () => "" }: {
   async function openFile(path: string) {
     const endpoint = resolveFileEndpoint(path);
     if (!endpoint) return;
+    const downloadUrl = resolveDownloadUrl(path);
 
     await fetchInto(endpoint, "Could not open file", "openFile", (data) => {
-      fileContent.value = data;
+      fileContent.value = withMediaUrl(data, downloadUrl);
     });
   }
 

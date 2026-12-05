@@ -4,8 +4,9 @@ import { useGitStore } from "../stores/git.ts";
 import { useApi } from "./useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
 import { colorDiff, escapeDiffHtml } from "../utils/diff-color.ts";
-import { workspaceFileContentPath } from "../utils/endpoints.ts";
+import { workspaceDownloadPath, workspaceFileContentPath } from "../utils/endpoints.ts";
 import { isNewFileDiffStatus } from "../utils/git.ts";
+import { withMediaUrl } from "../utils/media-preview.ts";
 
 export function useFileDiff({ getDiffFile, getDiffMessage, getDiffCommitHash }: {
   getDiffFile: () => string | null,
@@ -33,7 +34,7 @@ export function useFileDiff({ getDiffFile, getDiffMessage, getDiffCommitHash }: 
       try {
         const { ok, data } = await getWithRetry(apiGet, workspaceFileContentPath(workspace, file));
         if (ok && data) {
-          diffNewFileContent.value = data;
+          diffNewFileContent.value = withMediaUrl(data, workspaceDownloadPath(workspace, file));
           diffHtml.value = "";
           return;
         }

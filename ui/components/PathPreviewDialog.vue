@@ -71,7 +71,8 @@ import { stepZoom } from "../utils/pinch-zoom.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { emit } from "../app-bridge.ts";
-import { terminalSessionOpenPath } from "../utils/endpoints.ts";
+import { terminalSessionOpenPath, terminalSessionOpenPathDownload } from "../utils/endpoints.ts";
+import { imageSourceOf, withMediaUrl } from "../utils/media-preview.ts";
 
 const { apiGet } = useApi();
 const { downloadTerminalOpenedPath } = useWorkspaceFile();
@@ -86,7 +87,7 @@ const zoomLabel = computed(() => `${Math.round(imageZoom.value * 100)}%`);
 const isDirectory = computed(() => !!directory.value);
 const dialogTitle = computed(() => (isDirectory.value ? "Preview directory" : "Preview file"));
 const parentPath = computed(() => path.value.replace(/\/[^/]*\/?$/, "") || "/");
-const isImage = computed(() => !!(fileContent.value?.image && fileContent.value?.data_url));
+const isImage = computed(() => !!imageSourceOf(fileContent.value));
 
 function download() {
   return downloadTerminalOpenedPath(sessionId.value, path.value);
@@ -128,7 +129,7 @@ async function openPath(requested: string) {
     directory.value = data;
     return;
   }
-  fileContent.value = data;
+  fileContent.value = withMediaUrl(data, terminalSessionOpenPathDownload(sessionId.value, requested));
 }
 
 useBusListener("terminal:path", ({ path: requested, sessionId: requestedSessionId }) => {

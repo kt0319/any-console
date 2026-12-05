@@ -832,6 +832,62 @@ async fn download_with_non_ascii_filename_succeeds_with_rfc5987_header() {
 }
 
 #[tokio::test]
+async fn download_serves_byte_ranges_for_media_preview() {
+    let front = spawn_front().await;
+    std::fs::write(front.ws_path.join("clip.mp4"), b"0123456789").unwrap();
+    std::fs::write(front.ws_path.join("page.html"), b"<script></script>").unwrap();
+    let get = |path: &str, range: Option<&str>| {
+        let mut request = common::client()
+            .get(format!(
+                "http://{}/workspaces/repo/download?path={path}",
+                front.addr
+            ))
+            .bearer_auth(TOKEN);
+        if let Some(range) = range {
+            request = request.header("range", range);
+        }
+        async move { request.send().await.unwrap() }
+    };
+
+    let partial = get("clip.mp4", Some("bytes=2-5")).await;
+    assert_eq!(partial.status(), 206);
+    assert_eq!(partial.headers()["content-type"], "video/mp4");
+    assert_eq!(partial.headers()["content-range"], "bytes 2-5/10");
+    assert_eq!(partial.headers()["content-length"], "4");
+    assert_eq!(partial.bytes().await.unwrap().as_ref(), b"2345");
+
+    let full = get("clip.mp4", None).await;
+    assert_eq!(full.status(), 200);
+    assert_eq!(full.headers()["accept-ranges"], "bytes");
+    assert!(full.headers()["content-disposition"]
+        .to_str()
+        .unwrap()
+        .starts_with("attachment"));
+    assert_eq!(full.bytes().await.unwrap().as_ref(), b"0123456789");
+
+    let outside = get("clip.mp4", Some("bytes=20-")).await;
+    assert_eq!(outside.status(), 416);
+    assert_eq!(outside.headers()["content-range"], "bytes */10");
+
+    let html = get("page.html", None).await;
+    assert_eq!(html.headers()["content-type"], "application/octet-stream");
+
+    let unauthenticated = common::client()
+        .get(format!(
+            "http://{}/workspaces/repo/download?path=clip.mp4",
+            front.addr
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(unauthenticated.status(), 401);
+
+    let content = get_json(&front, "/workspaces/repo/file-content?path=clip.mp4").await;
+    assert_eq!(content["video"], true);
+    assert_eq!(content["streamable"], true);
+}
+
+#[tokio::test]
 async fn worktree_create_list_delete() {
     let front = spawn_front().await;
     let resp = post_json(

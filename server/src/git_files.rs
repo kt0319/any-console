@@ -5,11 +5,12 @@ use std::sync::Arc;
 
 use axum::body::Body;
 use axum::extract::{Multipart, Path, State};
-use axum::http::{header, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::auth::RequireAuth;
@@ -30,13 +31,39 @@ const MAX_AUDIO_PREVIEW_SIZE: u64 = 20 * 1024 * 1024;
 
 const BINARY_EXTENSIONS: &[&str] = &[
     ".zip", ".gz", ".tar", ".bz2", ".7z", ".rar", ".exe", ".dll", ".so", ".dylib", ".bin", ".pdf",
-    ".doc", ".docx", ".xls", ".xlsx", ".mp4", ".avi", ".mov", ".mkv", ".woff", ".woff2", ".ttf",
-    ".otf", ".eot",
+    ".doc", ".docx", ".xls", ".xlsx", ".mp4", ".m4v", ".webm", ".avi", ".mov", ".mkv", ".woff",
+    ".woff2", ".ttf", ".otf", ".eot",
 ];
 const IMAGE_EXTENSIONS: &[&str] = &[
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".svg",
 ];
 const AUDIO_EXTENSIONS: &[&str] = &[".wav", ".mp3"];
+
+/// ダウンロード経路から `<video>` / `<img>` で直接再生する拡張子の Content-Type。
+/// `nosniff` が付くため、ここに無いものは `application/octet-stream` で返す。
+fn streamable_media_type(ext: &str) -> Option<&'static str> {
+    match ext {
+        ".mp4" | ".m4v" => Some("video/mp4"),
+        ".mov" => Some("video/quicktime"),
+        ".webm" => Some("video/webm"),
+        ".gif" => Some("image/gif"),
+        _ => None,
+    }
+}
+
+/// 作業ツリーのファイルにだけ付ける（git ref 版の内容はダウンロード経路で取得できないため）。
+/// GIF はサイズ超過で data URL を返せない時だけ対象。
+fn mark_streamable(response: &mut Value, ext: &str) {
+    let Some(media_type) = streamable_media_type(ext) else {
+        return;
+    };
+    if media_type.starts_with("video/") {
+        response["video"] = json!(true);
+    } else if response["too_large"] != true {
+        return;
+    }
+    response["streamable"] = json!(true);
+}
 
 /// インラインプレビュー（data URL で返す）する種別。`flag` は応答に立てる真偽フィールド名。
 fn media_preview_kind(ext: &str) -> Option<(&'static str, u64)> {
@@ -131,7 +158,9 @@ pub(crate) fn read_file_content_response(path: &str, target: &FsPath) -> Result<
     } else {
         Vec::new()
     };
-    Ok(build_content_response(path, &ext, &raw, size))
+    let mut response = build_content_response(path, &ext, &raw, size);
+    mark_streamable(&mut response, &ext);
+    Ok(response)
 }
 
 async fn gitignored_names(target: &FsPath) -> std::collections::HashSet<String> {
@@ -732,34 +761,105 @@ pub async fn download(
     Path(name): Path<String>,
     _auth: RequireAuth,
     QueryParams(q): QueryParams<DownloadQuery>,
+    headers: HeaderMap,
 ) -> Result<Response, ApiError> {
     let ws_path = resolve_workspace_path(&state.config, &name).await?;
-    download_under(&ws_path, &q.path).await
+    download_under(&ws_path, &q.path, &headers).await
 }
 
-/// 検証済みのファイルをそのまま添付ファイルとして返す。
-pub async fn download_file(target: &FsPath) -> Result<Response, ApiError> {
-    let file = tokio::fs::File::open(target)
+#[derive(Debug, PartialEq)]
+enum ByteRange {
+    Full,
+    Partial { start: u64, end: u64 },
+    Unsatisfiable,
+}
+
+/// 単一の `bytes=` 範囲だけを扱う。解釈できない指定と複数範囲は RFC 9110 に従い無視して全体を返す。
+fn parse_byte_range(header_value: Option<&str>, size: u64) -> ByteRange {
+    let Some((first, last)) = header_value
+        .and_then(|v| v.strip_prefix("bytes="))
+        .and_then(|v| v.split_once('-'))
+    else {
+        return ByteRange::Full;
+    };
+    let number = |s: &str| s.trim().parse::<u64>().ok();
+    let (start, end) = match (first.trim(), last.trim()) {
+        ("", suffix) => match number(suffix) {
+            Some(0) => return ByteRange::Unsatisfiable,
+            Some(length) => (size.saturating_sub(length), size.saturating_sub(1)),
+            None => return ByteRange::Full,
+        },
+        (first, "") => match number(first) {
+            Some(start) => (start, size.saturating_sub(1)),
+            None => return ByteRange::Full,
+        },
+        (first, last) => match (number(first), number(last)) {
+            (Some(start), Some(end)) if start <= end => (start, end.min(size.saturating_sub(1))),
+            _ => return ByteRange::Full,
+        },
+    };
+    if start >= size {
+        return ByteRange::Unsatisfiable;
+    }
+    ByteRange::Partial { start, end }
+}
+
+/// 検証済みのファイルを添付ファイルとして返す。動画のシークのため Range に対応する。
+pub async fn download_file(target: &FsPath, headers: &HeaderMap) -> Result<Response, ApiError> {
+    let mut file = tokio::fs::File::open(target)
         .await
         .map_err(|e| map_io_error("Read failed", e))?;
-    let stream = tokio_util::io::ReaderStream::new(file);
+    let size = file
+        .metadata()
+        .await
+        .map_err(|e| map_io_error("Stat failed", e))?
+        .len();
     let filename = target
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    Ok(attachment_response(
-        Body::from_stream(stream),
-        &filename,
-        "application/octet-stream",
-    ))
+    let media_type =
+        streamable_media_type(&ext_of(&filename)).unwrap_or("application/octet-stream");
+    let requested = headers.get(header::RANGE).and_then(|v| v.to_str().ok());
+    let (status, start, length) = match parse_byte_range(requested, size) {
+        ByteRange::Full => (StatusCode::OK, 0, size),
+        ByteRange::Partial { start, end } => (StatusCode::PARTIAL_CONTENT, start, end - start + 1),
+        ByteRange::Unsatisfiable => {
+            return Ok((
+                StatusCode::RANGE_NOT_SATISFIABLE,
+                [(header::CONTENT_RANGE, format!("bytes */{size}"))],
+            )
+                .into_response());
+        }
+    };
+    file.seek(std::io::SeekFrom::Start(start))
+        .await
+        .map_err(|e| map_io_error("Read failed", e))?;
+    let stream = tokio_util::io::ReaderStream::new(file.take(length));
+    let mut response = attachment_response(Body::from_stream(stream), &filename, media_type);
+    *response.status_mut() = status;
+    let response_headers = response.headers_mut();
+    response_headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    response_headers.insert(header::CONTENT_LENGTH, HeaderValue::from(length));
+    if status == StatusCode::PARTIAL_CONTENT {
+        let content_range = format!("bytes {start}-{}/{size}", start + length - 1);
+        if let Ok(value) = HeaderValue::from_str(&content_range) {
+            response_headers.insert(header::CONTENT_RANGE, value);
+        }
+    }
+    Ok(response)
 }
 
 /// `root` 配下のファイルを返す。ディレクトリは zip 化して返す。
-pub async fn download_under(root: &FsPath, path: &str) -> Result<Response, ApiError> {
+pub async fn download_under(
+    root: &FsPath,
+    path: &str,
+    headers: &HeaderMap,
+) -> Result<Response, ApiError> {
     let (target, _) = resolve_and_validate_workspace_path(root, path)?;
 
     if target.is_file() {
-        return download_file(&target).await;
+        return download_file(&target, headers).await;
     }
 
     if target.is_dir() {
@@ -874,6 +974,55 @@ mod tests {
         let large_img = build_content_response("big.png", ".png", b"", MAX_IMAGE_PREVIEW_SIZE + 1);
         assert_eq!(large_img["image"], true);
         assert_eq!(large_img["too_large"], true);
+    }
+
+    #[test]
+    fn byte_range_parsing() {
+        let partial = |start, end| ByteRange::Partial { start, end };
+        assert_eq!(parse_byte_range(None, 10), ByteRange::Full);
+        assert_eq!(parse_byte_range(Some("bytes=0-1"), 10), partial(0, 1));
+        assert_eq!(parse_byte_range(Some("bytes=4-"), 10), partial(4, 9));
+        assert_eq!(parse_byte_range(Some("bytes=-3"), 10), partial(7, 9));
+        assert_eq!(parse_byte_range(Some("bytes=-30"), 10), partial(0, 9));
+        assert_eq!(parse_byte_range(Some("bytes=5-100"), 10), partial(5, 9));
+        assert_eq!(
+            parse_byte_range(Some("bytes=10-"), 10),
+            ByteRange::Unsatisfiable
+        );
+        assert_eq!(
+            parse_byte_range(Some("bytes=-0"), 10),
+            ByteRange::Unsatisfiable
+        );
+        assert_eq!(
+            parse_byte_range(Some("bytes=0-"), 0),
+            ByteRange::Unsatisfiable
+        );
+        assert_eq!(parse_byte_range(Some("bytes=5-2"), 10), ByteRange::Full);
+        assert_eq!(parse_byte_range(Some("bytes=0-1,4-5"), 10), ByteRange::Full);
+        assert_eq!(parse_byte_range(Some("items=0-1"), 10), ByteRange::Full);
+    }
+
+    #[test]
+    fn streamable_flag_only_for_video_and_oversized_gif() {
+        let marked = |path: &str, ext: &str, size: u64| {
+            let mut response = build_content_response(path, ext, b"", size);
+            mark_streamable(&mut response, ext);
+            response
+        };
+        for ext in [".mp4", ".m4v", ".mov", ".webm"] {
+            let video = marked("a", ext, 10);
+            assert_eq!(video["video"], true);
+            assert_eq!(video["streamable"], true);
+            assert_eq!(video["binary"], true);
+        }
+        let large_gif = marked("a.gif", ".gif", MAX_IMAGE_PREVIEW_SIZE + 1);
+        assert_eq!(large_gif["streamable"], true);
+        assert!(marked("a.gif", ".gif", 10).get("streamable").is_none());
+        let large_png = marked("a.png", ".png", MAX_IMAGE_PREVIEW_SIZE + 1);
+        assert!(large_png.get("streamable").is_none());
+        assert!(build_content_response("a.mp4", ".mp4", b"", 10)
+            .get("streamable")
+            .is_none());
     }
 
     #[test]

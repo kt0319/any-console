@@ -1,6 +1,6 @@
 <template>
   <div class="file-viewer">
-    <div v-if="fileContent.image && fileContent.data_url" class="file-content-image-box">
+    <div v-if="imageSource" class="file-content-image-box">
       <div
         ref="imageWrapEl"
         class="file-content-image-wrap"
@@ -9,7 +9,7 @@
         @wheel="onImageWheel"
       >
         <img
-          :src="fileContent.data_url"
+          :src="imageSource"
           class="file-content-image"
           :class="{ 'file-content-image-zoomed': zoom !== 1 }"
           :style="zoom !== 1 ? { width: `${zoom * 100}%` } : undefined"
@@ -20,6 +20,9 @@
     <div v-else-if="fileContent.audio && fileContent.data_url" class="file-content-audio-box">
       <audio :src="fileContent.data_url" class="file-content-audio" controls preload="metadata" :aria-label="fileName || 'Audio preview'"></audio>
     </div>
+    <div v-else-if="fileContent.video && fileContent.media_url" class="file-content-video-box">
+      <video :src="fileContent.media_url" class="file-content-video" controls playsinline preload="metadata" :aria-label="fileName || 'Video preview'"></video>
+    </div>
     <div v-else-if="fileContent.binary" class="file-content-message">Binary file ({{ formatSize(fileContent.size) }})</div>
     <div v-else-if="fileContent.too_large" class="file-content-message">File too large ({{ formatSize(fileContent.size) }})</div>
     <pre v-else ref="codeEl" class="file-content-viewer"><table class="line-table"><tr v-for="(line, i) in highlightedLines" :key="i"><td class="line-num">{{ i + 1 }}</td><td class="line-content" v-html="line"></td></tr></table></pre>
@@ -27,7 +30,8 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
+import { imageSourceOf } from "../utils/media-preview.ts";
 import hljs from "highlight.js/lib/core";
 import javascript from "highlight.js/lib/languages/javascript";
 import typescript from "highlight.js/lib/languages/typescript";
@@ -111,6 +115,8 @@ function onImageWheel(e: WheelEvent) {
 function toggleZoom() {
   zoom.value = nextTapZoom(zoom.value);
 }
+
+const imageSource = computed(() => imageSourceOf(props.fileContent));
 
 const codeEl = ref<HTMLElement | null>(null);
 const highlightedLines = ref<string[]>([]);
@@ -201,6 +207,21 @@ watch(() => props.fileContent, () => { zoom.value = 1; highlight(); }, { immedia
 
 .file-content-audio {
   width: 100%;
+}
+
+.file-content-video-box {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 0;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.file-content-video {
+  width: 100%;
+  max-height: calc(var(--app-dvh) - 200px);
 }
 
 .file-content-image-wrap {
