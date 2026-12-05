@@ -3,7 +3,11 @@
     v-if="isOpen"
     id="session-sidebar"
     class="session-sidebar"
-    :class="{ 'tab-bar-at-bottom': layoutStore.isTabBarAtBottom }"
+    :class="{
+      'tab-bar-at-bottom': layoutStore.isTabBarAtBottom,
+      'title-bar-above': layoutStore.titleBarVisible && !layoutStore.titleBarAtBottom,
+      'title-bar-below': layoutStore.titleBarVisible && layoutStore.titleBarAtBottom,
+    }"
     aria-label="Sessions"
   >
     <SessionListPanel />
@@ -138,6 +142,14 @@ onBeforeUnmount(() => {
 .session-sidebar.tab-bar-at-bottom {
   padding-top: 0;
   padding-bottom: 44px;
+}
+/* タイトルバーは全幅なので、その手前で止める。 */
+.session-sidebar.title-bar-above {
+  top: var(--title-bar-height);
+}
+.session-sidebar.title-bar-below {
+  /* 下側のタイトルバーはセーフエリアぶん高くなる（ScreenMain.vue の .title-bar-at-bottom）。 */
+  bottom: max(var(--title-bar-height), 13px * 1.5 + env(safe-area-inset-bottom));
 }
 .sidebar-resize-handle {
   position: absolute;

@@ -1,11 +1,11 @@
 <template>
-  <div class="main-panel" :style="{ '--session-sidebar-width': `min(${layoutStore.sessionSidebarWidth}px, 50vw)` }" :class="{ 'panel-bottom': isTabBarAtBottom, 'split-mode': isSplitMode, 'keyboard-open': layoutStore.isOsKeyboardOpen }">
+  <div ref="mainPanelEl" class="main-panel" :style="{ '--session-sidebar-width': `min(${layoutStore.sessionSidebarWidth}px, 50vw)` }" :class="{ 'panel-bottom': isTabBarAtBottom, 'split-mode': isSplitMode, 'keyboard-open': layoutStore.isOsKeyboardOpen }">
     <TabBar ref="tabBarView" :tabs="openTabs" />
     <!-- PCのサイドバーはTabBarの行と高さを揃えるため.content-area配下ではなく.main-panel直下に置く。 -->
-    <SessionSidebar />
+    <SessionSidebar :style="sidebarBottomInset ? { bottom: `${sidebarBottomInset}px`, paddingBottom: '0' } : undefined" />
     <div
       class="active-tab-title"
-      :class="{ 'title-bar-at-bottom': titleBarAtBottom, 'active-tab-title-sidebar-open': isSessionSidebarOpen && !isNarrowViewport }"
+      :class="{ 'title-bar-at-bottom': titleBarAtBottom }"
       v-show="titleBarVisible"
     >
       <template v-if="debugMode">
@@ -13,7 +13,7 @@
       </template>
       <span v-else>{{ activeTabLabel || '\u00a0' }}</span>
     </div>
-    <div class="content-area" :class="{ 'content-area-sidebar-open': isSessionSidebarOpen && !isNarrowViewport }">
+    <div ref="contentAreaEl" class="content-area" :class="{ 'content-area-sidebar-open': isSessionSidebarOpen && !isNarrowViewport }">
       <div v-if="booting || isEmptyScreenVisible" class="screen-main-empty">
         <ScreenEmpty :booting="booting" :boot-message="bootMessage" @openWorkspace="openWorkspaceSelection" />
       </div>
@@ -30,7 +30,7 @@
       <TerminalSettingsModal />
       <WorkspaceDetailModal />
     </div>
-    <KeyboardBar :visible="keyboardBarVisible" :class="{ 'keyboard-bar-sidebar-open': isSessionSidebarOpen && !isNarrowViewport && !layoutStore.keyboardBarFullWidth }" />
+    <KeyboardBar ref="keyboardBarView" :visible="keyboardBarVisible" :class="{ 'keyboard-bar-sidebar-open': isSessionSidebarOpen && !isNarrowViewport && !layoutStore.keyboardBarFullWidth }" />
     <div v-if="booting || isLaunching" class="block-layer"></div>
 
   </div>
@@ -65,6 +65,7 @@ import { useActiveTabLabel } from "../composables/useActiveTabLabel.ts";
 import { useAnyOverlayOpen } from "../composables/useAnyOverlayOpen.ts";
 import { useCommandPaletteOpener } from "../composables/useCommandPalette.ts";
 import { useDebugInfoLine } from "../composables/useDebugInfoLine.ts";
+import { useSidebarBottomInset } from "../composables/useSidebarBottomInset.ts";
 import { useSplitLayoutPersist } from "../composables/useSplitLayoutPersist.ts";
 import { emit } from "../app-bridge.ts";
 import { useBusListener } from "../composables/useBusListener.ts";
@@ -123,6 +124,17 @@ const titleBarVisible = computed(() => layoutStore.titleBarVisible);
 const titleBarAtBottom = computed(() => layoutStore.titleBarAtBottom);
 const isSplitMode = computed(() => layoutStore.isSplitMode);
 const isSessionSidebarOpen = computed(() => layoutStore.isSessionSidebarOpen);
+
+const mainPanelEl = ref<HTMLElement | null>(null);
+const contentAreaEl = ref<HTMLElement | null>(null);
+const keyboardBarView = ref<InstanceType<typeof KeyboardBar> | null>(null);
+const sidebarBottomInset = useSidebarBottomInset({
+  panelRef: mainPanelEl,
+  contentRef: contentAreaEl,
+  keyboardRef: () => keyboardBarView.value?.$el,
+  enabled: computed(() => isSessionSidebarOpen.value && !isNarrowViewport.value && layoutStore.keyboardBarFullWidth),
+  layoutKey: () => `${isTabBarAtBottom.value}:${titleBarVisible.value}:${titleBarAtBottom.value}:${keyboardBarVisible.value}`,
+});
 
 useAnyOverlayOpen();
 useCommandPaletteOpener();
@@ -233,7 +245,7 @@ defineExpose({
   flex-shrink: 0;
   align-items: flex-end;
   justify-content: center;
-  min-height: 32px;
+  min-height: var(--title-bar-height);
   font-size: 13px;
   line-height: 1.5;
   color: var(--text-muted);
@@ -242,12 +254,6 @@ defineExpose({
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* PCでサイドバーを開いている間は、TabBar.vueの.tab-bar-row-sidebar-open と同じ幅ぶん右へ縮める
-   （SessionSidebar.vueはmain-panel全高に重なるオーバーレイのため、タイトルバー側で避ける）。 */
-.active-tab-title-sidebar-open {
-  margin-left: var(--session-sidebar-width);
 }
 
 .active-tab-title > * {
@@ -282,6 +288,7 @@ defineExpose({
 
 
 .main-panel {
+  --title-bar-height: 32px;
   display: flex;
   flex-direction: column;
   height: 100%;
