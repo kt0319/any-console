@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.0](https://github.com/kt0319/any-console/compare/v0.23.0...v0.24.0) (2026-12-05)
+
+
+### Features
+
+* macOSのログを日付別ファイルに分け保持日数を超えた分を自動削除する ([8e45871](https://github.com/kt0319/any-console/commit/8e458714b8754fcef901c84102de3d08bc46c819))
+* Open SessionのGlobalにTerminal行を追加しデフォルトジョブが無いときはタップで素のターミナルを開く ([f80bddb](https://github.com/kt0319/any-console/commit/f80bddb63f7e304d45d8d83e5e53ff1d92a20c9f))
+* セッション一覧の末尾にOpen sessionの行を追加する ([76d5b50](https://github.com/kt0319/any-console/commit/76d5b5092b36aa4dabe5fe5288ed09aa5f04ec10))
+* ソフトキーボードのフリック中はキーをアクティブ色にして向きのヒントを中央に表示する ([539dd84](https://github.com/kt0319/any-console/commit/539dd84d2670b65e8aea57cd20fad84f54643548))
+* ワークスペースが無いときはOpen SessionにAdd workspaceボタンを出す ([395fcaf](https://github.com/kt0319/any-console/commit/395fcaf1ebcfa6b62ca586a9b45a5076519cadc7))
+* ワークスペースとジョブの追加・編集を設定へ移しOpen Sessionを起動中心にする ([74ecd32](https://github.com/kt0319/any-console/commit/74ecd32f8837574766c52e358c0913ab37c09f49))
+* ワークスペースの並べ替えをEdit Workspacesへ移し、編集一覧の右側のアイコンをなくす ([80fb451](https://github.com/kt0319/any-console/commit/80fb4514cd6a621cfafd2e2a087fb8453e06e21a))
+* 動画と大きいGIFをファイルプレビューで再生できるようにする ([5c2fcdb](https://github.com/kt0319/any-console/commit/5c2fcdb331ed003b79feba6a37d5181ac2cb423e))
+* 表示設定のオフを持つ項目をチェックボックスと内側の選択肢に分ける ([fa2369a](https://github.com/kt0319/any-console/commit/fa2369a84b3b6652c6acb7628b6a015bfbb58b60))
+
+
+### Bug Fixes
+
+* エージェントがdone後にworkingへ戻ってもDone表示が残る不具合を修正 ([7b67ae9](https://github.com/kt0319/any-console/commit/7b67ae9f9ae114510e0f2d0054fda89cb1013791))
+* サイドバーのOpen session行の太字をやめ、直前の行との余白をなくす ([24bbe7f](https://github.com/kt0319/any-console/commit/24bbe7f0a04517cd6e14dc89af0e37aafce79a37))
+* サイドバーの下端を下側の全幅バーの実測位置に合わせてPWAでの隙間をなくす ([2970287](https://github.com/kt0319/any-console/commit/2970287f95b58bce2bb3639297b00e08abf4f462))
+* タイトルバーを全幅にし、サイドバーがタイトルバーや全幅キーボードに重ならないようにする ([a62e5e7](https://github.com/kt0319/any-console/commit/a62e5e7036ad9005d81757aa83f33483882f2961))
+* トーストをターミナル領域の上端に表示してタブバーに重ならないようにする ([0c102cb](https://github.com/kt0319/any-console/commit/0c102cbba040f82dbba6ae5b029da33d0acf478d))
+
+
+### Tests
+
+* worktreeのE2Eを行タップで素のターミナルが直接開く挙動に合わせる ([90f5d08](https://github.com/kt0319/any-console/commit/90f5d08a1b59dc66ef64ddf037b604783906f7ee))
+* プレビュープロキシのテストで接続先ポートを開き直さないようにする ([190141f](https://github.com/kt0319/any-console/commit/190141f79019b67572e5840e18637238dfd47702))
+
+
+### Dependencies
+
+* Bump the cargo-minor-patch group in /server with 2 updates ([#206](https://github.com/kt0319/any-console/issues/206)) ([ba30a02](https://github.com/kt0319/any-console/commit/ba30a026f3349b2d88b311836614aeaf02423a4b))
+* Bump the npm-minor-patch group with 2 updates ([#205](https://github.com/kt0319/any-console/issues/205)) ([c98de4f](https://github.com/kt0319/any-console/commit/c98de4f3e897ded965ded2b4f7fa8946072331f5))
+
 ## [0.23.0](https://github.com/kt0319/any-console/compare/v0.22.0...v0.23.0) (2026-11-28)
 
 
