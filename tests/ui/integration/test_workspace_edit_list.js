@@ -32,4 +32,21 @@ describe("WorkspaceEditList", () => {
     await wrapper.findAll(".edit-workspace-row")[1].trigger("click");
     expect(pushView).toHaveBeenCalledWith("WorkspaceEdit", { workspace: expect.objectContaining({ name: "member" }) });
   });
+
+  it("ハンドルをドラッグすると並び順と所属グループを保存する", async () => {
+    const { default: WorkspaceEditList } = await import("../../../ui/components/WorkspaceEditList.vue");
+    const wrapper = mount(WorkspaceEditList, { attachTo: document.body, global: { provide: { modalTitle: ref(""), pushView: vi.fn() } } });
+    await flushPromises();
+
+    await wrapper.find(".edit-workspace-item .drag-handle").trigger("pointerdown", { clientY: 0 });
+    document.dispatchEvent(new MouseEvent("pointermove", { clientY: 50 }));
+    document.dispatchEvent(new MouseEvent("pointerup"));
+    await flushPromises();
+
+    const puts = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "PUT");
+    const body = (url) => JSON.parse(puts.find(([u]) => u === url)[1].body);
+    expect(body("/workspaces/solo/config").group_id).toBe("g1");
+    expect(body("/workspace-order")).toEqual({ order: ["member", "solo"] });
+    wrapper.unmount();
+  });
 });

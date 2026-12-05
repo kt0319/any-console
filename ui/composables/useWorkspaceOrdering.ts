@@ -8,7 +8,7 @@ import { EP_GROUP_ORDER, EP_WORKSPACE_ORDER } from "../utils/endpoints.ts";
 
 type FlatRow = { type: string } & Record<string, any>;
 
-/** Open Session 一覧の並べ替え永続化（グループは /group-order、ワークスペース行は所属変更 + /workspace-order）。アンマウント時に cleanupWsDrag を呼ぶこと。 */
+/** Edit Workspaces 一覧の並べ替え永続化（グループは /group-order、ワークスペース行は所属変更 + /workspace-order）。アンマウント時に cleanupWsDrag を呼ぶこと。 */
 export function useWorkspaceOrdering(options: {
   flatList: ComputedRef<FlatRow[]>,
   listEl: Ref<HTMLElement | null>,
@@ -17,7 +17,7 @@ export function useWorkspaceOrdering(options: {
   const { apiPut, wsEndpoint } = useApi();
 
   const { dragFromIdx, dragOverIdx: groupDragOver, onDragStart: onGroupDragStart } = useListDragSort({
-    rowSelector: ".ws-group-header",
+    rowSelector: ".edit-workspaces .ws-group-header",
     onReorder: async (from, to) => {
       const groups = [...workspaceStore.groups];
       const [moved] = groups.splice(from, 1);
@@ -54,6 +54,7 @@ export function useWorkspaceOrdering(options: {
   const { dragIdx, dragOffsetY, dragFlatList, onDragStart, cleanup: cleanupWsDrag } = useWorkspaceListDrag({
     flatList: options.flatList,
     listEl: options.listEl,
+    rowSelector: ".edit-workspace-item",
     onReorder: saveOrderAndGroups,
   });
 

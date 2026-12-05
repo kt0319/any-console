@@ -36,14 +36,23 @@ const badges = (wrapper) => wrapper.findAll(".job-item-row")
 describe("JobEditList", () => {
   beforeEach(() => localStorage.clear());
 
-  it("Global・ワークスペース固有のジョブを編集ボタン付きで並べ、実行ボタンは出さない", async () => {
+  it("Global・ワークスペース固有のジョブを並べ、実行ボタンも編集ボタンも出さない", async () => {
     const { wrapper, modalTitle } = await mountJobEditList({ deploy: { label: "Deploy", command: "echo deploy", default: true } });
     expect(modalTitle.value).toBe("Edit Jobs");
     expect(wrapper.findAll(".ws-group-title").map((h) => h.text())).toEqual(["Global", "alpha"]);
     expect(wrapper.find(".ws-group-header .mdi-earth").exists()).toBe(true);
     expect(wrapper.findAll(".job-item-label").map((l) => l.text())).toEqual(["Terminal", "Deploy", "Build"]);
-    expect(wrapper.findAll('[aria-label="Edit"]')).toHaveLength(2);
+    expect(wrapper.findAll('[aria-label="Edit"]')).toHaveLength(0);
     expect(wrapper.findAll('[aria-label^="Run "]')).toHaveLength(0);
+  });
+
+  it("ジョブの行を押すと編集画面を開き、組み込みの Terminal は開かない", async () => {
+    const { wrapper, pushView } = await mountJobEditList({});
+    const item = (label) => wrapper.findAll(".job-item").find((i) => i.text().includes(label));
+    await item("Terminal").trigger("click");
+    expect(pushView).not.toHaveBeenCalled();
+    await item("Build").trigger("click");
+    expect(pushView).toHaveBeenCalledWith("JobConfig", expect.objectContaining({ workspaceName: "alpha", jobEntry: expect.objectContaining({ name: "build" }) }));
   });
 
   it("Add job で共通ジョブの追加画面を開く", async () => {

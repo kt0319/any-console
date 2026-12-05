@@ -14,14 +14,11 @@
           <span class="mdi ws-group-chevron" :class="collapsedGroups.has(category.collapseKey) ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" @click="toggleGroup(category.collapseKey)"></span>
         </div>
         <div v-for="job in category.jobs" v-show="!collapsedGroups.has(category.collapseKey)" :key="job.name" class="job-item-row hover-bg" :class="{ 'job-item-detached': job.detached }">
-          <div class="job-item edit-job-name">
+          <component :is="job.builtin ? 'div' : 'button'" :type="job.builtin ? undefined : 'button'" class="job-item" :class="{ 'edit-job-builtin': job.builtin }" @click="editJob(category.workspace, job)">
             <span class="job-item-icon" v-html="renderIconStr(job.icon || 'mdi-play', job.icon_color, 18)"></span>
             <span class="job-item-label">{{ job.label || job.name }}</span>
             <span v-if="job.default" class="job-default-badge" data-tooltip="Runs when a workspace is tapped">default</span>
-          </div>
-          <button v-if="!job.builtin" type="button" class="job-item-edit-btn" data-tooltip="Edit" aria-label="Edit" @click="editJob(category.workspace, job)">
-            <span class="mdi mdi-pencil-outline" aria-hidden="true"></span>
-          </button>
+          </component>
         </div>
       </section>
       <div v-if="categories.length === 0" class="workspace-list-empty">No jobs to display</div>
@@ -126,6 +123,7 @@ function addJob() {
 }
 
 function editJob(workspace: Record<string, any> | null, job: Job) {
+  if (job.builtin) return;
   pushView("JobConfig", {
     workspaceName: workspace?.name ?? "",
     isCommon: !workspace,
@@ -140,7 +138,7 @@ onMounted(loadJobs);
 </script>
 
 <style scoped>
-.edit-job-name {
+.edit-job-builtin {
   cursor: default;
 }
 </style>

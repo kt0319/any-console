@@ -36,27 +36,11 @@
         <span class="mdi open-session-section-chevron" :class="collapsedGroups.has('section:workspace') ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" @click="toggleGroup('section:workspace')"></span>
       </div>
       <div v-show="!collapsedGroups.has('section:workspace')">
-      <div ref="wsListEl" class="terminal-ws-list">
+      <div class="terminal-ws-list">
         <div v-if="isLoading" class="workspace-list-empty loading-dots">Loading</div>
         <template v-else>
-        <template v-for="(item, flatIdx) in (dragFlatList || flatList)" :key="item.type === 'header' ? 'h-' + item.group.id : item.ws.name">
-          <div
-            v-if="item.type === 'header'"
-            class="ws-group-header"
-            :class="{
-              'drag-source': groupDragFrom === item.groupIdx,
-              'drag-over-above': groupDragOver === item.groupIdx && groupDragFrom > item.groupIdx,
-              'drag-over-below': groupDragOver === item.groupIdx && groupDragFrom < item.groupIdx,
-            }"
-          >
-            <span
-              v-if="workspaceStore.groups.length > 1"
-              class="drag-handle ws-group-drag-handle"
-              aria-hidden="true"
-              @pointerdown.prevent="onGroupDragStart($event, item.groupIdx)"
-            >
-              <span class="mdi mdi-drag-vertical"></span>
-            </span>
+        <template v-for="item in flatList" :key="item.type === 'header' ? 'h-' + item.group.id : item.ws.name">
+          <div v-if="item.type === 'header'" class="ws-group-header">
             <button type="button" class="ws-group-toggle" @click="toggleGroup(item.group.id)">
               {{ item.group.name }}
             </button>
@@ -67,15 +51,12 @@
             :ws="item.ws"
             :inset="item.groupId !== null"
             :worktrees="worktreesByBase[item.ws.name] || []"
-            :dragging="dragIdx === flatIdx"
-            :drag-offset-y="dragOffsetY"
             :is-running="isRunning"
             @tap="tapWorkspace"
             @select-job="selectJob"
             @open-changes="openChanges"
             @git-action="doAction"
             @remove-worktree="removeWorktree"
-            @drag-start="(e: PointerEvent) => onDragStart(e, flatIdx)"
           />
         </template>
 
@@ -95,13 +76,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, onBeforeUnmount, watch } from "vue";
+import { computed, ref, onMounted, watch } from "vue";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useGitRemoteAction } from "../composables/useGitRemoteAction.ts";
 import { useRecentJobs } from "../composables/useRecentJobs.ts";
 import { useDetachedSessions } from "../composables/useDetachedSessions.ts";
-import { useApi } from "../composables/useApi.ts";
 import { useWorktreeRemoveConfirm } from "../composables/useWorktreeRemoveConfirm.ts";
 import RecentJobsList from "./RecentJobsList.vue";
 import WorkspaceJobDialog from "./WorkspaceJobDialog.vue";
@@ -112,7 +92,6 @@ import WorkspaceListRow from "./WorkspaceListRow.vue";
 import { emit as bridgeEmit } from "../app-bridge.ts";
 import { buildFlatList, workspacesInGroup } from "../utils/workspace-groups.ts";
 import { useModalView } from "../composables/useModalView.ts";
-import { useWorkspaceOrdering } from "../composables/useWorkspaceOrdering.ts";
 import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useCollapsedWorkspaceGroups } from "../composables/useCollapsedWorkspaceGroups.ts";
 
@@ -127,7 +106,6 @@ modalTitle.value = "Open Session";
 
 const terminalStore = useTerminalStore();
 const workspaceStore = useWorkspaceStore();
-const { apiGet, apiPut, wsEndpoint } = useApi();
 const { confirmAndRemoveWorktree } = useWorktreeRemoveConfirm();
 const { gitAction, isRunning } = useGitRemoteAction();
 const { recentJobs, loadRecentJobs } = useRecentJobs();
@@ -135,7 +113,6 @@ const pinnedJobs = computed(() => recentJobs.value.filter((j) => j.pinned));
 const unpinnedRecentJobs = computed(() => recentJobs.value.filter((j) => !j.pinned));
 const { detachedSessions, loadDetachedSessions } = useDetachedSessions();
 
-const wsListEl = ref<HTMLElement | null>(null);
 const { collapsedGroups, toggleGroup } = useCollapsedWorkspaceGroups();
 
 
@@ -146,7 +123,6 @@ function groupedWorkspaces(groupId: string) {
   return workspacesInGroup(workspaceStore.allWorkspaces, groupId);
 }
 
-// 要素型は useWorkspaceListDrag.ts の FlatRow と同形（dragFlatList と合流させるため）。
 const flatList = computed<({ type: string } & Record<string, any>)[]>(() =>
   buildFlatList(ungrouped.value, workspaceStore.groups, groupedWorkspaces, collapsedGroups),
 );
@@ -160,17 +136,6 @@ const worktreesByBase = computed(() => {
   }
   return map;
 });
-
-const {
-  groupDragFrom,
-  groupDragOver,
-  onGroupDragStart,
-  dragIdx,
-  dragOffsetY,
-  dragFlatList,
-  onDragStart,
-  cleanupWsDrag,
-} = useWorkspaceOrdering({ flatList, listEl: wsListEl });
 
 function doAction(ws: Record<string, any>, action: string) {
   gitAction(ws.name, action, { branch: ws.branch });
@@ -242,10 +207,6 @@ watch(() => terminalStore.openTabs.length, (newLen, oldLen) => {
     else closeNav();
   }
 });
-
-onBeforeUnmount(() => {
-  cleanupWsDrag();
-});
 </script>
 
 <style scoped>
@@ -288,12 +249,6 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   padding: 4px 0;
-}
-
-.ws-group-drag-handle {
-  width: 20px;
-  height: 28px;
-  font-size: 14px;
 }
 
 .ws-toolbar-spacer {

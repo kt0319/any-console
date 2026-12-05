@@ -1,17 +1,6 @@
 <template>
-  <div
-    class="ws-list-item"
-    :class="{ dragging, 'ws-list-item-inset': inset }"
-    :style="dragging ? { transform: `translateY(${dragOffsetY}px)` } : {}"
-  >
+  <div class="ws-list-item" :class="{ 'ws-list-item-inset': inset }">
     <div class="ws-list-row ws-list-row-top hover-bg">
-      <span
-        class="drag-handle ws-list-drag-handle"
-        aria-hidden="true"
-        @pointerdown.prevent="$emit('dragStart', $event)"
-      >
-        <span class="mdi mdi-drag-vertical"></span>
-      </span>
       <button type="button" class="ws-list-header-label" @click="$emit('tap', ws)">
         <span v-html="renderIconStr(ws.icon || 'mdi-console', ws.icon_color, 18)"></span>
         <span class="ws-list-header-text">
@@ -57,17 +46,15 @@ import { renderIconStr } from "../utils/render-icon.ts";
 import { dirtyBadgeHtml } from "../utils/git.ts";
 import { worktreeBranchLabel, workspaceDisplayName } from "../utils/worktree.ts";
 
-// 操作はすべて emit で親へ委譲する（並べ替え・API 呼び出しは親側の責務）。
+// 操作はすべて emit で親へ委譲する（API 呼び出しは親側の責務）。
 const props = defineProps({
   ws: { type: Object as PropType<Record<string, any>>, required: true },
   inset: { type: Boolean, default: false },
   worktrees: { type: Array as PropType<Record<string, any>[]>, default: () => [] },
-  dragging: { type: Boolean, default: false },
-  dragOffsetY: { type: Number, default: 0 },
   isRunning: { type: Function as PropType<(name: string, action: string) => boolean>, required: true },
 });
 
-defineEmits(["tap", "selectJob", "openChanges", "gitAction", "removeWorktree", "dragStart"]);
+defineEmits(["tap", "selectJob", "openChanges", "gitAction", "removeWorktree"]);
 
 function pushActionFor(ws: Record<string, any>) {
   return ws.has_upstream === false ? "push-upstream" : "push";
@@ -81,13 +68,6 @@ function pushActionFor(ws: Record<string, any>) {
   position: relative;
 }
 
-.ws-list-item.dragging {
-  opacity: 0.72;
-  background: var(--bg-tertiary);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-  z-index: 10;
-}
-
 .ws-list-item-inset {
   border-bottom: none;
 }
@@ -99,10 +79,6 @@ function pushActionFor(ws: Record<string, any>) {
   padding: 8px 12px;
   user-select: none;
   -webkit-user-select: none;
-}
-
-.ws-list-drag-handle {
-  height: 100%;
 }
 
 .ws-list-row-top {
