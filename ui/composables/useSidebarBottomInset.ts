@@ -1,13 +1,14 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch, type ComputedRef, type Ref } from "vue";
 
 /**
- * 全幅のキーボードバーに全高のサイドバーが被らないよう、サイドバー下端を空ける高さ（px）を返す。
- * 対象外・キーボードバー非表示の時は 0。layoutKey はサイズが変わらず位置だけ動く変化を検知するための値。
+ * 全高のサイドバーが下側の全幅バー（キーボードバー・タイトルバー）に被らないよう、下端を空ける高さ（px）を返す。
+ * バーの高さは PWA やセーフエリアで変わるため CSS で計算せず実測する。
+ * layoutKey はサイズが変わらず位置だけ動く変化を検知するための値。
  */
-export function useSidebarBottomInset({ panelRef, contentRef, keyboardRef, enabled, layoutKey }: {
+export function useSidebarBottomInset({ panelRef, observedRefs, fullWidthBars, enabled, layoutKey }: {
   panelRef: Ref<HTMLElement | null>,
-  contentRef: Ref<HTMLElement | null>,
-  keyboardRef: () => HTMLElement | null | undefined,
+  observedRefs: () => (HTMLElement | null | undefined)[],
+  fullWidthBars: () => (HTMLElement | null | undefined)[],
   enabled: ComputedRef<boolean>,
   layoutKey: () => string,
 }) {
@@ -16,17 +17,20 @@ export function useSidebarBottomInset({ panelRef, contentRef, keyboardRef, enabl
 
   function measure() {
     const panel = panelRef.value;
-    const keyboard = keyboardRef();
-    if (!enabled.value || !panel || !keyboard || keyboard.getBoundingClientRect().height === 0) {
+    const tops = fullWidthBars()
+      .map((bar) => bar?.getBoundingClientRect())
+      .filter((rect) => rect && rect.height > 0)
+      .map((rect) => rect!.top);
+    if (!enabled.value || !panel || tops.length === 0) {
       inset.value = 0;
       return;
     }
-    inset.value = Math.max(0, panel.getBoundingClientRect().bottom - keyboard.getBoundingClientRect().top);
+    inset.value = Math.max(0, panel.getBoundingClientRect().bottom - Math.min(...tops));
   }
 
   onMounted(() => {
     observer = new ResizeObserver(measure);
-    for (const element of [panelRef.value, contentRef.value, keyboardRef()]) {
+    for (const element of [panelRef.value, ...observedRefs()]) {
       if (element) observer.observe(element);
     }
     measure();

@@ -10,16 +10,16 @@ function element(rect) {
   return el;
 }
 
-function setup(keyboardRect) {
+function setup(...barRects) {
   const isEnabled = ref(true);
   let inset;
   mount(defineComponent({
     setup() {
-      const keyboard = element(keyboardRect);
+      const bars = barRects.map(element);
       inset = useSidebarBottomInset({
         panelRef: ref(element({ bottom: 700 })),
-        contentRef: ref(null),
-        keyboardRef: () => keyboard,
+        observedRefs: () => [],
+        fullWidthBars: () => bars,
         enabled: computed(() => isEnabled.value),
         layoutKey: () => "",
       });
@@ -30,8 +30,8 @@ function setup(keyboardRect) {
 }
 
 describe("useSidebarBottomInset", () => {
-  it("キーボードバー上端からパネル下端までを返し、対象外になったら 0 に戻す", async () => {
-    const { inset, isEnabled } = setup({ top: 500, height: 150 });
+  it("一番上にある全幅バーの上端からパネル下端までを返し、対象外になったら 0 に戻す", async () => {
+    const { inset, isEnabled } = setup({ top: 500, height: 150 }, { top: 660, height: 40 });
     expect(inset()).toBe(200);
     isEnabled.value = false;
     await nextTick();
@@ -39,7 +39,8 @@ describe("useSidebarBottomInset", () => {
     expect(inset()).toBe(0);
   });
 
-  it("キーボードバーが非表示なら 0", () => {
+  it("非表示のバーは数えない", () => {
+    expect(setup({ top: 0, height: 0 }, { top: 660, height: 40 }).inset()).toBe(40);
     expect(setup({ top: 0, height: 0 }).inset()).toBe(0);
   });
 });

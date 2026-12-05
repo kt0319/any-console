@@ -2,8 +2,9 @@
   <div ref="mainPanelEl" class="main-panel" :style="{ '--session-sidebar-width': `min(${layoutStore.sessionSidebarWidth}px, 50vw)` }" :class="{ 'panel-bottom': isTabBarAtBottom, 'split-mode': isSplitMode, 'keyboard-open': layoutStore.isOsKeyboardOpen }">
     <TabBar ref="tabBarView" :tabs="openTabs" />
     <!-- PCのサイドバーはTabBarの行と高さを揃えるため.content-area配下ではなく.main-panel直下に置く。 -->
-    <SessionSidebar :style="sidebarBottomInset ? { bottom: `${sidebarBottomInset}px`, paddingBottom: '0' } : undefined" />
+    <SessionSidebar :style="sidebarStyle" />
     <div
+      ref="titleBarEl"
       class="active-tab-title"
       :class="{ 'title-bar-at-bottom': titleBarAtBottom }"
       v-show="titleBarVisible"
@@ -128,12 +129,23 @@ const isSessionSidebarOpen = computed(() => layoutStore.isSessionSidebarOpen);
 const mainPanelEl = ref<HTMLElement | null>(null);
 const contentAreaEl = ref<HTMLElement | null>(null);
 const keyboardBarView = ref<InstanceType<typeof KeyboardBar> | null>(null);
+const titleBarEl = ref<HTMLElement | null>(null);
+const keyboardSpansSidebar = computed(() => keyboardBarVisible.value && layoutStore.keyboardBarFullWidth);
+const keyboardBarEl = (): HTMLElement | null | undefined => keyboardBarView.value?.$el;
 const sidebarBottomInset = useSidebarBottomInset({
   panelRef: mainPanelEl,
-  contentRef: contentAreaEl,
-  keyboardRef: () => keyboardBarView.value?.$el,
-  enabled: computed(() => isSessionSidebarOpen.value && !isNarrowViewport.value && layoutStore.keyboardBarFullWidth),
-  layoutKey: () => `${isTabBarAtBottom.value}:${titleBarVisible.value}:${titleBarAtBottom.value}:${keyboardBarVisible.value}`,
+  observedRefs: () => [contentAreaEl.value, keyboardBarEl(), titleBarEl.value],
+  fullWidthBars: () => [
+    keyboardSpansSidebar.value ? keyboardBarEl() : null,
+    titleBarAtBottom.value ? titleBarEl.value : null,
+  ],
+  enabled: computed(() => isSessionSidebarOpen.value && !isNarrowViewport.value),
+  layoutKey: () => `${isTabBarAtBottom.value}:${titleBarVisible.value}:${titleBarAtBottom.value}:${keyboardSpansSidebar.value}`,
+});
+// 全幅キーボードより下にタブバーがある場合も下端はキーボードで止まるため、タブバー用の余白は要らない。
+const sidebarStyle = computed(() => {
+  if (!sidebarBottomInset.value) return undefined;
+  return { bottom: `${sidebarBottomInset.value}px`, paddingBottom: keyboardSpansSidebar.value ? "0" : undefined };
 });
 
 useAnyOverlayOpen();
