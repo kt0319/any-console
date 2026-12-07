@@ -8,6 +8,19 @@
       >
         <SessionRowContent :item="item" />
       </button>
+      <button
+        v-if="inactiveCount > 0"
+        type="button"
+        class="pill-chip session-inactive-wt-toggle"
+        :aria-expanded="inactiveExpanded"
+        :aria-label="inactiveExpanded ? 'Hide inactive worktrees' : 'Show inactive worktrees'"
+        :data-tooltip="inactiveExpanded ? 'Hide inactive worktrees' : 'Show inactive worktrees'"
+        @click.stop="emits('toggleInactive')"
+      >
+        <span class="mdi mdi-file-tree" aria-hidden="true"></span>
+        <span>{{ inactiveCount }}</span>
+        <span class="mdi" :class="inactiveExpanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" aria-hidden="true"></span>
+      </button>
     </span>
     <span class="session-sidebar-row2" :class="rowStateClasses" @click="emits('select')">
       <SessionPillBar :item="item" :tab="item.tab" :peek="peek" :compact="item.compact" @open="emits('pillOpen', $event)">
@@ -38,9 +51,11 @@ const props = defineProps({
   active: { type: Boolean, default: false },
   prsByWorkspace: { type: Object, default: () => ({}) },
   runsByWorkspace: { type: Object, default: () => ({}) },
+  inactiveCount: { type: Number, default: 0 },
+  inactiveExpanded: { type: Boolean, default: false },
 });
 
-const emits = defineEmits(["select", "pillOpen", "closeTab"]);
+const emits = defineEmits(["select", "pillOpen", "closeTab", "toggleInactive"]);
 
 
 const rowStateClasses = computed(() => ({
@@ -70,3 +85,25 @@ const peek = usePeekPills({
 });
 
 </script>
+
+<style scoped>
+.session-inactive-wt-toggle {
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 0 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.session-inactive-wt-toggle[aria-expanded="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .session-inactive-wt-toggle:hover {
+    border-color: var(--accent);
+  }
+}
+</style>

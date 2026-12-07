@@ -192,4 +192,25 @@ describe("SessionSidebar: セッション選択とモバイル全面表示", () 
     await flushPromises();
     expect(wrapper.find(".session-sidebar").exists()).toBe(true);
   });
+
+  it("タブの無いworktreeは名前行右端のボタンで開閉し、既定は畳んで、開くと薄い行で出てタップで起動する", async () => {
+    const { terminalStore } = seedSidebar({ panelBottom: true });
+    useWorkspaceStore().allWorkspaces.push({
+      name: "app:feat-x", worktree: true, worktree_base: "app", worktree_branch: "feat-x", branch: "feat-x", clean: true,
+    });
+    await flushPromises();
+    const toggle = wrapper.find(".session-sidebar-row1 .session-inactive-wt-toggle");
+    expect(toggle.attributes("aria-label")).toBe("Show inactive worktrees");
+    expect(wrapper.findAll(".session-inactive-wt-toggle")).toHaveLength(1);
+    expect(wrapper.text()).not.toContain("feat-x");
+    const launched = [];
+    const off = on("terminal:launch", (detail) => launched.push(detail));
+    await toggle.trigger("click");
+    expect(wrapper.text()).toContain("feat-x");
+    await wrapper.findAll(".session-sidebar-li-pending .session-sidebar-row1")[0].trigger("click");
+    off();
+    expect(launched).toHaveLength(1);
+    expect(launched[0].workspace).toBe("app:feat-x");
+    expect(terminalStore.openTabs).toHaveLength(2);
+  });
 });

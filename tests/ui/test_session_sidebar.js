@@ -9,6 +9,7 @@ import {
   resolveAgentBadgeState,
   sessionSidebarItems,
   pendingDispatchSidebarItems,
+  inactiveWorktreesByBase,
 } from "../../ui/utils/session-sidebar.ts";
 
 describe("agentStateDescriptor", () => {
@@ -331,5 +332,29 @@ describe("pendingDispatchSidebarItems", () => {
     });
     expect(items[0].label).toBe("unknown-ws");
     expect(items[0].wsIcon).toBeNull();
+  });
+});
+
+describe("inactiveWorktreesByBase", () => {
+  const workspaces = [
+    { name: "app" },
+    { name: "app:feat-a", worktree: true, worktree_base: "app" },
+    { name: "app:feat-b", worktree: true, worktree_base: "app" },
+    { name: "other:x", worktree: true, worktree_base: "other" },
+  ];
+
+  it("ベースのタブが開いているとき、タブの無い worktree だけをベース名ごとに返す", () => {
+    const result = inactiveWorktreesByBase([{ workspace: "app" }, { workspace: "app:feat-a" }], workspaces);
+    expect(Object.keys(result)).toEqual(["app"]);
+    expect(result.app.map((w) => w.name)).toEqual(["app:feat-b"]);
+  });
+
+  it("worktree のタブだけが開いていても同じベースの他の worktree を返す", () => {
+    const result = inactiveWorktreesByBase([{ workspace: "app:feat-a" }], workspaces);
+    expect(result.app.map((w) => w.name)).toEqual(["app:feat-b"]);
+  });
+
+  it("セッションが開いていないワークスペースの worktree は返さない", () => {
+    expect(inactiveWorktreesByBase([{ workspace: null }], workspaces)).toEqual({});
   });
 });

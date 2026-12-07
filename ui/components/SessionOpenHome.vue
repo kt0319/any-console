@@ -85,8 +85,7 @@ import { useDetachedSessions } from "../composables/useDetachedSessions.ts";
 import { useWorktreeRemoveConfirm } from "../composables/useWorktreeRemoveConfirm.ts";
 import RecentJobsList from "./RecentJobsList.vue";
 import WorkspaceJobDialog from "./WorkspaceJobDialog.vue";
-import { useDefaultJob } from "../composables/useDefaultJob.ts";
-import { useRunJob } from "../composables/useRunJob.ts";
+import { useLaunchWorkspace } from "../composables/useLaunchWorkspace.ts";
 import DetachedSessionsList from "./DetachedSessionsList.vue";
 import WorkspaceListRow from "./WorkspaceListRow.vue";
 import { emit as bridgeEmit } from "../app-bridge.ts";
@@ -163,21 +162,14 @@ function openBareTerminal() {
   bridgeEmit("terminal:launch", {});
 }
 
-const { defaultJob, loadDefaultJob } = useDefaultJob();
-const { runJobInWorkspace } = useRunJob();
+const { launchWorkspace, loadDefaultJob } = useLaunchWorkspace();
 const jobDialog = ref<InstanceType<typeof WorkspaceJobDialog> | null>(null);
 
 function selectJob(ws: Record<string, any>) {
   jobDialog.value?.open(ws.name);
 }
 
-async function tapWorkspace(ws: Record<string, any>) {
-  if (!defaultJob.value) {
-    bridgeEmit("terminal:launch", { workspace: ws.name, icon: ws.icon, iconColor: ws.icon_color });
-    return;
-  }
-  await runJobInWorkspace(ws, defaultJob.value);
-}
+const tapWorkspace = launchWorkspace;
 
 function openChanges(ws: Record<string, any>) {
   workspaceStore.selectedWorkspace = ws.name;

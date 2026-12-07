@@ -1,5 +1,5 @@
 import { dispatchWorkspaceLabel } from "./dispatch-request.ts";
-import { groupTabsByBaseWorkspace } from "./worktree.ts";
+import { baseWorkspaceName, groupTabsByBaseWorkspace } from "./worktree.ts";
 import { buildPillFields, type PillFieldsContext } from "./pill-fields.ts";
 
 /** 色のみで状態を示さないためアイコンとラベルを併記する。idle はバッジを出さない。 */
@@ -94,4 +94,20 @@ export function pendingDispatchSidebarItems(
       ...pill,
     };
   });
+}
+
+/** ベースのセッションが開いているワークスペースについて、タブの無い worktree をベース名ごとに集める。 */
+export function inactiveWorktreesByBase(
+  tabs: { workspace?: string | null }[],
+  workspaces: any[],
+): Record<string, any[]> {
+  const openNames = new Set(tabs.map((t) => t.workspace).filter((w): w is string => Boolean(w)));
+  const openBases = new Set([...openNames].map((name) => baseWorkspaceName(name)));
+  const byBase: Record<string, any[]> = {};
+  for (const ws of workspaces || []) {
+    if (!ws.worktree || !ws.worktree_base) continue;
+    if (!openBases.has(ws.worktree_base) || openNames.has(ws.name)) continue;
+    (byBase[ws.worktree_base] ||= []).push(ws);
+  }
+  return byBase;
 }

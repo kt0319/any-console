@@ -2,15 +2,17 @@
   <div class="modal-scroll-body session-list-view">
     <div class="session-list-scroll">
       <ul v-if="items.length > 0" class="session-sidebar-list">
+        <template v-for="(item, idx) in items" :key="item.id">
         <SessionSidebarRow
-          v-for="(item, idx) in items"
-          :key="item.id"
           draggable="true"
           :class="{ 'drag-source': dragFromIdx === idx, 'drag-over-above': dropIndicator(idx) === 'above', 'drag-over-below': dropIndicator(idx) === 'below' }"
           :item="item"
           :active="item.id === activeTabId"
           :prs-by-workspace="prsByWorkspace"
           :runs-by-workspace="runsByWorkspace"
+          :inactive-count="inactiveToggleCount(idx)"
+          :inactive-expanded="isInactiveExpanded(idx)"
+          @toggle-inactive="toggleInactive(idx)"
           @select="onSelect(item)"
           @pill-open="onPillOpen(item, $event)"
           @close-tab="onCloseTab(item)"
@@ -19,6 +21,12 @@
           @drop.prevent="onRowDrop(idx)"
           @dragend="resetRowDrag"
         />
+        <SessionInactiveWorktrees
+          v-if="isInactiveExpanded(idx) && inactiveWorktreesAfter(idx).length > 0"
+          :worktrees="inactiveWorktreesAfter(idx)"
+          @open="onOpenInactiveWorktree"
+        />
+        </template>
       </ul>
       <div v-else class="session-sidebar-empty">No sessions</div>
 
@@ -56,12 +64,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onBeforeUnmount } from "vue";
+import { computed, reactive, ref, onBeforeUnmount } from "vue";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useAgentStateStore } from "../stores/agent-state.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
-import { sessionSidebarItems, pendingDispatchSidebarItems } from "../utils/session-sidebar.ts";
+import { sessionSidebarItems, pendingDispatchSidebarItems, inactiveWorktreesByBase } from "../utils/session-sidebar.ts";
 import { useGitHubPollingFor } from "../composables/useGitHubPolling.ts";
 import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
 import { useDockerContainers } from "../composables/useDockerContainers.ts";
@@ -75,6 +83,9 @@ import InfoPillRow from "./InfoPillRow.vue";
 import SessionRowContent from "./SessionRowContent.vue";
 import SessionRowMeta from "./SessionRowMeta.vue";
 import SessionSidebarRow from "./SessionSidebarRow.vue";
+import SessionInactiveWorktrees from "./SessionInactiveWorktrees.vue";
+import { useLaunchWorkspace } from "../composables/useLaunchWorkspace.ts";
+import { baseWorkspaceName } from "../utils/worktree.ts";
 import { emit } from "../app-bridge.ts";
 import { PILL_MAX_WIDTH_UNLIMITED_PX } from "../utils/constants.ts";
 import { buildInfoPillRowProps } from "../utils/pill-fields.ts";
@@ -213,6 +224,60 @@ const items = computed(() => {
   });
 });
 
+const inactiveByBase = computed(() => inactiveWorktreesByBase(items.value.map((i) => i.tab), workspaceStore.allWorkspaces));
+
+// ベースごとのタブ行の末尾（並びが離れていても最後の1か所）にだけ出す。
+const lastRowIdxByBase = computed(() => {
+  const last: Record<string, number> = {};
+  items.value.forEach((item, idx) => {
+    const base = baseWorkspaceName(item.tab.workspace);
+    if (base) last[base] = idx;
+  });
+  return last;
+});
+
+const firstRowIdxByBase = computed(() => {
+  const first: Record<string, number> = {};
+  items.value.forEach((item, idx) => {
+    const base = baseWorkspaceName(item.tab.workspace);
+    if (base && !(base in first)) first[base] = idx;
+  });
+  return first;
+});
+
+// 既定は畳む。タブの無い worktree は常時見せる必要が無く、開いたセッションの行を押し下げないため。
+const expandedInactiveBases = reactive(new Set<string>());
+
+function baseOfRow(idx: number): string {
+  return baseWorkspaceName(items.value[idx].tab.workspace);
+}
+
+function inactiveToggleCount(idx: number): number {
+  const base = baseOfRow(idx);
+  return base && firstRowIdxByBase.value[base] === idx ? (inactiveByBase.value[base] || []).length : 0;
+}
+
+function isInactiveExpanded(idx: number): boolean {
+  return expandedInactiveBases.has(baseOfRow(idx));
+}
+
+function toggleInactive(idx: number) {
+  const base = baseOfRow(idx);
+  if (!expandedInactiveBases.delete(base)) expandedInactiveBases.add(base);
+}
+
+function inactiveWorktreesAfter(idx: number): Record<string, any>[] {
+  const base = baseWorkspaceName(items.value[idx].tab.workspace);
+  return base && lastRowIdxByBase.value[base] === idx ? inactiveByBase.value[base] || [] : [];
+}
+
+const { launchWorkspace, loadDefaultJob } = useLaunchWorkspace();
+
+async function onOpenInactiveWorktree(ws: Record<string, any>) {
+  await launchWorkspace(ws);
+  if (layoutStore.isNarrowViewport) closeSessionList();
+}
+
 function onSelect(item: SessionItem) {
   if (item.id !== terminalStore.activeTabId) {
     // モバイルはタッチ操作前提のため、ソフトキーボードの誤起動を避けて skipFocus。
@@ -242,6 +307,7 @@ async function onCloseTab(item: SessionItem) {
 // ポーリングはこのコンポーネントのマウント/アンマウントに紐付く（SessionListPanel.vue内でマウントされる）。
 startPreviewPolling();
 startDockerPolling();
+loadDefaultJob();
 
 onBeforeUnmount(() => {
   stopPreviewPolling();
