@@ -1,10 +1,10 @@
-import { workspaceDisplayName } from "./worktree.ts";
+import { findWorkspaceByName, workspaceDisplayName } from "./worktree.ts";
 
 export function workspaceBranchLabel(
   name: string,
   allWorkspaces: { name?: string; worktree?: boolean; branch?: string }[],
 ): string {
-  const found = allWorkspaces.find((w) => w.name === name);
+  const found = findWorkspaceByName(name, allWorkspaces);
   if (found?.worktree) return workspaceDisplayName(found);
   if (found?.branch) return `${name} | ${found.branch}`;
   return name;

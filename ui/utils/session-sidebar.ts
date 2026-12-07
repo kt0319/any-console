@@ -1,5 +1,5 @@
 import { dispatchWorkspaceLabel } from "./dispatch-request.ts";
-import { baseWorkspaceName, groupTabsByBaseWorkspace } from "./worktree.ts";
+import { baseWorkspaceName, findWorkspaceByName, groupTabsByBaseWorkspace } from "./worktree.ts";
 import { buildPillFields, type PillFieldsContext } from "./pill-fields.ts";
 
 /** 色のみで状態を示さないためアイコンとラベルを併記する。idle はバッジを出さない。 */
@@ -35,7 +35,7 @@ export function sessionSidebarItems(
   const rows = (tabs || [])
     .filter((tab) => !tabFlags[tab.id]?.autoDiscovered)
     .map((tab) => {
-      const ws = tab.workspace ? (workspaces || []).find((w) => w.name === tab.workspace) : undefined;
+      const ws = findWorkspaceByName(tab.workspace, workspaces);
       // worktree 行はブランチを下段で別表示するためベース名のみ。ベアターミナルは「[terminal] パス名」。
       const bareTerminalLabel = tab.label ? `[terminal] ${tab.label}` : "[terminal]";
       const label = ws?.worktree ? (ws.worktree_base || ws.name || "") : (tab.workspace || bareTerminalLabel);
@@ -92,7 +92,7 @@ export function tablessSidebarItem(
   workspaces: any[],
   ctx: Parameters<typeof sessionSidebarItems>[2] = {},
 ) {
-  const ws = (workspaces || []).find((w) => w.name === wsName);
+  const ws = findWorkspaceByName(wsName, workspaces);
   const pill = buildPillFields(wsName, ws, ctx);
   return {
     workspace: wsName,

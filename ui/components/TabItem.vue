@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import { findWorkspaceByName } from "../utils/worktree.ts";
 import { ref, computed, type PropType } from "vue";
 import { renderIconStr } from "../utils/render-icon.ts";
 import { useTabClose } from "../composables/useTabClose.ts";
@@ -89,7 +90,7 @@ const {
 // tab は markRaw のため tab.workspace の変更は追跡されない。tabWorkspaceVersion を読んで依存に含める。
 const tabWorkspace = computed(() => {
   terminalStore.tabWorkspaceVersion;
-  return props.tab.workspace ? workspaceStore.allWorkspaces.find((w) => w.name === props.tab.workspace) : undefined;
+  return findWorkspaceByName(props.tab.workspace, workspaceStore.allWorkspaces);
 });
 
 const followsBaseAsWorktree = computed(() => !!tabWorkspace.value?.worktree && props.inGroup && props.followsBase);

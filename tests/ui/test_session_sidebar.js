@@ -358,3 +358,21 @@ describe("inactiveWorktreesByBase", () => {
     expect(inactiveWorktreesByBase([{ workspace: null }], workspaces)).toEqual({});
   });
 });
+
+describe("一覧から消えた worktree のタブ", () => {
+  it("ベースがあれば worktree の行として出し、ベース名とブランチを分ける", () => {
+    const [row] = sessionSidebarItems(
+      [{ id: 1, sessionId: "s1", workspace: "app:feature/gone" }],
+      [{ name: "app", icon: "mdi-folder", branch: "main" }],
+    );
+    expect(row.label).toBe("app");
+    expect(row.branch).toBe("feature/gone");
+    expect(row.isWorktree).toBe(true);
+  });
+
+  it("ベースも無ければ名前のまま出す", () => {
+    const [row] = sessionSidebarItems([{ id: 1, sessionId: "s1", workspace: "app:gone" }], []);
+    expect(row.label).toBe("app:gone");
+    expect(row.isWorktree).toBe(false);
+  });
+});

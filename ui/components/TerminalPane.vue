@@ -117,6 +117,7 @@
 </template>
 
 <script setup lang="ts">
+import { findWorkspaceByName } from "../utils/worktree.ts";
 import { ref, onMounted, onBeforeUnmount, watch, computed, nextTick, toRef, type PropType, type Ref } from "vue";
 import type { Terminal } from "@xterm/xterm";
 import { useTerminal } from "../composables/useTerminal.ts";
@@ -159,7 +160,7 @@ const { confirmAndCloseTab } = useTabClose();
 // tab は markRaw のため tab.workspace の変更は追跡されない。tabWorkspaceVersion を読んで再計算させる。
 const paneWorkspace = computed(() => {
   terminalStore.tabWorkspaceVersion;
-  return props.tab.workspace ? workspaceStore.allWorkspaces.find((w) => w.name === props.tab.workspace) : undefined;
+  return findWorkspaceByName(props.tab.workspace, workspaceStore.allWorkspaces);
 });
 
 const {

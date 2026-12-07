@@ -121,3 +121,27 @@ export function groupTabsByBaseWorkspace<T extends { tab: { id?: number; workspa
   }
   return groups.map(({ key, items: grouped }) => ({ key, items: grouped }));
 }
+
+/**
+ * 名前でワークスペースを引く。削除やブランチ切替で一覧から消えた worktree（"base:branch"）は、
+ * 開いたままのタブが worktree の見た目を保てるよう、ベースと名前から作ったエントリを返す。
+ */
+export function findWorkspaceByName(name: string | null | undefined, workspaces: any[]): any {
+  if (!name) return undefined;
+  const found = (workspaces || []).find((w) => w.name === name);
+  if (found) return found;
+  const baseName = baseWorkspaceName(name);
+  if (baseName === name) return undefined;
+  const base = (workspaces || []).find((w) => w.name === baseName);
+  if (!base) return undefined;
+  const branch = name.slice(baseName.length + 1);
+  return {
+    name,
+    worktree: true,
+    worktree_base: baseName,
+    worktree_branch: branch,
+    branch,
+    icon: base.icon,
+    icon_color: base.icon_color,
+  };
+}
