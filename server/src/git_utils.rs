@@ -566,7 +566,10 @@ async fn worktree_entries_for_workspace(
         if !wt_path.is_dir() || existing_paths.contains(&crate::paths::safe_resolve_str(wt_path)) {
             continue;
         }
-        let branch = wt.get("branch").and_then(Value::as_str).unwrap_or("");
+        // detached HEAD は 'base:branch' 形式の名前を作れず、パスを解決できないため一覧に出さない。
+        let Some(branch) = wt.get("branch").and_then(Value::as_str) else {
+            continue;
+        };
         let mut wt_entry = json!({
             "id": Value::Null,
             "name": worktree_workspace_name(&base_name, branch),
@@ -678,6 +681,41 @@ pub(crate) fn sh_git(repo: &Path, args: &[&str]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn detached_worktree_is_not_listed_as_workspace() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("repo");
+        std::fs::create_dir_all(&repo).unwrap();
+        sh_git(&repo, &["init", "-q", "-b", "main"]);
+        sh_git(&repo, &["config", "user.email", "t@example.com"]);
+        sh_git(&repo, &["config", "user.name", "tester"]);
+        sh_git(&repo, &["commit", "-q", "--allow-empty", "-m", "first"]);
+        let on_branch = dir.path().join("on-branch");
+        let detached = dir.path().join("detached");
+        sh_git(
+            &repo,
+            &["worktree", "add", on_branch.to_str().unwrap(), "-b", "feat"],
+        );
+        sh_git(
+            &repo,
+            &["worktree", "add", "--detach", detached.to_str().unwrap()],
+        );
+        let store = ConfigStore::new(dir.path().join("config.json"));
+        let mut cfg = store.load_all();
+        cfg.insert(
+            "ws_repo".to_string(),
+            json!({"name": "repo", "path": repo.to_string_lossy()}),
+        );
+        store.save_all(&cfg).unwrap();
+
+        let names: Vec<String> = dynamic_worktree_entries(&store, None, false)
+            .await
+            .iter()
+            .filter_map(|e| e["name"].as_str().map(String::from))
+            .collect();
+        assert_eq!(names, vec!["repo:feat"]);
+    }
 
     #[test]
     fn git_output_response_json_keeps_wire_format() {
