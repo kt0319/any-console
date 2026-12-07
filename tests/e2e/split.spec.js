@@ -14,7 +14,7 @@ async function dragTabToZone(page, tabBtn, zoneSelector) {
 
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  // DRAG_THRESHOLD(15px) を超える最初の動きでネイティブドラッグが開始 → ドロップゾーンがマウントされる
+  // DRAG_THRESHOLD(15px) を超える最初の動きでネイティブドラッグが開始 → 待ち時間後にドロップゾーンがマウントされる
   await page.mouse.move(startX + 30, startY + 30, { steps: 5 });
 
   const zone = page.locator(zoneSelector);

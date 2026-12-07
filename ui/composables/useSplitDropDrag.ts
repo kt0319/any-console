@@ -1,7 +1,11 @@
 import { useLayoutStore } from "../stores/layout.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
+import { SPLIT_DROP_ZONE_DELAY_MS } from "../utils/constants.ts";
 
 const DROP_ZONE_CLASS_RE = /\bdrop-(top-left|top-right|bottom-left|bottom-right|left|right|top|bottom|center)\b/;
+
+// ドラッグ元（TabItem / SessionListView）と表示先（TerminalBase）が別インスタンスのためモジュールで共有する
+let showTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function useSplitDropDrag() {
   const layoutStore = useLayoutStore();
@@ -15,21 +19,36 @@ export function useSplitDropDrag() {
     getDropZones().forEach((zone) => zone.classList.remove("drag-over"));
   }
 
-  function beginDrag(tabId: number) {
-    layoutStore.dragTabId = tabId;
-    layoutStore.isShowDropZones = true;
+  function cancelScheduledDropZones() {
+    if (showTimer === null) return;
+    clearTimeout(showTimer);
+    showTimer = null;
   }
 
-  // PC（HTML5 D&D）用: ドラッグ追跡だけ開始し、オーバーレイはまだ出さない。タブバー上
-  // での並び替え目的の移動でドロップゾーンが即座に表示されてしまうのを避けるため、
-  // 表示自体はターミナル領域へのdragover（showDropZones）まで遅らせる
-  // （TerminalBase.vueの.output-containerが呼ぶ）。
+  function scheduleDropZones() {
+    if (showTimer !== null || layoutStore.isShowDropZones) return;
+    showTimer = setTimeout(() => {
+      showTimer = null;
+      if (layoutStore.dragTabId != null) layoutStore.isShowDropZones = true;
+    }, SPLIT_DROP_ZONE_DELAY_MS);
+  }
+
+  function beginDrag(tabId: number) {
+    layoutStore.dragTabId = tabId;
+    scheduleDropZones();
+  }
+
+  // PC（HTML5 D&D）用: ドラッグ追跡だけ開始する。タブバー上の並び替えでゾーンが出ないよう、
+  // 待ち時間の開始はターミナル領域へのdragover（TerminalBase.vue）まで遅らせる
   function startTrackingDrag(tabId: number) {
     layoutStore.dragTabId = tabId;
   }
 
-  function showDropZones() {
-    layoutStore.isShowDropZones = true;
+  function endDrag() {
+    cancelScheduledDropZones();
+    layoutStore.isShowDropZones = false;
+    layoutStore.dragTabId = null;
+    clearHover();
   }
 
   function updateHover(clientX: number, clientY: number) {
@@ -72,30 +91,23 @@ export function useSplitDropDrag() {
 
   function finishSplitDrop({ tabId, clientX, clientY }: { tabId: number, clientX: number, clientY: number }) {
     const dropDir = detectDropZone(clientX, clientY);
-    layoutStore.isShowDropZones = false;
-    layoutStore.dragTabId = null;
-    clearHover();
+    endDrag();
     if (dropDir) {
       applySplitDrop(tabId, dropDir);
     }
     return dropDir;
   }
 
-  function cancelDrag() {
-    layoutStore.isShowDropZones = false;
-    layoutStore.dragTabId = null;
-    clearHover();
-  }
-
   return {
     beginDrag,
     startTrackingDrag,
-    showDropZones,
+    scheduleDropZones,
+    cancelScheduledDropZones,
     updateHover,
     detectDropZone,
     applySplitDrop,
     finishSplitDrop,
-    cancelDrag,
+    cancelDrag: endDrag,
     clearHover,
   };
 }

@@ -3,6 +3,7 @@
     class="output-container"
     :class="splitContainerClasses"
     @dragover="onContainerDragOver"
+    @dragleave="onContainerDragLeave"
   >
     <TerminalSplitDropZones v-if="isShowDropZones" />
 
@@ -91,11 +92,15 @@ const {
 
 const getTabById = (tabId: number | string) => getTabByIdBase(tabId) as TerminalTab;
 
-// PC のタブドラッグ中、カーソルがターミナル領域に入って初めて分割ドロップゾーンを出す。dragTabId が無ければ無関係なドラッグ（OS ファイル等）
+// PC のタブドラッグ中、カーソルがターミナル領域に留まったら分割ドロップゾーンを出す。dragTabId が無ければ無関係なドラッグ（OS ファイル等）
 const layoutStore = useLayoutStore();
-const { showDropZones } = useSplitDropDrag();
+const { scheduleDropZones, cancelScheduledDropZones } = useSplitDropDrag();
 function onContainerDragOver() {
-  if (layoutStore.dragTabId != null) showDropZones();
+  if (layoutStore.dragTabId != null) scheduleDropZones();
+}
+function onContainerDragLeave(e: DragEvent) {
+  if ((e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) return;
+  cancelScheduledDropZones();
 }
 
 defineExpose({ fitAllTerminals, selectPane });

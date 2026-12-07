@@ -1,4 +1,6 @@
 export const DRAG_THRESHOLD = 15;
+// 意図しない分割を防ぐため、分割ドロップゾーンを出すまでドラッグを続ける時間
+export const SPLIT_DROP_ZONE_DELAY_MS = 500;
 export const LONG_PRESS_MS = 500;
 export const TAP_VIBRATE_MS = 10;
 export const FLICK_THRESHOLD = 40;
