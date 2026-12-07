@@ -22,3 +22,20 @@ test.describe("mobile terminal", () => {
     expect(await keyboardBar.locator(".quick-key").count()).toBeGreaterThan(0);
   });
 });
+
+test.describe("横向きでサイドバーを常時表示したタッチ端末", () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+  useLoginWithSessionCleanup(test);
+
+  test("外付けキーボードの入力がターミナルに届く", async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem("any_console_session_sidebar_open", "1"));
+    await page.reload();
+    const term = await openNewTerminal(page, { tap: true });
+    await expect(page.locator(".session-sidebar")).toBeVisible();
+    await page.waitForTimeout(1000);
+    await term.tap();
+    await page.keyboard.type("echo e2e-$((41+1))");
+    await page.keyboard.press("Enter");
+    await expect(term).toContainText("e2e-42", { timeout: 10_000 });
+  });
+});

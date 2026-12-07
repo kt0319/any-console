@@ -29,8 +29,7 @@ export function useHardwareKeyboard({ inputEl, composing }: {
   }
 
   function onGlobalKeydown(e: KeyboardEvent) {
-    // サイドバー/設定オーバーレイ表示中は流さない。Esc を preventDefault すると SessionSidebar.vue の「defaultPrevented なら閉じない」ガードで閉じられなくなる。
-    if (layoutStore.isSessionSidebarOpen) return;
+    if (layoutStore.isSessionListModalShown) return;
     if (e.code === "Space" && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
       if (!isFocused()) {
         e.preventDefault();
@@ -40,6 +39,8 @@ export function useHardwareKeyboard({ inputEl, composing }: {
     }
     if (isFocused()) return;
     const target = e.target as HTMLElement | null;
+    // サイドバー内の操作キーは横取りしない（Enter で行を開く・Esc で閉じる・矢印で幅変更）
+    if (target?.closest?.(".session-sidebar") && (e.key.length > 1 || e.key === " ")) return;
     if (target && target !== inputEl.value && isEditableTarget(target)) return;
     if (!isHardwareKeyboardEvent(e)) return;
     hasHardwareKeyboard.value = true;

@@ -30,7 +30,7 @@ const panelRef = ref<InstanceType<typeof SessionListPanel> | null>(null);
 // isSessionSidebarOpen かつ画面が狭い時だけ、フォーカストラップ・Esc 付きオーバーレイとして開閉する。
 // 狭さは実際の画面幅（isNarrowViewport）で判定し、タブバー位置設定（isTabBarAtBottom）とは独立させる。
 watch(
-  () => layoutStore.isSessionSidebarOpen && layoutStore.isNarrowViewport,
+  () => layoutStore.isSessionListModalShown,
   (shouldShow) => {
     if (shouldShow) {
       modal.open(() => modalEl.value, close);

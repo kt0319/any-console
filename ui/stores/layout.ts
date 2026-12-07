@@ -50,6 +50,9 @@ export const useLayoutStore = defineStore("layout", () => {
     safeFlagSave(LS_KEY_SESSION_SIDEBAR_OPEN, v);
   });
 
+  // 広い画面のサイドバーはターミナルの横に並ぶだけなので、画面を覆うのは狭い時だけ
+  const isSessionListModalShown = computed(() => isSessionSidebarOpen.value && isNarrowViewport.value);
+
   function toggleSessionSidebar() {
     isSessionSidebarOpen.value = !isSessionSidebarOpen.value;
   }
@@ -220,6 +223,7 @@ export const useLayoutStore = defineStore("layout", () => {
     isOsKeyboardOpen,
     sessionSidebarWidth,
     isSessionSidebarOpen,
+    isSessionListModalShown,
     toggleSessionSidebar,
     closeSessionSidebar,
     isSplitMode,
