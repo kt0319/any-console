@@ -221,3 +221,9 @@ describe("parseStatusStreamMessage (github_activity)", () => {
     expect(parseStatusStreamMessage(JSON.stringify({ type: "github_activity_reset", seq: 1 }))).toBeNull();
   });
 });
+
+describe("parseStatusStreamMessage: workspaces_changed", () => {
+  it("一覧の取り直し通知を受け付ける", () => {
+    expect(parseStatusStreamMessage('{"type":"workspaces_changed"}')).toEqual({ type: "workspaces_changed" });
+  });
+});

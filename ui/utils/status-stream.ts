@@ -7,6 +7,7 @@ export function buildStatusStreamUrl(proto: string, host: string): string {
 }
 
 export type StatusStreamMessage =
+  | { type: "workspaces_changed" }
   | { type: "statuses"; statuses: Record<string, any>[] }
   | { type: "agent_states"; states: { session_id: string; state: string }[] }
   | { type: "dispatch_queue"; items: { id: string; request: Record<string, any> }[]; recent: { id: string; request: Record<string, any>; outcome: string; auth?: string }[] }
@@ -31,6 +32,9 @@ export function parseStatusStreamMessage(raw: unknown): StatusStreamMessage | nu
     return null;
   }
   if (!msg || typeof msg.type !== "string") return null;
+  if (msg.type === "workspaces_changed") {
+    return { type: "workspaces_changed" };
+  }
   if (msg.type === "statuses" && Array.isArray(msg.statuses)) {
     return { type: "statuses", statuses: msg.statuses };
   }

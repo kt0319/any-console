@@ -76,6 +76,12 @@ fn git_inner_parts(parts: &[String]) -> Option<&[String]> {
     (!inner.is_empty()).then_some(inner)
 }
 
+/// `.git/worktrees` 自体か `.git/worktrees/<id>`。削除はファイル単位ではなくこのディレクトリだけが
+/// 通知されることがある。
+fn is_worktree_set_entry(inner: &[String]) -> bool {
+    inner.first().is_some_and(|p| p == "worktrees") && inner.len() <= 2
+}
+
 /// FS イベントのパスが git ステータスに影響しうるか判定する純関数。
 fn is_relevant_change(path_str: &str) -> bool {
     let parts = path_parts(path_str);
@@ -85,9 +91,10 @@ fn is_relevant_change(path_str: &str) -> bool {
     if parts.iter().any(|p| p == ".git") {
         return match git_inner_parts(&parts) {
             None => false,
-            // refs/（ブランチ・リモート追跡）配下と、要所ファイルのみ通す
+            // refs/（ブランチ・リモート追跡）配下と、要所ファイルと、worktree の増減のみ通す
             Some(inner) => {
-                inner.iter().any(|p| p == "refs")
+                is_worktree_set_entry(inner)
+                    || inner.iter().any(|p| p == "refs")
                     || GIT_WATCH_BASENAMES.contains(&inner.last().unwrap().as_str())
             }
         };
@@ -430,14 +437,13 @@ async fn push_status(state: &Arc<AppState>, target: &WatchTarget) {
         .broadcast(json!({"type": "statuses", "statuses": [status]}));
 }
 
-/// 変更パスの中に `.git/worktrees/` セグメントが含まれるか（worktree の作成・
+/// 変更パスの中に `.git/worktrees` 配下（ディレクトリ自体を含む）があるか（worktree の作成・
 /// 削除で監視対象集合が変わりうるか）を判定する。
 fn touches_worktrees_segment(paths: &HashSet<String>) -> bool {
-    let seg = format!(
-        "{sep}.git{sep}worktrees{sep}",
-        sep = std::path::MAIN_SEPARATOR
-    );
-    paths.iter().any(|p| p.contains(&seg))
+    paths.iter().any(|p| {
+        git_inner_parts(&path_parts(p))
+            .is_some_and(|inner| inner.first().is_some_and(|s| s == "worktrees"))
+    })
 }
 
 /// 1回分のデバウンス済みイベントバッチを処理する。
@@ -465,9 +471,14 @@ async fn handle_changes(
     // worktree の作成・削除は監視対象集合を変えるので、実際に変わったときだけ
     // 再起動する（無条件の再起動は watch 再構築中の直後イベントの取りこぼしに
     // つながるため）。
-    if touches_worktrees_segment(&paths) {
+    // ディレクトリを直接削除された worktree は `.git` が変わらないため、存在も確かめる。
+    if touches_worktrees_segment(&paths) || targets.iter().any(|t| !t.path.is_dir()) {
         let new_targets = collect_watch_targets(&state.config).await;
         if new_targets != targets {
+            // statuses は既知の名前しか反映されないため、一覧の取り直しを別に知らせる。
+            state
+                .status_stream
+                .broadcast(json!({"type": "workspaces_changed"}));
             return true;
         }
     }

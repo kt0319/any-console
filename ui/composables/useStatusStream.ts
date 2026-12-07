@@ -26,6 +26,7 @@ let socket: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectAttempts = 0;
 let started = false;
+let hasConnected = false;
 
 /**
  * git ステータス／エージェント状態／dispatch キュー／セッション作成・削除のリアルタイム配信 WS を購読する。
@@ -61,6 +62,12 @@ export function useStatusStream() {
     socket.send(buildWatchGitHubMessage());
   }
 
+  // 増えたワークスペースのステータスは一覧に載ってからでないと反映できないため、順に取得する。
+  async function reloadWorkspaces() {
+    await workspaceStore.fetchWorkspaces();
+    await workspaceStore.fetchStatuses();
+  }
+
   function connect() {
     if (!isClosed() || document.hidden) return;
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
@@ -75,14 +82,19 @@ export function useStatusStream() {
       sendViewing();
       sendWatchGitHub();
       reloadIfNewBuild().catch((e) => console.error("reloadIfNewBuild failed:", e));
-      // 切断中の変更を取りこぼしている可能性があるため、接続のたびに全量を同期する
-      void workspaceStore.fetchStatuses().finally(() => {
+      // 切断中の変更を取りこぼしている可能性があるため、接続のたびに全量を同期する。
+      // 初回の一覧は useAppBootstrap が取得するので、再接続時だけ一覧も取り直す。
+      const synced = hasConnected ? reloadWorkspaces() : workspaceStore.fetchStatuses();
+      hasConnected = true;
+      void synced.finally(() => {
         if (socket === ws) statusStreamSettled.value = true;
       });
     };
     ws.onmessage = (e) => {
       const msg = parseStatusStreamMessage(e.data);
-      if (msg?.type === "statuses") {
+      if (msg?.type === "workspaces_changed") {
+        void reloadWorkspaces();
+      } else if (msg?.type === "statuses") {
         workspaceStore.applyStatuses(msg.statuses);
       } else if (msg?.type === "agent_states") {
         useAgentStateStore().applyAgentStates(msg.states);

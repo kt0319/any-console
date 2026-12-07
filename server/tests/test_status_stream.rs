@@ -261,6 +261,73 @@ async fn connecting_starts_git_watch_and_detects_real_fs_changes() {
     assert!(wait_for(|| front.state.status_stream.subscriber_count() == 0).await);
 }
 
+/// worktree の増減は、一覧の取り直しを促す `workspaces_changed` を配信する。
+async fn assert_worktree_changes_are_broadcast(relative_wt_path: &str, delete_directly: bool) {
+    let front = spawn_front().await;
+
+    let ws_path = front._dir.path().join("repo");
+    std::fs::create_dir_all(&ws_path).unwrap();
+    common::sh_git(&ws_path, &["init", "-q", "-b", "main"]);
+    common::sh_git(&ws_path, &["config", "user.email", "t@example.com"]);
+    common::sh_git(&ws_path, &["config", "user.name", "tester"]);
+    std::fs::write(ws_path.join("a.txt"), "hello\n").unwrap();
+    common::sh_git(&ws_path, &["add", "-A"]);
+    common::sh_git(&ws_path, &["commit", "-q", "-m", "first"]);
+
+    let mut cfg = front.state.config.load_all();
+    cfg.insert(
+        "ws_repo".to_string(),
+        json!({"name": "repo", "path": ws_path.to_string_lossy()}),
+    );
+    front.state.config.save_all(&cfg).unwrap();
+
+    let url = format!("ws://{}/workspaces/statuses/ws?token={TOKEN}", front.addr);
+    let (mut ws, _) = tokio_tungstenite::connect_async(&url)
+        .await
+        .expect("ws connect");
+    assert!(wait_for(|| front.state.status_stream.subscriber_count() == 1).await);
+    let is_changed = |v: &serde_json::Value| v["type"] == "workspaces_changed";
+    // 監視の開始・再構築の前に操作すると検知できないため、少し待つ。
+    tokio::time::sleep(Duration::from_secs(1)).await;
+
+    let wt_path = ws_path.join(relative_wt_path);
+    let wt = wt_path.to_str().unwrap();
+    common::sh_git(&ws_path, &["worktree", "add", wt, "-b", "feat"]);
+    // 受け取れなければ recv_json_until がパニックする。
+    recv_json_until(&mut ws, Duration::from_secs(10), is_changed).await;
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    // 作成に伴う後続の通知を読み捨てる。
+    while let Ok(Some(_)) = tokio::time::timeout(Duration::from_millis(300), ws.next()).await {}
+
+    if delete_directly {
+        std::fs::remove_dir_all(&wt_path).unwrap();
+    } else {
+        common::sh_git(&ws_path, &["worktree", "remove", wt]);
+    }
+    recv_json_until(&mut ws, Duration::from_secs(10), is_changed).await;
+    ws.close(None).await.unwrap();
+}
+
+#[tokio::test]
+async fn worktree_remove_inside_repo_is_broadcast() {
+    assert_worktree_changes_are_broadcast(".worktrees/feat", false).await;
+}
+
+#[tokio::test]
+async fn worktree_directory_deletion_of_sibling_is_broadcast() {
+    assert_worktree_changes_are_broadcast("../repo-feat", true).await;
+}
+
+#[tokio::test]
+async fn worktree_remove_of_sibling_is_broadcast() {
+    assert_worktree_changes_are_broadcast("../repo-feat", false).await;
+}
+
+#[tokio::test]
+async fn worktree_directory_deletion_inside_repo_is_broadcast() {
+    assert_worktree_changes_are_broadcast(".worktrees/feat", true).await;
+}
+
 /// 接続 → agent_watch のタスク起動（`ensure_tasks`）→ 実 tmux セッションの状態
 /// ポーリング → `agent_states` 配信、という一連が実際に end-to-end で動くことを
 /// 検証する。`TerminalRegistry` に未登録のセッションも tmux 環境変数だけから
