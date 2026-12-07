@@ -80,20 +80,30 @@ export function pendingDispatchSidebarItems(
     const wsName = dispatchWorkspaceLabel(item.request);
     if (wsName && !openTabWorkspaceNames.has(wsName)) names.add(wsName);
   }
-  return Array.from(names).map((wsName) => {
-    const ws = (workspaces || []).find((w) => w.name === wsName);
-    const pill = buildPillFields(wsName, ws, ctx);
-    return {
-      workspace: wsName,
-      label: ws?.worktree ? (ws.worktree_base || ws.name || wsName) : wsName,
-      wsIcon: ws?.icon ? { name: ws.icon, color: ws.icon_color } : null,
-      jobIcon: null,
-      isWorktree: !!ws?.worktree,
-      agent: { icon: "mdi-inbox-arrow-down-outline", label: "Pending", className: "agent-state-dispatch-pending" },
-      phraseNotify: false,
-      ...pill,
-    };
-  });
+  return Array.from(names).map((wsName) => ({
+    ...tablessSidebarItem(wsName, workspaces, ctx),
+    agent: { icon: "mdi-inbox-arrow-down-outline", label: "Pending", className: "agent-state-dispatch-pending" },
+  }));
+}
+
+/** タブを持たないワークスペースの行データ（承認待ち dispatch と、開いていない worktree で共通）。 */
+export function tablessSidebarItem(
+  wsName: string,
+  workspaces: any[],
+  ctx: Parameters<typeof sessionSidebarItems>[2] = {},
+) {
+  const ws = (workspaces || []).find((w) => w.name === wsName);
+  const pill = buildPillFields(wsName, ws, ctx);
+  return {
+    workspace: wsName,
+    label: ws?.worktree ? (ws.worktree_base || ws.name || wsName) : wsName,
+    wsIcon: ws?.icon ? { name: ws.icon, color: ws.icon_color } : null,
+    jobIcon: null,
+    isWorktree: !!ws?.worktree,
+    agent: null as ReturnType<typeof agentStateDescriptor>,
+    phraseNotify: false,
+    ...pill,
+  };
 }
 
 /** ベースのセッションが開いているワークスペースについて、タブの無い worktree をベース名ごとに集める。 */

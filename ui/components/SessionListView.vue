@@ -21,11 +21,16 @@
           @drop.prevent="onRowDrop(idx)"
           @dragend="resetRowDrag"
         />
-        <SessionInactiveWorktrees
-          v-if="isInactiveExpanded(idx) && inactiveWorktreesAfter(idx).length > 0"
-          :worktrees="inactiveWorktreesAfter(idx)"
-          @open="onOpenInactiveWorktree"
-        />
+        <template v-if="isInactiveExpanded(idx)">
+          <SessionTablessRow
+            v-for="wt in inactiveWorktreesAfter(idx)"
+            :key="wt.workspace"
+            :item="wt"
+            compact
+            @open="onOpenInactiveWorktree(wt.workspace)"
+            @pill-open="onTablessPillOpen(wt, $event)"
+          />
+        </template>
         </template>
       </ul>
       <div v-else class="session-sidebar-empty">No sessions</div>
@@ -38,25 +43,13 @@
       <!-- タブがまだ無いワークスペースの承認待ちdispatch。通常のセッション行と同じ見た目で、Pendingバッジと非アクティブ色だけで区別する。 -->
       <template v-if="pendingDispatchWorkspaces.length > 0">
         <ul class="session-sidebar-list session-sidebar-list-pending">
-        <li v-for="p in pendingDispatchWorkspaces" :key="p.workspace" class="session-sidebar-li session-sidebar-li-pending">
-          <span class="session-sidebar-row1" @click="onOpenPendingDispatch(p)">
-            <button type="button" class="session-sidebar-item">
-              <SessionRowContent :item="p" dim />
-            </button>
-          </span>
-          <span class="session-sidebar-row2" @click="onOpenPendingDispatch(p)">
-            <SessionRowMeta :item="p" />
-            <span class="session-sidebar-pills-row">
-              <InfoPillRow
-                class="session-sidebar-pills"
-                :tab="{ workspace: p.workspace, wsIcon: p.wsIcon }"
-                :max-width="PILL_MAX_WIDTH_UNLIMITED_PX"
-                v-bind="buildInfoPillRowProps(p, p.isWorktree)"
-                @open="onPendingPillOpen(p, $event)"
-              />
-            </span>
-          </span>
-        </li>
+        <SessionTablessRow
+          v-for="p in pendingDispatchWorkspaces"
+          :key="p.workspace"
+          :item="p"
+          @open="onOpenPendingDispatch(p)"
+          @pill-open="onTablessPillOpen(p, $event)"
+        />
         </ul>
       </template>
     </div>
@@ -69,7 +62,7 @@ import { useTerminalStore } from "../stores/terminal.ts";
 import { useAgentStateStore } from "../stores/agent-state.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
-import { sessionSidebarItems, pendingDispatchSidebarItems, inactiveWorktreesByBase } from "../utils/session-sidebar.ts";
+import { sessionSidebarItems, pendingDispatchSidebarItems, inactiveWorktreesByBase, tablessSidebarItem } from "../utils/session-sidebar.ts";
 import { useGitHubPollingFor } from "../composables/useGitHubPolling.ts";
 import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
 import { useDockerContainers } from "../composables/useDockerContainers.ts";
@@ -79,19 +72,14 @@ import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useInfoPillActions } from "../composables/useInfoPillActions.ts";
 import { useTabClose } from "../composables/useTabClose.ts";
 import { useSplitDropDrag } from "../composables/useSplitDropDrag.ts";
-import InfoPillRow from "./InfoPillRow.vue";
-import SessionRowContent from "./SessionRowContent.vue";
-import SessionRowMeta from "./SessionRowMeta.vue";
+import SessionTablessRow from "./SessionTablessRow.vue";
 import SessionSidebarRow from "./SessionSidebarRow.vue";
-import SessionInactiveWorktrees from "./SessionInactiveWorktrees.vue";
 import { useLaunchWorkspace } from "../composables/useLaunchWorkspace.ts";
 import { baseWorkspaceName } from "../utils/worktree.ts";
 import { emit } from "../app-bridge.ts";
-import { PILL_MAX_WIDTH_UNLIMITED_PX } from "../utils/constants.ts";
-import { buildInfoPillRowProps } from "../utils/pill-fields.ts";
 
 type SessionItem = ReturnType<typeof sessionSidebarItems>[number];
-type PendingDispatchItem = ReturnType<typeof pendingDispatchSidebarItems>[number];
+type TablessItem = ReturnType<typeof tablessSidebarItem>;
 
 // セッション一覧オーバーレイ（SessionListPanel.vue）の中身。行の組み立ては ui/utils/session-sidebar.ts。
 
@@ -122,7 +110,11 @@ const { queue: dispatchQueue, allJobs: dispatchAllJobs } = useDispatchQueue();
 // 開いているタブが無いワークスペースの承認待ちdispatchを見逃さないよう別枠で出す（組み立てはsessionSidebarItemsと共有）。
 const pendingDispatchWorkspaces = computed(() => {
   const openTabWorkspaces = new Set(terminalStore.openTabs.map((t) => t.workspace).filter((w): w is string => Boolean(w)));
-  return pendingDispatchSidebarItems(workspaceStore.allWorkspaces, openTabWorkspaces, {
+  return pendingDispatchSidebarItems(workspaceStore.allWorkspaces, openTabWorkspaces, pillContext());
+});
+
+function pillContext() {
+  return {
     prsByWorkspace: prsByWorkspace.value,
     runsByWorkspace: runsByWorkspace.value,
     previewPorts: previewPorts.value,
@@ -131,18 +123,18 @@ const pendingDispatchWorkspaces = computed(() => {
     dispatchQueue: dispatchQueue.value,
     dispatchAllJobs: dispatchAllJobs.value,
     hostname: location.hostname,
-  });
-});
+  };
+}
 
-function onOpenPendingDispatch(p: PendingDispatchItem) {
+function onOpenPendingDispatch(p: TablessItem) {
   workspaceStore.selectedWorkspace = p.workspace;
   // 承認待ちが1件だけなら一覧を経由せずRun Dispatchへ直接飛ぶ。
   const dispatchItemId = p.dispatchItems.length === 1 ? (p.dispatchItems[0] as unknown as { id: string }).id : undefined;
   emit("git:openFileModal", { pane: "dispatch", dispatchItemId });
 }
 
-// pending行のピルも対応ペインへ遷移できるようuseInfoPillActionsを共有する（タブが無いのでitem.tab固定、dispatchキーは1件ショートカットと同じ）。
-function onPendingPillOpen(p: PendingDispatchItem, key: string) {
+// タブの無い行のピルも対応ペインへ遷移できるようuseInfoPillActionsを共有する（タブが無いのでitem.tab固定、dispatchキーは1件ショートカットと同じ）。
+function onTablessPillOpen(p: TablessItem, key: string) {
   if (key === "dispatch") { onOpenPendingDispatch(p); return; }
   workspaceStore.selectedWorkspace = p.workspace;
   openPaneFor({ workspace: p.workspace }, p, key);
@@ -213,14 +205,7 @@ const items = computed(() => {
     agentStates: agentStateStore.agentStates,
     doneSessions: agentStateStore.doneSessions,
     phraseNotifySessions: agentStateStore.phraseNotifySessions,
-    prsByWorkspace: prsByWorkspace.value,
-    runsByWorkspace: runsByWorkspace.value,
-    previewPorts: previewPorts.value,
-    dockerContainers: dockerContainers.value,
-    issuesByWorkspace: issuesByWorkspace.value,
-    dispatchQueue: dispatchQueue.value,
-    dispatchAllJobs: dispatchAllJobs.value,
-    hostname: location.hostname,
+    ...pillContext(),
   });
 });
 
@@ -266,14 +251,17 @@ function toggleInactive(idx: number) {
   if (!expandedInactiveBases.delete(base)) expandedInactiveBases.add(base);
 }
 
-function inactiveWorktreesAfter(idx: number): Record<string, any>[] {
+function inactiveWorktreesAfter(idx: number): TablessItem[] {
   const base = baseWorkspaceName(items.value[idx].tab.workspace);
-  return base && lastRowIdxByBase.value[base] === idx ? inactiveByBase.value[base] || [] : [];
+  if (!base || lastRowIdxByBase.value[base] !== idx) return [];
+  return (inactiveByBase.value[base] || []).map((ws) => tablessSidebarItem(ws.name, workspaceStore.allWorkspaces, pillContext()));
 }
 
 const { launchWorkspace, loadDefaultJob } = useLaunchWorkspace();
 
-async function onOpenInactiveWorktree(ws: Record<string, any>) {
+async function onOpenInactiveWorktree(workspace: string) {
+  const ws = workspaceStore.allWorkspaces.find((w) => w.name === workspace);
+  if (!ws) return;
   await launchWorkspace(ws);
   if (layoutStore.isNarrowViewport) closeSessionList();
 }
@@ -334,11 +322,6 @@ onBeforeUnmount(() => {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-/* 承認待ち行は開いているセッションより沈んだ見た目にして非アクティブと分かるようにする。 */
-.session-sidebar-li-pending {
-  opacity: 0.6;
 }
 
 /* 区切りは session-sidebar.css の .session-sidebar-li が最後の行にも border-bottom を出す設計に委ねる（border-topを足すと二重線になる）。 */

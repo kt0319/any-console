@@ -206,8 +206,11 @@ describe("SessionSidebar: セッション選択とモバイル全面表示", () 
     const launched = [];
     const off = on("terminal:launch", (detail) => launched.push(detail));
     await toggle.trigger("click");
-    expect(wrapper.text()).toContain("feat-x");
-    await wrapper.findAll(".session-sidebar-li-pending .session-sidebar-row1")[0].trigger("click");
+    const row = wrapper.find(".session-sidebar-li-tabless");
+    expect(row.find(".session-sidebar-row1").exists()).toBe(false);
+    expect(row.find(".session-sidebar-row2").text()).toContain("feat-x");
+    expect(row.find(".session-sidebar-meta .mdi-file-tree").exists()).toBe(true);
+    await row.find(".session-sidebar-row2 .session-sidebar-item").trigger("click");
     off();
     expect(launched).toHaveLength(1);
     expect(launched[0].workspace).toBe("app:feat-x");
