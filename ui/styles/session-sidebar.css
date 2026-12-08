@@ -58,7 +58,6 @@
   flex-shrink: 0;
 }
 
-/* TerminalPane のピル行（info-pills.css）を土台に、サイドバーの地色（--bg-secondary）で浮かないよう背景を上書きする。 */
 .session-sidebar-pills {
   display: flex;
   flex: 1;
@@ -69,11 +68,6 @@
 /* .pill-trailing は既定で flex:1 1 0% のため、justify-content:flex-end が効くよう中身サイズに縮める。 */
 .session-sidebar-pills .pill-trailing {
   flex: 0 1 auto;
-}
-
-.session-sidebar-pills .pill-chip {
-  background: var(--bg-tertiary);
-  border-color: var(--border);
 }
 
 /* working/blocked は行側の左インジケーターが示すため、サイドバーではピル個別のアニメーションを止める（TerminalPane 側の浮遊ピルは対象外）。 */

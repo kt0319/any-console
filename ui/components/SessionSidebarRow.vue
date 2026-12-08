@@ -100,10 +100,4 @@ const peek = usePeekPills({
   border-color: var(--accent);
   color: var(--accent);
 }
-
-@media (hover: hover) and (pointer: fine) {
-  .session-inactive-wt-toggle:hover {
-    border-color: var(--accent);
-  }
-}
 </style>

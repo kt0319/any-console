@@ -52,9 +52,15 @@
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  border: 1px solid rgba(59, 66, 97, 0.9);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: rgba(26, 27, 38, 0.88);
+  background: var(--bg-tertiary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pill-chip:hover {
+    border-color: var(--accent);
+  }
 }
 
 .pill-peek-wide {
@@ -324,15 +330,6 @@
   color: var(--warning);
 }
 
-/* PCホバー時は地色をアクセントに寄せる。不透明度を下げると端末出力が透けるため色味だけ変える。 */
-@media (hover: hover) and (pointer: fine) {
-  .pill-branch-btn:hover,
-  .pill-numstat-btn:hover,
-  .pill-devserver-btn:hover {
-    background: rgba(38, 56, 82, 0.92);
-  }
-}
-
 .pill-close-btn {
   display: flex;
   align-items: center;
@@ -397,11 +394,11 @@
 .pill-chip.pill-working {
   background-image: linear-gradient(
     90deg,
-    rgba(26, 27, 38, 0.88) 0%,
-    rgba(26, 27, 38, 0.88) 10%,
+    var(--bg-tertiary) 0%,
+    var(--bg-tertiary) 10%,
     rgba(100, 150, 255, 0.35) 50%,
-    rgba(26, 27, 38, 0.88) 90%,
-    rgba(26, 27, 38, 0.88) 100%
+    var(--bg-tertiary) 90%,
+    var(--bg-tertiary) 100%
   );
   background-size: 200% 100%;
   animation: working-pulse 2s linear infinite;
@@ -429,7 +426,7 @@
 }
 
 @keyframes pill-blocked-blink {
-  0%, 100% { background-color: rgba(26, 27, 38, 0.88); }
+  0%, 100% { background-color: var(--bg-tertiary); }
   50% { background-color: rgba(100, 150, 255, 0.35); }
 }
 
