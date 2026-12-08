@@ -49,12 +49,13 @@
 }
 /* 展開ボタン群と peekピルに共通のピル外観。個別ルールには差分だけを残す。 */
 .pill-chip {
+  --pill-bg: color-mix(in srgb, var(--bg-tertiary) 70%, transparent);
   display: inline-flex;
   align-items: center;
   min-height: 32px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--bg-tertiary);
+  background: var(--pill-bg);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -394,11 +395,11 @@
 .pill-chip.pill-working {
   background-image: linear-gradient(
     90deg,
-    var(--bg-tertiary) 0%,
-    var(--bg-tertiary) 10%,
+    var(--pill-bg) 0%,
+    var(--pill-bg) 10%,
     rgba(100, 150, 255, 0.35) 50%,
-    var(--bg-tertiary) 90%,
-    var(--bg-tertiary) 100%
+    var(--pill-bg) 90%,
+    var(--pill-bg) 100%
   );
   background-size: 200% 100%;
   animation: working-pulse 2s linear infinite;
@@ -426,7 +427,7 @@
 }
 
 @keyframes pill-blocked-blink {
-  0%, 100% { background-color: var(--bg-tertiary); }
+  0%, 100% { background-color: var(--pill-bg); }
   50% { background-color: rgba(100, 150, 255, 0.35); }
 }
 
