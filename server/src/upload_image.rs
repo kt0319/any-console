@@ -34,10 +34,10 @@ fn in_flight_uploads() -> &'static Mutex<HashSet<PathBuf>> {
 
 /// in-flight 登録の RAII ガード。ハンドラ途中のエラー return でも drop で
 /// 確実に登録解除される。
-struct InFlightUpload(PathBuf);
+pub(crate) struct InFlightUpload(PathBuf);
 
 impl InFlightUpload {
-    fn register(path: PathBuf) -> Self {
+    pub(crate) fn register(path: PathBuf) -> Self {
         in_flight_uploads().lock().unwrap().insert(path.clone());
         InFlightUpload(path)
     }
@@ -51,7 +51,7 @@ impl Drop for InFlightUpload {
 
 /// in-flight を除いた候補から直近 `keep` 件を残して古いアップロードを削除する（新規アップロードのたびに実行）。
 /// ファイル名の先頭が UTC タイムスタンプ（`YYYYMMDD-HHMMSS`）のため、辞書順がおおむね時刻順になる（mtime 非依存）。
-fn prune_old_uploads(dir: &Path, keep: usize) {
+pub(crate) fn prune_old_uploads(dir: &Path, keep: usize) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
@@ -77,7 +77,7 @@ fn prune_old_uploads(dir: &Path, keep: usize) {
 }
 
 /// ファイル名用のコンパクトなタイムスタンプ（`%Y%m%d-%H%M%S`、UTC）。
-fn timestamp_compact() -> String {
+pub(crate) fn timestamp_compact() -> String {
     let (y, mo, d, h, m, s) = crate::util::utc_now_parts();
     format!("{y:04}{mo:02}{d:02}-{h:02}{m:02}{s:02}")
 }

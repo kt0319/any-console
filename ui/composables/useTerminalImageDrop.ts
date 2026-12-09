@@ -3,6 +3,7 @@ import type { Ref } from "vue";
 import type { TerminalTab } from "../stores/terminal.ts";
 import { useAuthStore } from "../stores/auth.ts";
 import { uploadImageToTerminal } from "../utils/upload-image-to-terminal.ts";
+import { uploadFileToTerminal } from "../utils/upload-file-to-terminal.ts";
 import { useToast } from "./useToast.ts";
 
 function hasFileDrag(e: DragEvent) {
@@ -41,17 +42,12 @@ export function useTerminalImageDrop({ tab }: { tab: Ref<TerminalTab> }) {
     dragDepth = 0;
     isDropActive.value = false;
     const files = Array.from(e.dataTransfer?.files || []);
-    const imageFile = files.find((f) => f.type.startsWith("image/"));
-    if (!imageFile) {
-      toast.show("Only image files can be dropped here", "error");
-      return;
+    const apiFetch = auth.apiFetch.bind(auth);
+    const notify = (message: string, type: string) => toast.show(message, type);
+    for (const file of files) {
+      const upload = file.type.startsWith("image/") ? uploadImageToTerminal : uploadFileToTerminal;
+      if (!await upload({ file, apiFetch, ws: tab.value.ws, notify })) return;
     }
-    await uploadImageToTerminal({
-      file: imageFile,
-      apiFetch: auth.apiFetch.bind(auth),
-      ws: tab.value.ws,
-      notify: (message: string, type: string) => toast.show(message, type),
-    });
   }
 
   return { isDropActive, onDragEnter, onDragOver, onDragLeave, onDrop };

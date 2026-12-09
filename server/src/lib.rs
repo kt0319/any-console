@@ -65,6 +65,7 @@ pub mod terminal_session;
 pub mod tmux;
 #[cfg(test)]
 mod tmux_test_isolation;
+pub mod upload_file;
 pub mod upload_image;
 pub mod util;
 pub mod workspaces;
@@ -152,6 +153,12 @@ fn system_routes() -> AppRouter {
         .route(
             "/upload-image",
             post(upload_image::upload_image).layer(axum::extract::DefaultBodyLimit::max(
+                UPLOAD_BODY_LIMIT_BYTES,
+            )),
+        )
+        .route(
+            "/upload-file",
+            post(upload_file::upload_file).layer(axum::extract::DefaultBodyLimit::max(
                 UPLOAD_BODY_LIMIT_BYTES,
             )),
         )

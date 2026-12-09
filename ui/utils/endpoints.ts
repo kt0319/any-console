@@ -42,6 +42,7 @@ export const EP_SETTINGS_LAYOUT = "/settings/layout";
 export const EP_SETTINGS_INFO_PILLS = "/settings/info-pills";
 export const EP_SNIPPETS = "/snippets";
 export const EP_RECENT_JOBS = "/recent-jobs";
+export const EP_UPLOAD_FILE = "/upload-file";
 export const EP_UPLOAD_IMAGE = "/upload-image";
 export const EP_CLIENT_ERRORS = "/client-errors";
 export const EP_PREVIEW_PORTS = "/preview/ports";
