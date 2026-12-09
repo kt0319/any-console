@@ -95,9 +95,4 @@ const peek = usePeekPills({
   font-size: 13px;
   cursor: pointer;
 }
-
-.session-inactive-wt-toggle[aria-expanded="true"] {
-  border-color: var(--accent);
-  color: var(--accent);
-}
 </style>
