@@ -49,7 +49,7 @@ export function useConnectivityMonitor() {
     const now = performance.now();
     const tabs = currentTabs();
 
-    // 半開き接続を強制的に閉じて backoff 再接続へ回し、取りこぼし防止の history 復元も予約する。
+    // 半開き接続は close() しても onclose が長く来ず復帰しないため、旧 WS を切り離してその場で再接続する（history 復元込み）。
     // reconnecting は通常 2 回失敗後にしか立たないため即座に立て、検知直後に何も表示されない状態を避ける。
     if (navigatorOnline) {
       const stale = staleAliveTabs(tabs, now, WS_STALE_THRESHOLD_MS);
@@ -57,10 +57,9 @@ export function useConnectivityMonitor() {
         // stale が非空 = currentTabs() が Pinia 初期化済みの証拠
         const terminalStore = useTerminalStore();
         for (const tab of stale) {
-          tab._needsHistoryRestore = true;
           terminalStore.setTabFlag(tab.id, "reconnecting", true);
           terminalStore.setTabFlag(tab.id, "reconnectReason", "stale");
-          try { tab.ws?.close(); } catch { /* already closing */ }
+          emit("tab:reconnect", { tab });
         }
       }
     }
