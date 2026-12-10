@@ -1,6 +1,10 @@
 <template>
   <div class="modal-scroll-body open-session-scroll">
     <div class="open-session-content">
+      <button type="button" class="list-outline-btn" aria-label="New terminal" @click="openBareTerminal">
+        <span class="mdi mdi-plus" aria-hidden="true"></span> New terminal
+      </button>
+
       <template v-if="recentJobs.length">
         <div class="settings-category-head">
           <button type="button" class="open-session-section-toggle" :aria-expanded="!collapsedGroups.has('section:recent')" @click="toggleGroup('section:recent')">
@@ -17,10 +21,6 @@
       <div class="settings-category-head">
         <button type="button" class="open-session-section-toggle" :aria-expanded="!collapsedGroups.has('section:sessions')" @click="toggleGroup('section:sessions')">
           <span class="settings-category-title">Sessions</span>
-        </button>
-        <button type="button" class="ws-toolbar-btn ws-toolbar-btn-terminal hover-bg-text" aria-label="New terminal" data-tooltip="New terminal" @click="openBareTerminal">
-          <span class="mdi mdi-console"></span>
-          <span class="ws-toolbar-btn-label">New terminal</span>
         </button>
         <span class="mdi open-session-section-chevron" :class="collapsedGroups.has('section:sessions') ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" @click="toggleGroup('section:sessions')"></span>
       </div>
@@ -242,51 +242,4 @@ watch(() => terminalStore.openTabs.length, (newLen, oldLen) => {
   flex-direction: column;
   padding: 4px 0;
 }
-
-.ws-toolbar-spacer {
-  flex: 1;
-}
-
-.ws-toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 8px;
-  border-top: 1px solid var(--border);
-}
-
-.ws-toolbar-actions .ws-toolbar-btn {
-  flex: 1;
-}
-
-.ws-toolbar-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 4px 8px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text-muted);
-  font-size: 16px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-
-.ws-toolbar-btn-terminal {
-  color: var(--accent);
-}
-
-.ws-toolbar-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--bg-primary);
-}
-
-.ws-toolbar-btn-label {
-  font-size: 12px;
-}
-
 </style>
