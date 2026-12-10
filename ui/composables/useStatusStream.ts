@@ -7,6 +7,7 @@ import { useSessionSync } from "./useSessionSync.ts";
 import { emit, on } from "../app-bridge.ts";
 import { statusStreamSettled } from "../utils/status-stream-sync.ts";
 import { debugLog } from "./useClientLogs.ts";
+import { WS_STALE_THRESHOLD_MS } from "../utils/constants.ts";
 import { reloadIfNewBuild } from "../utils/build-update.ts";
 import {
   buildStatusStreamUrl,
@@ -24,6 +25,7 @@ import {
 // アプリ全体で 1 本の WS を共有するモジュールシングルトン。
 let socket: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let staleTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectAttempts = 0;
 let started = false;
 let hasConnected = false;
@@ -68,11 +70,30 @@ export function useStatusStream() {
     await workspaceStore.fetchStatuses();
   }
 
+  function clearStaleTimer() {
+    if (staleTimer) clearTimeout(staleTimer);
+    staleTimer = null;
+  }
+
+  // 半開き接続は OPEN のまま何も届かず onclose も来ないため、サーバの keepalive が途絶えたら張り直す。
+  function armStaleTimer(ws: WebSocket) {
+    clearStaleTimer();
+    staleTimer = setTimeout(() => {
+      debugLog("[StatusStream] stale");
+      ws.onopen = ws.onmessage = ws.onclose = null;
+      ws.close();
+      socket = null;
+      statusStreamSettled.value = false;
+      scheduleReconnect();
+    }, WS_STALE_THRESHOLD_MS);
+  }
+
   function connect() {
     if (!isClosed() || document.hidden) return;
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
     const ws = new WebSocket(buildStatusStreamUrl(proto, location.host));
     socket = ws;
+    armStaleTimer(ws);
 
     ws.onopen = () => {
       debugLog("[StatusStream] connected");
@@ -91,6 +112,7 @@ export function useStatusStream() {
       });
     };
     ws.onmessage = (e) => {
+      armStaleTimer(ws);
       const msg = parseStatusStreamMessage(e.data);
       if (msg?.type === "workspaces_changed") {
         void reloadWorkspaces();
@@ -131,6 +153,7 @@ export function useStatusStream() {
       }
     };
     ws.onclose = () => {
+      clearStaleTimer();
       statusStreamSettled.value = false;
       scheduleReconnect();
     };
