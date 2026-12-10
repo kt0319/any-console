@@ -8,6 +8,7 @@
 //! `com.docker.compose.project.working_dir` ラベルを使う（compose を使わない
 //! `docker run` 単体のコンテナは workspace=None のまま返す）。
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -24,38 +25,53 @@ pub struct DetectedContainer {
     pub id: String,
     pub name: String,
     pub image: String,
-    /// `docker ps --format {{.State}}` の生値（running/paused/restarting 等）。
+    /// `docker ps --format {{.State}}` の生値（running/paused/restarting/exited 等）。
     pub state: String,
+    /// 稼働時間・healthcheck・終了コードを含む表示用文字列（`Up 2 days (healthy)` 等）。
+    pub status: String,
+    /// `0.0.0.0:80->80/tcp, 5432/tcp` 形式の生値。
+    pub ports: String,
+    /// compose のサービス名。compose 以外のコンテナは空文字。
+    pub service: String,
     pub workspace: Option<String>,
 }
 
 /// タブ区切りの1行1コンテナ。ラベル値はcomposeプロジェクトのみ持つため末尾は空文字になりうる。
-const DOCKER_PS_FORMAT: &str =
-    "{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.State}}\t{{.Label \"com.docker.compose.project.working_dir\"}}";
+const DOCKER_PS_FORMAT: &str = "{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.State}}\t{{.Status}}\t{{.Ports}}\t{{.Label \"com.docker.compose.service\"}}\t{{.Label \"com.docker.compose.project.working_dir\"}}";
 
-fn parse_docker_ps_output(stdout: &str) -> Vec<(String, String, String, String, String)> {
+/// `workspace` は未解決のまま、compose の working_dir を併せて返す。
+fn parse_docker_ps_output(stdout: &str) -> Vec<(DetectedContainer, String)> {
     stdout
         .lines()
         .filter_map(|line| {
-            let mut parts = line.splitn(5, '\t');
+            let mut parts = line.splitn(8, '\t');
             let id = parts.next()?.to_string();
             let name = parts.next()?.to_string();
             let image = parts.next()?.to_string();
             let state = parts.next()?.to_string();
-            let working_dir = parts.next().unwrap_or("").trim().to_string();
-            Some((id, name, image, state, working_dir))
+            // 出力末尾の空フィールドは区切りごと欠けうる。
+            let mut optional = || parts.next().unwrap_or("").trim().to_string();
+            let container = DetectedContainer {
+                id,
+                name,
+                image,
+                state,
+                status: optional(),
+                ports: optional(),
+                service: optional(),
+                workspace: None,
+            };
+            Some((container, optional()))
         })
         .collect()
 }
 
 /// `docker` コマンドが無い・daemonが動いていない環境では空一覧を返す
 /// （dev server 検出の `ss`/`lsof` 同様、失敗を握りつぶして機能自体を無効化する）。
-///
-/// `docker ps` に `-a` を付けていないため、停止済み（exited/dead/created）の
-/// コンテナは自然に除外され、running/restarting/paused のみが返る。
+/// 停止中のコンテナも含めて返すため、稼働中かどうかは呼び出し側が `state` で判定する。
 async fn list_containers(config: &ConfigStore) -> Vec<DetectedContainer> {
     let Some(stdout) = run_cmd_safe(
-        &["docker", "ps", "--format", DOCKER_PS_FORMAT],
+        &["docker", "ps", "--all", "--format", DOCKER_PS_FORMAT],
         SYSTEM_CMD_TIMEOUT_SEC,
         None,
     )
@@ -64,21 +80,19 @@ async fn list_containers(config: &ConfigStore) -> Vec<DetectedContainer> {
         return Vec::new();
     };
 
-    let rows = parse_docker_ps_output(&stdout);
-    let mut items = Vec::with_capacity(rows.len());
-    for (id, name, image, state, working_dir) in rows {
-        let workspace = if working_dir.is_empty() {
-            None
-        } else {
-            crate::git_utils::match_workspace_with_worktree(config, &working_dir).await
-        };
-        items.push(DetectedContainer {
-            id,
-            name,
-            image,
-            state,
-            workspace,
-        });
+    // 同じ compose プロジェクトのコンテナは working_dir が共通で、解決には git の起動を伴いうる。
+    let mut workspaces: HashMap<String, Option<String>> = HashMap::new();
+    let mut items = Vec::new();
+    for (mut container, working_dir) in parse_docker_ps_output(&stdout) {
+        if !working_dir.is_empty() {
+            if !workspaces.contains_key(&working_dir) {
+                let matched =
+                    crate::git_utils::match_workspace_with_worktree(config, &working_dir).await;
+                workspaces.insert(working_dir.clone(), matched);
+            }
+            container.workspace = workspaces[&working_dir].clone();
+        }
+        items.push(container);
     }
     items
 }
@@ -96,33 +110,28 @@ mod tests {
 
     #[test]
     fn parse_docker_ps_output_splits_tab_separated_rows() {
-        let stdout = "abc123\tweb-1\tnginx:latest\trunning\t/Users/dev/my-app\n\
-                       def456\tredis-1\tredis:7\texited\t\n";
+        let stdout = "abc123\tweb-1\tnginx:latest\trunning\tUp 2 days\t0.0.0.0:80->80/tcp\tweb\t/Users/dev/my-app\n\
+                       def456\tredis-1\tredis:7\texited\tExited (0) 3 hours ago\n";
         let rows = parse_docker_ps_output(stdout);
-        assert_eq!(
-            rows,
-            vec![
-                (
-                    "abc123".to_string(),
-                    "web-1".to_string(),
-                    "nginx:latest".to_string(),
-                    "running".to_string(),
-                    "/Users/dev/my-app".to_string(),
-                ),
-                (
-                    "def456".to_string(),
-                    "redis-1".to_string(),
-                    "redis:7".to_string(),
-                    "exited".to_string(),
-                    String::new(),
-                ),
-            ]
-        );
+        assert_eq!(rows.len(), 2);
+
+        let (web, working_dir) = &rows[0];
+        assert_eq!(web.name, "web-1");
+        assert_eq!(web.status, "Up 2 days");
+        assert_eq!(web.ports, "0.0.0.0:80->80/tcp");
+        assert_eq!(web.service, "web");
+        assert_eq!(working_dir, "/Users/dev/my-app");
+
+        let (redis, working_dir) = &rows[1];
+        assert_eq!(redis.status, "Exited (0) 3 hours ago");
+        assert_eq!(redis.ports, "");
+        assert_eq!(redis.service, "");
+        assert_eq!(working_dir, "");
     }
 
     #[test]
     fn parse_docker_ps_output_ignores_blank_lines() {
-        assert_eq!(parse_docker_ps_output(""), Vec::new());
-        assert_eq!(parse_docker_ps_output("\n\n"), Vec::new());
+        assert!(parse_docker_ps_output("").is_empty());
+        assert!(parse_docker_ps_output("\n\n").is_empty());
     }
 }

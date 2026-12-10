@@ -23,6 +23,22 @@
   color: var(--text-muted);
 }
 
+.docker-item-detail {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.docker-item-image {
+  overflow-wrap: anywhere;
+}
+
+.docker-status-error { color: var(--error); }
+.docker-status-warning { color: var(--warning); }
+
 .docker-state-running { color: var(--success); }
 .docker-state-paused { color: var(--warning); }
 .docker-state-exited { color: var(--text-muted); }

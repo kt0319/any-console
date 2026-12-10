@@ -8,6 +8,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { defineComponent, h, nextTick, ref } from "vue";
 import ConfirmDialog from "../../../ui/components/ConfirmDialog.vue";
+import DockerPane from "../../../ui/components/DockerPane.vue";
 import PromptDialog from "../../../ui/components/PromptDialog.vue";
 import SessionListPanel from "../../../ui/components/SessionListPanel.vue";
 import CommandPaletteInput from "../../../ui/components/CommandPaletteInput.vue";
@@ -671,6 +672,29 @@ describe("a11y: 設定の編集一覧", () => {
       : await import("../../../ui/components/JobEditList.vue");
     const wrapper = mount(component, { attachTo: document.body, global: { provide: { modalTitle: ref(""), pushView: vi.fn() } } });
     await flushPromises();
+    await expectNoA11yViolations(wrapper.element);
+    wrapper.unmount();
+  });
+});
+
+describe("a11y: DockerPane", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("稼働中と停止中のコンテナ一覧に違反がない", async () => {
+    const row = { image: "nginx", ports: "", service: "web", workspace: "ws1" };
+    const containers = [
+      { ...row, id: "1", name: "web-1", state: "running", status: "Up 2 days", ports: "0.0.0.0:80->80/tcp" },
+      { ...row, id: "2", name: "job-1", state: "exited", status: "Exited (1) 3 hours ago" },
+    ];
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(containers))));
+    setActivePinia(createPinia());
+    useWorkspaceStore().selectedWorkspace = "ws1";
+
+    const wrapper = mount(DockerPane, { attachTo: document.body });
+    await flushPromises();
+    expect(wrapper.findAll(".docker-item")).toHaveLength(2);
     await expectNoA11yViolations(wrapper.element);
     wrapper.unmount();
   });

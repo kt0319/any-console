@@ -8,7 +8,12 @@
             <span class="mdi" :class="dockerStateIcon(c.state)"></span>
           </span>
           <span class="docker-item-title text-ellipsis-flex">{{ c.name }}</span>
-          <span class="docker-item-meta">{{ c.image }}</span>
+          <span v-if="c.service" class="docker-item-meta">{{ c.service }}</span>
+          <div class="docker-item-detail">
+            <span :class="`docker-status-${dockerStatusLevel(c.state, c.status)}`">{{ c.status }}</span>
+            <span v-if="formatDockerPublishedPorts(c.ports)">{{ formatDockerPublishedPorts(c.ports) }}</span>
+            <span class="docker-item-image">{{ c.image }}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -19,12 +24,13 @@
 import { computed, onMounted } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useDockerContainers } from "../composables/useDockerContainers.ts";
+import { dockerStatusLevel, formatDockerPublishedPorts, sortDockerContainers } from "../utils/docker.ts";
 
 const workspaceStore = useWorkspaceStore();
 const { containers, fetchContainers } = useDockerContainers();
 
 const items = computed(() =>
-  containers.value.filter((c) => c.workspace === workspaceStore.selectedWorkspace),
+  sortDockerContainers(containers.value.filter((c) => c.workspace === workspaceStore.selectedWorkspace)),
 );
 
 const DOCKER_STATE_ICON: Record<string, string> = {
