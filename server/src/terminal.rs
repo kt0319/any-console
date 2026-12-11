@@ -133,6 +133,11 @@ pub async fn list_terminal_sessions(
     State(state): State<Arc<AppState>>,
     _auth: RequireAuth,
 ) -> Result<Json<Value>, ApiError> {
+    Ok(Json(Value::Array(session_entries(&state).await?)))
+}
+
+/// 起動順に並べた全セッションの情報。
+pub(crate) async fn session_entries(state: &Arc<AppState>) -> Result<Vec<Value>, ApiError> {
     let Some(ids) = crate::tmux::list_session_ids(&state.paths.tmux_prefix).await else {
         return Err(server_error("Failed to list tmux sessions"));
     };
@@ -152,11 +157,11 @@ pub async fn list_terminal_sessions(
     let mut sessions: Vec<Value> = join_all(
         entries
             .iter()
-            .map(|(session_id, name)| session_list_entry(&state, session_id, name, &pane_meta)),
+            .map(|(session_id, name)| session_list_entry(state, session_id, name, &pane_meta)),
     )
     .await;
     sessions.sort_by_key(|s| s["created_at"].as_i64().unwrap_or(0));
-    Ok(Json(Value::Array(sessions)))
+    Ok(sessions)
 }
 
 #[derive(Deserialize)]

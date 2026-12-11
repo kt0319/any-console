@@ -20,9 +20,12 @@ pub const COOKIE_DEVICE_SECRET: &str = "any_console_secret";
 /// スコープ付き API トークン。外部連携から /dispatch を呼ぶ際、全 API を解錠する
 /// メイントークンをそのまま渡さないための用途限定トークン。
 /// "dispatch" は承認キューへ積むだけ、"direct" は制限付きで即時実行する
-/// （ADR 27 / ADR 34）。どちらも `POST /dispatch` にしか通らない。
+/// （ADR 27 / ADR 34）。どちらも `POST /dispatch` にしか通らない（remote は ADR 36）。
 pub const API_TOKEN_SCOPE_DISPATCH: &str = "dispatch";
 pub const API_TOKEN_SCOPE_DIRECT: &str = "direct";
+pub const API_TOKEN_SCOPE_REMOTE: &str = "remote";
+/// remote スコープは権限が大きいため、期限の指定が無くても必ず失効させる。
+pub const REMOTE_TOKEN_DEFAULT_TTL_SEC: i64 = 90 * 24 * 60 * 60;
 pub const DIRECT_TOKEN_DEFAULT_MAX_PER_DAY: u32 = 10;
 /// `max_per_day` がこの値のトークンは1日の実行回数に上限を設けない。
 pub const DIRECT_TOKEN_UNLIMITED_PER_DAY: u32 = 0;
@@ -350,6 +353,13 @@ impl Auth {
         self.insert_api_token(name, API_TOKEN_SCOPE_DIRECT, extra)
     }
 
+    /// remote スコープのトークンを発行する。`expires_at` を過ぎると認証できない。
+    pub fn create_remote_api_token(&self, name: &str, expires_at: i64) -> (Value, String) {
+        let mut extra = Map::new();
+        extra.insert("expires_at".to_string(), json!(expires_at));
+        self.insert_api_token(name, API_TOKEN_SCOPE_REMOTE, extra)
+    }
+
     fn insert_api_token(
         &self,
         name: &str,
@@ -460,13 +470,13 @@ impl Auth {
 //
 // すべてメイントークン認証（`RequireAuth`）のみを要求する。dispatch / direct scope の
 // API トークン自身でこれらのエンドポイントを呼ぶことはできない
-// （`Auth::verify_and_touch_api_token` は `POST /dispatch` にしか使わないため）。
+// （API トークンを受け付けるのは `POST /dispatch` と `remote.rs` だけ）。
 
 #[derive(serde::Deserialize, Default)]
 pub struct CreateApiTokenBody {
     #[serde(default)]
     pub name: String,
-    /// "dispatch"（既定）または "direct"。
+    /// "dispatch"（既定）、"direct"、"remote" のいずれか。
     #[serde(default)]
     pub scope: Option<String>,
     /// direct スコープのときだけ指定できる制限。
@@ -474,7 +484,7 @@ pub struct CreateApiTokenBody {
     pub max_per_day: Option<u32>,
     #[serde(default)]
     pub allowed_workspaces: Option<Vec<String>>,
-    /// 有効期限（UNIX 秒）。どちらのスコープでも指定できる。
+    /// 有効期限（UNIX 秒）。どのスコープでも指定できる。remote は省略すると 90 日後。
     #[serde(default)]
     pub expires_at: Option<i64>,
 }
@@ -537,6 +547,18 @@ pub async fn create_api_token(
         API_TOKEN_SCOPE_DISPATCH => {
             validate_expires_at(body.expires_at)?;
             state.auth.create_dispatch_api_token(name, body.expires_at)
+        }
+        API_TOKEN_SCOPE_REMOTE if has_direct_limits => {
+            return Err(crate::errors::bad_request(
+                "max_per_day / allowed_workspaces are only valid for scope \"direct\"",
+            ));
+        }
+        API_TOKEN_SCOPE_REMOTE => {
+            validate_expires_at(body.expires_at)?;
+            let expires_at = body
+                .expires_at
+                .unwrap_or_else(|| now_epoch() + REMOTE_TOKEN_DEFAULT_TTL_SEC);
+            state.auth.create_remote_api_token(name, expires_at)
         }
         API_TOKEN_SCOPE_DIRECT => state
             .auth

@@ -158,7 +158,7 @@ describe("AuthConfig: API Tokens", () => {
     await flushPromises();
 
     const radios = wrapper.findAll('input[type="radio"]');
-    expect(radios.map((r) => r.element.value)).toEqual(["dispatch", "direct"]);
+    expect(radios.map((r) => r.element.value)).toEqual(["dispatch", "direct", "remote"]);
     expect(radios[0].element.checked).toBe(true);
     expect(wrapper.find('input[type="datetime-local"]').exists()).toBe(true);
     expect(wrapper.find('input[type="number"]').exists()).toBe(false);

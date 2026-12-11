@@ -301,6 +301,31 @@ pub fn attach_tmux_session(session_name: &str, cols: u16, rows: u16) -> std::io:
     pty::spawn(&spec, cols, rows)
 }
 
+/// `text` をキー名として解釈させずにそのまま入力する。
+pub async fn send_literal_to_tmux(session_name: &str, text: &str, enter: bool) -> bool {
+    // tmux は引数末尾の `;` をコマンドの区切りとして落とすため、エスケープする。
+    let escaped = match text.strip_suffix(';') {
+        Some(head) => format!("{head}\\;"),
+        None => text.to_string(),
+    };
+    let ok = run_tmux_cmd(&["send-keys", "-t", session_name, "-l", "--", &escaped])
+        .await
+        .is_some_and(|r| r.success());
+    if !ok || !enter {
+        return ok;
+    }
+    if text.contains('\n') {
+        tokio::time::sleep(Duration::from_secs_f64(MULTILINE_ENTER_DELAY_SEC)).await;
+    }
+    send_key_to_tmux(session_name, "Enter").await
+}
+
+pub async fn send_key_to_tmux(session_name: &str, key: &str) -> bool {
+    run_tmux_cmd(&["send-keys", "-t", session_name, "--", key])
+        .await
+        .is_some_and(|r| r.success())
+}
+
 pub async fn send_keys_to_tmux(session_name: &str, text: &str, enter: bool) -> bool {
     let ok = run_tmux_cmd(&["send-keys", "-t", session_name, "--", text])
         .await

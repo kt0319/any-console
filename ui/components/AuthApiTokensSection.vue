@@ -4,8 +4,9 @@
       <span class="settings-category-title">API Tokens</span>
     </div>
     <div class="settings-note" style="margin-bottom: 8px;">
-      Scoped tokens for external integrations. They only work on <code>POST /dispatch</code> — never anything else.
-      <b>dispatch</b> tokens can only queue a request for approval. <b>direct</b> tokens run an agent job immediately in a new session on a worktree, within the limits below, and every run sends a push notification. Both can be given an expiry.
+      Scoped tokens for external integrations.
+      <b>dispatch</b> tokens can only queue a request for approval on <code>POST /dispatch</code>. <b>direct</b> tokens run an agent job immediately there, in a new session on a worktree, within the limits below, and every run sends a push notification.
+      <b>remote</b> tokens read the open tabs and type anything into them, so they are as powerful as your user token. They only work from this machine and always expire (90 days by default).
     </div>
     <div class="api-token-form">
       <input
@@ -20,10 +21,11 @@
         <legend class="api-token-scope-legend">Scope</legend>
         <label class="form-check-label"><input v-model="newTokenScope" type="radio" value="dispatch" /> dispatch</label>
         <label class="form-check-label"><input v-model="newTokenScope" type="radio" value="direct" /> direct</label>
+        <label class="form-check-label"><input v-model="newTokenScope" type="radio" value="remote" /> remote</label>
       </fieldset>
       <div class="api-token-limits">
         <label class="api-token-limit-row">
-          <span class="ws-settings-label">Expires at (optional)</span>
+          <span class="ws-settings-label">Expires at ({{ newTokenScope === "remote" ? "default 90 days" : "optional" }})</span>
           <input v-model="newTokenExpiresAt" type="datetime-local" class="form-input" />
         </label>
         <template v-if="newTokenScope === 'direct'">
@@ -120,7 +122,7 @@ type ApiToken = {
 const workspaceStore = useWorkspaceStore();
 const workspaceNames = computed<string[]>(() => workspaceStore.allWorkspaces.map((w) => w.name));
 const DEFAULT_MAX_PER_DAY = 10;
-const newTokenScope = ref<"dispatch" | "direct">("dispatch");
+const newTokenScope = ref<"dispatch" | "direct" | "remote">("dispatch");
 const newTokenMaxPerDay = ref<number>(DEFAULT_MAX_PER_DAY);
 const newTokenExpiresAt = ref("");
 const newTokenWorkspace = ref("");

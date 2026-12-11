@@ -47,6 +47,7 @@ pub mod preview_tls;
 pub mod pty;
 pub mod push;
 pub mod rate_limit;
+pub mod remote;
 pub mod rlimit;
 pub mod screen_manifest;
 pub mod screen_regions;
@@ -485,6 +486,11 @@ fn auth_routes() -> AppRouter {
         .route("/devices/register", post(devices::register))
         .route("/devices", get(devices::list))
         .route("/devices/{device_id}", delete(devices::revoke))
+        .route("/remote/sessions", get(remote::list_sessions))
+        .route(
+            "/remote/sessions/{session_id}/keys",
+            post(remote::send_keys),
+        )
         .route(
             "/api-tokens",
             post(auth::create_api_token).get(auth::list_api_tokens),
