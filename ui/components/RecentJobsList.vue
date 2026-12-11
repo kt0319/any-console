@@ -10,7 +10,6 @@
     >
       <span class="recent-jobs-item-icons">
         <span v-if="recent.wsIcon" v-html="renderIconStr(recent.wsIcon, recent.wsIconColor, 16)"></span>
-        <span v-if="recent.jobIcon" v-html="renderIconStr(recent.jobIcon, recent.jobIconColor, 16)"></span>
       </span>
       <span class="recent-jobs-item-label">
         <span class="recent-jobs-item-ws">{{ recent.workspace }}</span>
