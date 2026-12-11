@@ -336,12 +336,11 @@ defineExpose({
 .main-panel.panel-bottom :deep(.tab-btn) {
   border-radius: 0;
   padding: 12px 16px;
-  min-width: 0;
   justify-content: center;
 }
 
 /* TabBar.vue側の元セレクタ(:has()込み)に詳細度で負けないよう、同じ条件を.main-panel.panel-bottom配下に足す。 */
-.main-panel.panel-bottom :deep(.tab-bar-tabs):has(.tab-btn):not(:has(.tab-btn.active:last-child)) + .tab-menu-btn::before {
+.main-panel.panel-bottom :deep(.tab-bar-tabs):has(.tab-btn):not(:has(> .tab-group:last-child > .tab-btn.active:last-child)) + .tab-menu-btn::before {
   left: -4px;
 }
 

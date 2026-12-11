@@ -265,7 +265,11 @@ function onClosePress() {
   line-height: 1;
 }
 
-.tab-narrow { justify-content: center; }
+/* 狭い時はアイコンだけにし、ジョブアイコンの有無で幅が変わらないよう2個分（20px + gap 6px + 18px）と左右の余白を確保する */
+.tab-narrow {
+  justify-content: center;
+  min-width: 76px;
+}
 
 .tab-state-icon {
   display: inline-flex;
@@ -293,8 +297,7 @@ function onClosePress() {
   line-height: 1;
 }
 
-/* 狭い時は名前を残し、閉じるボタンだけ隠す */
-.tab-btn.tab-narrow .tab-close {
+.tab-btn.tab-narrow .tab-extra {
   display: none;
 }
 
