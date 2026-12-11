@@ -1,0 +1,14 @@
+#!/bin/sh
+# E2E の使い捨てサーバ用 gh 代役。spec が書いた JSON を返し、GitHub には接続しない。
+# fixture が無ければ未認証の gh と同じく失敗する。
+case "$1 $2" in
+  "api graphql")
+    case "$*" in
+      *"pullRequests("*) file=gh-pulls.json ;;
+      *) file=gh-issues.json ;;
+    esac
+    ;;
+  "run list") file=gh-runs.json ;;
+  *) exit 1 ;;
+esac
+cat "$ANY_CONSOLE_E2E_FAKE_DIR/$file" 2>/dev/null || exit 1

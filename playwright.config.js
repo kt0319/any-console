@@ -64,6 +64,10 @@ if (!process.env.ANY_CONSOLE_URL && !LIST_ONLY) {
   process.env.ANY_CONSOLE_TOKEN = E2E_TOKEN;
   process.env.ANY_CONSOLE_E2E_DATA_DIR = dataDir; // global-teardown.js が削除する
   process.env.ANY_CONSOLE_E2E_TMUX_PREFIX = tmuxPrefix; // global-teardown.js が残セッションを掃除する
+  // docker / gh は代役に差し替え、実機のコンテナや GitHub に依存せず結果を固定する。
+  const fakeDir = path.join(dataDir, "fake");
+  fs.mkdirSync(fakeDir);
+  process.env.ANY_CONSOLE_E2E_FAKE_DIR = fakeDir;
   const rustBin =
     process.env.ANY_CONSOLE_E2E_BIN ||
     path.join(process.cwd(), "server", "target", "release", "any-console-server");
@@ -76,6 +80,7 @@ if (!process.env.ANY_CONSOLE_URL && !LIST_ONLY) {
     stderr: "pipe",
     env: {
       ...process.env,
+      PATH: `${path.join(process.cwd(), "tests", "e2e", "fakebin")}${path.delimiter}${process.env.PATH}`,
       ANY_CONSOLE_DATA_DIR: dataDir,
       ANY_CONSOLE_TMUX_PREFIX: tmuxPrefix,
       // E2E は短時間に多数のリクエストを送るため、レート制限(既定 1000req/60s)を引き上げる

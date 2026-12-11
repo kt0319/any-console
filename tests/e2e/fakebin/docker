@@ -1,0 +1,5 @@
+#!/bin/sh
+# E2E の使い捨てサーバ用 docker 代役。spec が書いた一覧を返し、実機のコンテナには触れない。
+[ "$1" = "ps" ] || exit 1
+cat "$ANY_CONSOLE_E2E_FAKE_DIR/docker-ps.tsv" 2>/dev/null
+exit 0

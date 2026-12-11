@@ -122,6 +122,11 @@ CI: `.github/workflows/ci.yml`（codecov 連携）
   - `job-auto-detect.spec.js`: 素のターミナルで前面実行したコマンドがジョブ定義と一致した際の自動タグ付け（ピークピルへのジョブ名表示・タブアイコンの即時切替え）
   - `split.spec.js`: タブドラッグによるターミナル分割（SplitModeSelector での軸切替えは `tests/ui/components/test_SplitModeSelector.js` で担保）
   - `preview.spec.js`: Dev Server の検出（Server ピル）と確認ダイアログの Open からの proxy 経由アクセス
+  - `git-actions.spec.js`: History の Reset / Revert / Cherry-pick / Merge / Rebase、Changes の Discard、Branches の Delete branch を画面から実行し、実リポジトリの結果で確認する
+  - `session-list.spec.js`: セッション一覧の行でのタブ切替・クローズと、開いていない worktree の展開・起動
+  - `file-drop.spec.js`: ターミナルへのファイルドロップ（保存とパス入力。画像はサーバのクリップボードを書き換えるため対象外）
+  - `docker.spec.js`: ワークスペース詳細の Docker タブ（`tests/e2e/fakebin/docker` の代役を使うため使い捨てサーバモードのみ）
+  - `github.spec.js`: Issues / PRs / Actions タブ（`tests/e2e/fakebin/gh` の代役を使うため使い捨てサーバモードのみ）
   - `mobile.spec.js`: モバイルビューポート（375px）での主要フロー
   - `mobile-terminal.spec.js`: モバイルでのターミナル + KeyboardBar 表示
   - 共通ヘルパー（ログイン・セッション後始末・設定モーダル操作・Bearer ヘッダ）は `helpers.js`

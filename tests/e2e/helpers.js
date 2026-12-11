@@ -1,6 +1,8 @@
 /** E2E テスト共通ヘルパー。外部サーバ実行時のみ ANY_CONSOLE_URL / ANY_CONSOLE_TOKEN（または data/auth.json）を自分で用意する。 */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { test as base, expect } from "@playwright/test";
 
 /** 各 spec は "@playwright/test" ではなくこれを import する。login() が作る Trusted Device を終了時に自動失効させる。 */
@@ -119,6 +121,55 @@ export function useLoginWithSessionCleanup(testRef, opts = {}) {
 // 使い捨てサーバモードでは playwright.config.js が env を設定済み。フォールバックは開発機の既定値。
 export const BASE_URL = process.env.ANY_CONSOLE_URL || "http://localhost:8888";
 
+
+export const FAKE_CLI_REQUIRED_MSG = "docker / gh の代役を使うため使い捨てサーバモードでのみ実行する";
+
+export function writeFakeCliFixture(fileName, content) {
+  fs.writeFileSync(path.join(process.env.ANY_CONSOLE_E2E_FAKE_DIR, fileName), content);
+}
+
+export function removeFakeCliFixture(fileName) {
+  fs.rmSync(path.join(process.env.ANY_CONSOLE_E2E_FAKE_DIR, fileName), { force: true });
+}
+
+export function git(dir, ...args) {
+  return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: "pipe" }).trim();
+}
+
+export function commitFile(dir, file, content, message) {
+  fs.writeFileSync(path.join(dir, file), content);
+  git(dir, "add", file);
+  git(dir, "commit", "-m", message);
+  return git(dir, "rev-parse", "HEAD");
+}
+
+/** main ブランチに初期コミットを持つ一時リポジトリを作ってワークスペース登録する。 */
+export async function createGitWorkspace(request, token) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "any-console-e2e-repo-"));
+  git(dir, "init", "-b", "main");
+  git(dir, "config", "user.email", "e2e@example.com");
+  git(dir, "config", "user.name", "e2e");
+  git(dir, "config", "commit.gpgsign", "false");
+  commitFile(dir, "README.md", "# e2e\n", "feat: initial");
+  const res = await request.post(`${BASE_URL}/workspaces`, { headers: bearerHeaders(token), data: { path: dir } });
+  expect(res.ok()).toBeTruthy();
+  return { dir, name: path.basename(dir) };
+}
+
+export async function removeGitWorkspace(request, token, workspace) {
+  if (!workspace) return;
+  await deleteWorkspaceViaApi(request, token, workspace.name);
+  fs.rmSync(workspace.dir, { recursive: true, force: true });
+}
+
+/** 詳細モーダルはディープリンク（確認ダイアログあり）で開く。 */
+export async function openWorkspaceDetail(page, name, pane) {
+  await page.goto(`/?ws=${encodeURIComponent(name)}&pane=${pane}`);
+  const dialog = page.locator(".confirm-dialog");
+  await expect(dialog).toBeVisible({ timeout: 10_000 });
+  await dialog.locator(".dialog-btn-ok").click();
+  await expect(page.locator(".modal-title")).toContainText(name, { timeout: 10_000 });
+}
 
 export function bearerHeaders(token) {
   return { Authorization: `Bearer ${token}` };
