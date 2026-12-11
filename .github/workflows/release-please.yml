@@ -12,6 +12,10 @@ permissions:
 
 jobs:
   release-please:
+    # 並行実行すると release ブランチの ref 更新が競合して片方が失敗する。
+    concurrency:
+      group: release-please-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
