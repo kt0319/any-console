@@ -25,7 +25,7 @@
         <div v-if="isImage" class="path-preview-zoom">
           <button
             type="button"
-            class="icon-btn-square path-preview-zoom-btn"
+            class="icon-btn-square"
             aria-label="Zoom out"
             data-tooltip="Zoom out"
             :disabled="imageZoom <= IMAGE_ZOOM_MIN"
@@ -41,7 +41,7 @@
           >{{ zoomLabel }}</button>
           <button
             type="button"
-            class="icon-btn-square path-preview-zoom-btn"
+            class="icon-btn-square"
             aria-label="Zoom in"
             data-tooltip="Zoom in"
             :disabled="imageZoom >= IMAGE_ZOOM_MAX"
@@ -49,14 +49,14 @@
           ><span class="mdi mdi-plus"></span></button>
         </div>
         <TerminalLinkSwitcher :value="requestedLink" />
-        <button v-if="filesPath" class="dialog-btn path-preview-open-files" @click="openInFiles">
-          <span class="mdi mdi-folder-open-outline"></span>Open in Files
+        <button v-if="filesPath" type="button" class="dialog-btn path-preview-open-files" aria-label="Open in Files" data-tooltip="Open in Files" @click="openInFiles">
+          <span class="mdi mdi-folder-open-outline" aria-hidden="true"></span>
         </button>
-        <button v-if="directory" class="dialog-btn path-preview-new-folder" @click="createDirectory">
-          <span class="mdi mdi-folder-plus-outline"></span>New folder
+        <button v-if="directory" type="button" class="dialog-btn path-preview-new-folder" aria-label="New folder" data-tooltip="New folder" @click="createDirectory">
+          <span class="mdi mdi-folder-plus-outline" aria-hidden="true"></span>
         </button>
-        <button v-if="!directory" class="dialog-btn dialog-btn-ok path-preview-download" :disabled="!fileContent" @click="download">
-          <span class="mdi mdi-download"></span>Download
+        <button v-if="!directory" type="button" class="dialog-btn dialog-btn-ok path-preview-download" aria-label="Download" data-tooltip="Download" :disabled="!fileContent" @click="download">
+          <span class="mdi mdi-download" aria-hidden="true"></span>
         </button>
       </div>
     </div>
@@ -201,10 +201,19 @@ useBusListener("terminal:url", () => close());
   margin-left: 0;
 }
 
-/* 画像のズームやボタンが並んで入りきらない時は折り返す */
+/* ズーム・切り替え・操作ボタンをスマホ幅でも1行に収める */
 .path-preview-buttons {
-  flex-wrap: wrap;
+  gap: 6px;
   align-items: center;
+}
+
+.path-preview-buttons .dialog-btn {
+  flex-shrink: 0;
+  width: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  justify-content: center;
 }
 
 .path-preview-dialog {
@@ -219,27 +228,23 @@ useBusListener("terminal:url", () => close());
 .path-preview-zoom {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
-.path-preview-zoom-btn {
-  width: 44px;
-  height: 44px;
-}
-
-.path-preview-zoom-btn:disabled {
+.path-preview-zoom .icon-btn-square:disabled {
   opacity: 0.4;
 }
 
 .path-preview-zoom-label {
   flex-shrink: 0;
-  min-width: 56px;
-  min-height: 44px;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg-secondary);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
 }
 

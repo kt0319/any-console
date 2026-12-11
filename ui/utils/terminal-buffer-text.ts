@@ -20,8 +20,8 @@ export const TERMINAL_PATH_REGEX = new RegExp(
   "g",
 );
 
-// 絶対パス・~ 始まりの行は新しいパスの開始とみなす。無いと連続するパス出力が1つに繋がる。
-const PATH_START_LINE_REGEX = /^(?:\/|~\/|[-*•]\s|\d+[.)]\s)/;
+// 絶対パス・~・URL 始まりの行は新しいパスの開始とみなす。無いと連続するパス出力が1つに繋がる。
+const PATH_START_LINE_REGEX = /^(?:\/|~\/|https?:\/\/|[-*•]\s|\d+[.)]\s)/;
 
 // 箇条書きの行頭記号は前の行の末尾に直結させない（URL末尾にハイフンが付くため）。
 const BULLET_LINE_REGEX = /^(?:[-*•]\s|\d+[.)]\s)/;

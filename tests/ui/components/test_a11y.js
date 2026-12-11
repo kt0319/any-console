@@ -270,7 +270,7 @@ describe("a11y: PathPreviewDialog", () => {
 
     await flushPromises();
     expect(wrapper.text()).toContain("127.0.0.1 localhost");
-    expect(wrapper.findAll(".dialog-buttons > .dialog-btn").map((b) => b.text())).toEqual(["Download"]);
+    expect(wrapper.findAll(".dialog-buttons > .dialog-btn").map((b) => b.attributes("aria-label"))).toEqual(["Download"]);
     await expectNoA11yViolations(wrapper.find(".path-preview-dialog").element);
     await wrapper.find(".dialog-close-btn").trigger("click");
     expect(wrapper.find(".path-preview-dialog").exists()).toBe(false);
@@ -294,7 +294,7 @@ describe("a11y: PathPreviewDialog", () => {
     try {
       emit("terminal:path", { path: "/etc/hosts", sessionId: "s1" });
       await nextTick();
-      const downloadBtn = () => wrapper.findAll(".dialog-buttons > .dialog-btn").find((b) => b.text().includes("Download"));
+      const downloadBtn = () => wrapper.findAll(".dialog-buttons > .dialog-btn").find((b) => b.attributes("aria-label") === "Download");
       expect(downloadBtn().attributes("disabled")).toBeDefined();
 
       await flushPromises();
