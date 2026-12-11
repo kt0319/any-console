@@ -550,6 +550,10 @@ async fn poll_loop(state: Arc<AppState>) {
         };
         let sources = collected.state_sources.unwrap_or_default();
         let changed = diff_states(&carry.last_states, &states);
+        for (session_id, new_state) in &changed {
+            let source = sources.get(session_id).map(String::as_str).unwrap_or("");
+            tracing::info!("agent state session={session_id} state={new_state} source={source}");
+        }
         carry.last_states = states;
         carry.last_state_sources = sources;
         let sources_snapshot = carry.last_state_sources.clone();

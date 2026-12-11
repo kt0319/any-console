@@ -77,6 +77,7 @@ pub fn record_event(state: &AppState, session: &str, event: &str, detail: &str) 
     if session_id.is_empty() {
         return false;
     }
+    tracing::info!("agent hook session={session_id} event={event}");
     let mut states = state
         .agent_hooks
         .states
