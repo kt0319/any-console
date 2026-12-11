@@ -17,8 +17,8 @@
         :data-tooltip="inactiveExpanded ? 'Hide inactive worktrees' : 'Show inactive worktrees'"
         @click.stop="emits('toggleInactive')"
       >
-        <span class="mdi mdi-file-tree" aria-hidden="true"></span>
         <span>{{ inactiveCount }}</span>
+        <span class="mdi mdi-file-tree" aria-hidden="true"></span>
         <span class="mdi" :class="inactiveExpanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" aria-hidden="true"></span>
       </button>
     </span>
