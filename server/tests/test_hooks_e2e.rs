@@ -120,6 +120,8 @@ async fn installed_hook_command_reaches_running_server() {
         .env("ANY_CONSOLE_HOOK_URL", &hook_url)
         .env("ANY_CONSOLE_HOOK_TOKEN", HOOK_TOKEN)
         .env("ANY_CONSOLE_SESSION", "s1")
+        .env("TMUX", "/tmp/tmux-test,1,0")
+        .env_remove("CLAUDE_CODE_SESSION_KIND")
         .output()
         .unwrap_or_else(|e| panic!("failed to run installed hook command {command:?}: {e}"));
     assert!(

@@ -149,6 +149,8 @@ async fn real_hook_script_delivers_event_to_running_server() {
         .env("ANY_CONSOLE_HOOK_URL", &url)
         .env("ANY_CONSOLE_HOOK_TOKEN", HOOK_TOKEN)
         .env("ANY_CONSOLE_SESSION", "s1")
+        .env("TMUX", "/tmp/tmux-test,1,0")
+        .env_remove("CLAUDE_CODE_SESSION_KIND")
         .output()
         .expect("failed to spawn claude-code-hook.sh");
     assert!(
@@ -181,6 +183,28 @@ async fn real_hook_script_is_noop_without_env_vars() {
     assert!(output.status.success());
 
     tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    assert!(hook_state(&front.state, "s1").is_none());
+}
+
+#[tokio::test]
+async fn real_hook_script_ignores_background_jobs_that_inherited_the_env() {
+    let front = spawn_front().await;
+    let url = format!("http://{}/agent-hooks/events", front.addr);
+
+    for (tmux, kind) in [("", ""), ("/tmp/tmux-test,1,0", "bg")] {
+        let output = std::process::Command::new(hook_script_path())
+            .arg("PreToolUse")
+            .env("ANY_CONSOLE_HOOK_URL", &url)
+            .env("ANY_CONSOLE_HOOK_TOKEN", HOOK_TOKEN)
+            .env("ANY_CONSOLE_SESSION", "s1")
+            .env("TMUX", tmux)
+            .env("CLAUDE_CODE_SESSION_KIND", kind)
+            .output()
+            .expect("failed to spawn claude-code-hook.sh");
+        assert!(output.status.success());
+    }
+
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     assert!(hook_state(&front.state, "s1").is_none());
 }
 

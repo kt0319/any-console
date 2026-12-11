@@ -29,6 +29,12 @@ if [ -z "$ANY_CONSOLE_HOOK_URL" ] || [ -z "$ANY_CONSOLE_HOOK_TOKEN" ] ||
   exit 0
 fi
 
+# タブの画面で直接動いている Claude Code だけを送る。claude daemon 配下のバックグラウンドジョブは
+# daemon を起動したタブの環境変数を引き継ぐため、送ると無関係なジョブでそのタブが working になる。
+if [ "$CLAUDE_CODE_SESSION_KIND" = "bg" ] || [ -z "$TMUX" ]; then
+  exit 0
+fi
+
 # Notificationイベントはstdinで渡されるJSON（Claude Code側のhookペイロード）に
 # 通知本文（message）を含む。許可確認（"needs your permission"）か、単なる
 # アイドルリマインダー（"waiting for your input"）かをサーバ側で区別するために
