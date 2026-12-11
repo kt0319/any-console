@@ -10,6 +10,7 @@ import SessionRowContent from "../../../ui/components/SessionRowContent.vue";
 import { useDefaultJob } from "../../../ui/composables/useDefaultJob.ts";
 import { useTerminalStore } from "../../../ui/stores/terminal.ts";
 import { useWorkspaceStore } from "../../../ui/stores/workspace.ts";
+import { useAgentStateStore } from "../../../ui/stores/agent-state.ts";
 
 describe("TabItem: markRawなtabの変更がtabWorkspaceVersion経由で再描画される", () => {
   // tab は markRaw のため tab.workspace/wsIcon/icon の直接読み取りは依存トラッキングされない。
@@ -76,6 +77,21 @@ describe("TabItem: markRawなtabの変更がtabWorkspaceVersion経由で再描�
     expect(rowIcon(tabOf(7, { name: "mdi-folder", color: null }, "claude"))).toBe(false);
     expect(rowIcon(tabOf(8, null, "claude"))).toBe(true);
     vi.unstubAllGlobals();
+  });
+
+  it("状態がある間はワークスペースアイコンを状態アイコンに差し替え、workingでタブを点滅させない", async () => {
+    const agentStateStore = useAgentStateStore();
+    const tab = markRaw({ id: 9, sessionId: "s9", workspace: null, label: "terminal", wsIcon: { name: "mdi-folder", color: null }, icon: null, jobName: null, jobLabel: null });
+    const wrapper = mount(TabItem, { props: { tab, activeTabId: 1 } });
+    expect(wrapper.find(".tab-state-icon").exists()).toBe(false);
+    expect(wrapper.find(".mdi-folder").exists()).toBe(true);
+
+    agentStateStore.applyAgentStates([{ session_id: "s9", state: "working" }]);
+    await flushPromises();
+
+    expect(wrapper.get(".tab-state-icon").classes()).toContain("agent-state-working");
+    expect(wrapper.find(".mdi-folder").exists()).toBe(false);
+    expect(wrapper.classes()).not.toContain("tab-working");
   });
 
   it("setTabJobでjobアイコンが即座に更新される", async () => {

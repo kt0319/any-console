@@ -2,7 +2,7 @@
   <button
     ref="pillEl"
     class="tab-btn hover-bg"
-    :class="{ active: isActive, 'tab-activity': tab._activity, 'tab-working': agentState === 'working', 'tab-blocked': agentState === 'blocked', 'tab-phrase-notify': hasPhraseNotify, dragging: isDragging, 'drag-over-left': effectiveDropSide === 'left', 'drag-over-right': effectiveDropSide === 'right', 'tab-narrow': isNarrow, 'tab-underline-active': isActive, 'tab-underline-top': isTabBarAtBottom }"
+    :class="{ active: isActive, 'tab-activity': tab._activity, 'tab-blocked': agentState === 'blocked', 'tab-phrase-notify': hasPhraseNotify, dragging: isDragging, 'drag-over-left': effectiveDropSide === 'left', 'drag-over-right': effectiveDropSide === 'right', 'tab-narrow': isNarrow, 'tab-underline-active': isActive, 'tab-underline-top': isTabBarAtBottom }"
     :draggable="canDrag"
     :data-tab-id="tab.id"
     :aria-label="tabAriaLabel"
@@ -18,13 +18,18 @@
     @drop="onDropOnTab"
     @touchstart.passive="onTouchStart"
   >
-    <span v-if="isWorktree" class="mdi mdi-file-tree worktree-icon" aria-label="worktree" data-tooltip="worktree"></span>
+    <template v-if="isWorktree">
+      <span v-if="stateIconHost === 'worktree'" class="mdi tab-state-icon" :class="[stateIcon!.icon, stateIcon!.className]" aria-hidden="true"></span>
+      <span v-else class="mdi mdi-file-tree worktree-icon" aria-label="worktree" data-tooltip="worktree"></span>
+    </template>
     <span v-if="showWsIcon" class="tab-icon-badge-wrap">
-      <span v-html="wsIconHtml"></span>
+      <span v-if="stateIconHost === 'ws'" class="mdi tab-state-icon" :class="[stateIcon!.icon, stateIcon!.className]" aria-hidden="true"></span>
+      <span v-else v-html="wsIconHtml"></span>
       <span v-if="isDirty" class="dirty-badge" aria-label="uncommitted changes"></span>
     </span>
     <span v-if="showJobIcon" class="tab-icon-slot tab-icon-badge-wrap">
-      <span v-html="iconHtml"></span>
+      <span v-if="stateIconHost === 'job'" class="mdi tab-state-icon" :class="[stateIcon!.icon, stateIcon!.className]" aria-hidden="true"></span>
+      <span v-else v-html="iconHtml"></span>
       <span v-if="!showWsIcon && isDirty" class="dirty-badge" aria-label="uncommitted changes"></span>
     </span>
     <span class="tab-extra">
@@ -46,6 +51,7 @@
 import { findWorkspaceByName } from "../utils/worktree.ts";
 import { ref, computed, type PropType } from "vue";
 import { renderIconStr } from "../utils/render-icon.ts";
+import { agentStateDescriptor, resolveAgentBadgeState } from "../utils/session-sidebar.ts";
 import { useTabClose } from "../composables/useTabClose.ts";
 import { isDefaultJob } from "../composables/useDefaultJob.ts";
 import { useTabDrag } from "../composables/useTabDrag.ts";
@@ -131,6 +137,8 @@ const isWorktree = computed(() => !!tabWorkspace.value?.worktree);
 
 const iconSize = 18;
 
+const stateIcon = computed(() => agentStateDescriptor(resolveAgentBadgeState(agentState.value, !!agentStateStore.doneSessions[props.tab.sessionId])));
+
 // tab.wsIcon / tab.icon は markRaw 越しだと変更を検知できないため tabWorkspaceVersion に依存させる
 const wsIconHtml = computed(() => {
   terminalStore.tabWorkspaceVersion;
@@ -154,6 +162,13 @@ const showJobIcon = computed(() => {
   return !(isDefaultJob(props.tab.jobName) && (showWsIcon.value || isWorktree.value));
 });
 
+
+// 状態がある間はこのアイコンを状態アイコンに差し替える。
+const stateIconHost = computed(() => {
+  if (!stateIcon.value) return null;
+  if (showWsIcon.value) return "ws";
+  return isWorktree.value ? "worktree" : "job";
+});
 
 function onClick(e: MouseEvent) {
   if (isDragging.value) return;
@@ -252,6 +267,15 @@ function onClosePress() {
 
 .tab-narrow { justify-content: center; }
 
+.tab-state-icon {
+  display: inline-flex;
+  justify-content: center;
+  width: 18px;
+  flex-shrink: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+
 .tab-icon-slot {
   display: inline-flex;
   align-items: center;
@@ -269,12 +293,9 @@ function onClosePress() {
   line-height: 1;
 }
 
-/* 狭い時はラベルを畳む。max-height も 0 にしないと .tab-close(24px固定)がタブ高さを押し上げる */
-.tab-btn.tab-narrow .tab-extra {
-  max-width: 0;
-  max-height: 0;
-  margin-left: -6px;
-  opacity: 0;
+/* 狭い時は名前を残し、閉じるボタンだけ隠す */
+.tab-btn.tab-narrow .tab-close {
+  display: none;
 }
 
 .tab-close {
@@ -311,6 +332,6 @@ function onClosePress() {
   50% { background: rgba(130, 170, 255, 0.25); }
 }
 
-/* tab-working / tab-phrase-notify / tab-blocked の点滅は base.css でセッションサイドバー行と共用 */
+/* tab-phrase-notify / tab-blocked の点滅は base.css で定義する */
 
 </style>

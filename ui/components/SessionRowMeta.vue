@@ -64,19 +64,6 @@ defineProps({
   font-size: 18px;
 }
 
-.session-sidebar-agent.agent-state-working {
-  color: var(--accent);
-  animation: spin 1.6s linear infinite;
-}
-
-.session-sidebar-agent.agent-state-blocked {
-  color: var(--warning);
-}
-
-.session-sidebar-agent.agent-state-done {
-  color: var(--success);
-}
-
 /* タブがまだ無いワークスペースの承認待ちdispatch行専用（SessionListView.vue、
    実際のエージェント状態ではないが同じバッジ見た目を流用する）。 */
 .session-sidebar-agent.agent-state-dispatch-pending {

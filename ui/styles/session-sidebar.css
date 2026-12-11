@@ -157,7 +157,7 @@
   animation: session-sidebar-working-sweep 2s linear infinite;
 }
 
-/* タブの working-pulse と移動量/背景サイズの比率を揃え、体感速度を一致させる。 */
+/* 背景サイズの2倍を1周で移動させ、一定の速さで流す。 */
 @keyframes session-sidebar-working-sweep {
   0% { background-position: 0% 200%; }
   100% { background-position: 0% -200%; }
