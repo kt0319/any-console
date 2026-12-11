@@ -221,7 +221,7 @@ watch(() => props.fileContent, () => { zoom.value = 1; highlight(); }, { immedia
 
 .file-content-video {
   width: 100%;
-  max-height: calc(var(--app-dvh) - 200px);
+  max-height: calc(100dvh - 200px);
 }
 
 .file-content-image-wrap {
@@ -238,7 +238,7 @@ watch(() => props.fileContent, () => { zoom.value = 1; highlight(); }, { immedia
   margin: 0 auto;
   cursor: zoom-in;
   max-width: 100%;
-  max-height: calc(var(--app-dvh) - 200px);
+  max-height: calc(100dvh - 200px);
   object-fit: contain;
   border: 1px solid var(--border);
   border-radius: var(--radius);

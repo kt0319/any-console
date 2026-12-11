@@ -210,7 +210,7 @@ useBusListener("terminal:url", () => close());
 .path-preview-dialog {
   --path-preview-chrome-height: 190px;
   width: calc(100vw - 16px);
-  max-height: calc(var(--app-dvh) - 16px);
+  max-height: calc(100dvh - 16px);
   /* .dialog-overlay の padding（20px）を打ち消し、画面端との余白を 8px にする */
   margin: -12px;
   box-sizing: border-box;
@@ -280,14 +280,14 @@ useBusListener("terminal:url", () => close());
 /* ダイアログの高さが内容で決まるため、画像の上限はパス行とボタン行を除いた画面高さで与える */
 .path-preview-body-image :deep(.file-content-image-wrap) {
   padding: 0;
-  max-height: calc(var(--app-dvh) - var(--path-preview-chrome-height));
+  max-height: calc(100dvh - var(--path-preview-chrome-height));
 }
 
 /* 縦中央寄せは align-items:center ではなく auto マージンで行う（center だと拡大して枠より
    高くなった画像の上側が、スクロールで届かない領域にはみ出す） */
 .path-preview-body-image :deep(.file-content-image) {
   margin: auto;
-  max-height: calc(var(--app-dvh) - var(--path-preview-chrome-height));
+  max-height: calc(100dvh - var(--path-preview-chrome-height));
   border: none;
   border-radius: 0;
   background: transparent;
