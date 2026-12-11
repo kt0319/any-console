@@ -6,8 +6,12 @@ import { EP_COMMON_JOBS } from "../utils/endpoints.ts";
 import type { RunnableJob } from "./useRunJob.ts";
 
 // 共通ジョブのうち default: true の1件（無ければ null）。Open Session でワークスペースを
-// タップした時の直接起動に使う。jobs:refresh（ジョブの追加・編集・削除後）で再取得する。
+// タップした時の直接起動と、タブ・セッション一覧のジョブアイコンを省く判定に使う。jobs:refresh（ジョブの追加・編集・削除後）で再取得する。
 const defaultJob = ref<RunnableJob | null>(null);
+
+export function isDefaultJob(jobName: string | null | undefined): boolean {
+  return !!jobName && defaultJob.value?.name === jobName;
+}
 
 export function useDefaultJob() {
   const { apiGet } = useApi();

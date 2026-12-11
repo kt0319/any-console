@@ -2,10 +2,12 @@
 // @ts-check
 /** 統合テスト: TabItem */
 import { markRaw } from "vue";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import TabItem from "../../../ui/components/TabItem.vue";
+import SessionRowContent from "../../../ui/components/SessionRowContent.vue";
+import { useDefaultJob } from "../../../ui/composables/useDefaultJob.ts";
 import { useTerminalStore } from "../../../ui/stores/terminal.ts";
 import { useWorkspaceStore } from "../../../ui/stores/workspace.ts";
 
@@ -52,6 +54,28 @@ describe("TabItem: markRawなtabの変更がtabWorkspaceVersion経由で再描�
     expect(next.get(".tab-extra").text()).toContain("feat/x");
     expect(next.find(".worktree-icon").exists()).toBe(true);
     expect(next.find(".mdi-rocket-launch").exists()).toBe(false);
+  });
+
+  it("デフォルトジョブのアイコンは、ワークスペースアイコンがあるタブでは出さない", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ claude: { default: true } }))));
+    await useDefaultJob().loadDefaultJob();
+    const tabOf = (id, wsIcon, jobName) => markRaw({
+      id, sessionId: `s${id}`, workspace: null, label: "terminal", wsIcon,
+      icon: { name: "mdi-rocket-launch", color: null }, jobName, jobLabel: null,
+    });
+    const jobIconOf = (tab) => mount(TabItem, { props: { tab, activeTabId: tab.id } }).find(".mdi-rocket-launch").exists();
+
+    expect(jobIconOf(tabOf(4, { name: "mdi-folder", color: null }, "claude"))).toBe(false);
+    expect(jobIconOf(tabOf(5, { name: "mdi-folder", color: null }, "build"))).toBe(true);
+    expect(jobIconOf(tabOf(6, null, "claude"))).toBe(true);
+
+    // セッション一覧の行も同じ判定にする
+    const rowIcon = (tab) => mount(SessionRowContent, {
+      props: { item: { tab, label: "row", wsIcon: tab.wsIcon, jobIcon: tab.icon } },
+    }).find(".mdi-rocket-launch").exists();
+    expect(rowIcon(tabOf(7, { name: "mdi-folder", color: null }, "claude"))).toBe(false);
+    expect(rowIcon(tabOf(8, null, "claude"))).toBe(true);
+    vi.unstubAllGlobals();
   });
 
   it("setTabJobでjobアイコンが即座に更新される", async () => {

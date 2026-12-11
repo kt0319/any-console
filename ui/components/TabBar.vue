@@ -84,6 +84,7 @@ import { useLayoutStore } from "../stores/layout.ts";
 import { useSessionListOverlay } from "../composables/useSessionListOverlay.ts";
 import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useSettingsNav } from "../composables/useSettingsNav.ts";
+import { useDefaultJob } from "../composables/useDefaultJob.ts";
 import { emit } from "../app-bridge.ts";
 import { nextTabIndex } from "../utils/tab-nav.ts";
 import { groupTabsByBaseWorkspace } from "../utils/worktree.ts";
@@ -91,6 +92,8 @@ import { scrollFadeMaskImage } from "../utils/scroll-fade.ts";
 import { TAB_BAR_FADE_WIDTH_PX } from "../utils/constants.ts";
 
 const terminalStore = useTerminalStore();
+// TabItem がジョブアイコンを省くかの判定に使う。
+useDefaultJob().loadDefaultJob();
 const layoutStore = useLayoutStore();
 
 const props = defineProps({

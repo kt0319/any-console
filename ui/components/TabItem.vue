@@ -23,7 +23,7 @@
       <span v-html="wsIconHtml"></span>
       <span v-if="isDirty" class="dirty-badge" aria-label="uncommitted changes"></span>
     </span>
-    <span v-if="iconHtml && !followsBaseAsWorktree" class="tab-icon-slot tab-icon-badge-wrap">
+    <span v-if="showJobIcon" class="tab-icon-slot tab-icon-badge-wrap">
       <span v-html="iconHtml"></span>
       <span v-if="!showWsIcon && isDirty" class="dirty-badge" aria-label="uncommitted changes"></span>
     </span>
@@ -47,6 +47,7 @@ import { findWorkspaceByName } from "../utils/worktree.ts";
 import { ref, computed, type PropType } from "vue";
 import { renderIconStr } from "../utils/render-icon.ts";
 import { useTabClose } from "../composables/useTabClose.ts";
+import { isDefaultJob } from "../composables/useDefaultJob.ts";
 import { useTabDrag } from "../composables/useTabDrag.ts";
 import { useAgentStateStore } from "../stores/agent-state.ts";
 import { useTerminalStore, type TerminalTab } from "../stores/terminal.ts";
@@ -144,6 +145,13 @@ const iconHtml = computed(() => {
   terminalStore.tabWorkspaceVersion;
   if (props.tab.icon) return renderIconStr(props.tab.icon.name, props.tab.icon.color, iconSize);
   return "";
+});
+
+// デフォルトジョブは見分ける情報にならないので省く。ほかにアイコンが無いタブでは空にしないため残す。
+const showJobIcon = computed(() => {
+  terminalStore.tabWorkspaceVersion;
+  if (!iconHtml.value || followsBaseAsWorktree.value) return false;
+  return !(isDefaultJob(props.tab.jobName) && (showWsIcon.value || isWorktree.value));
 });
 
 

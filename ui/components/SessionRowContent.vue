@@ -14,6 +14,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { renderIconStr } from "../utils/render-icon.ts";
+import { isDefaultJob } from "../composables/useDefaultJob.ts";
 
 // SessionListView.vue の通常表示・編集モード共通の行1行目（アイコン・ラベル・worktree・フレーズ通知）。
 // ブランチ名/エージェント状態は行2（SessionRowMeta.vue）が担当する。
@@ -26,7 +27,12 @@ const props = defineProps({
 });
 
 const wsIconHtml = computed(() => (props.item.wsIcon && !(props.item.isWorktree && props.item.inGroup) ? renderIconStr(props.item.wsIcon.name, props.item.wsIcon.color, 18) : ""));
-const jobIconHtml = computed(() => (props.item.jobIcon ? renderIconStr(props.item.jobIcon.name, props.item.jobIcon.color, 18) : ""));
+// デフォルトジョブは見分ける情報にならないので省く。ほかにアイコンが無い行では空にしないため残す。
+const jobIconHtml = computed(() => {
+  if (!props.item.jobIcon) return "";
+  if (isDefaultJob(props.item.tab?.jobName) && (wsIconHtml.value || props.item.isWorktree)) return "";
+  return renderIconStr(props.item.jobIcon.name, props.item.jobIcon.color, 18);
+});
 </script>
 
 <style scoped>
