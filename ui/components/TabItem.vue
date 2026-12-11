@@ -226,17 +226,6 @@ function onClosePress() {
   touch-action: none;
 }
 
-/* 隣り合う非アクティブタブの間の縦線。gap(7px)の中央に来るよう -4px ずらす */
-.tab-btn:not(.active) + .tab-btn:not(.active)::before {
-  content: "";
-  position: absolute;
-  left: -4px;
-  top: 10px;
-  bottom: 10px;
-  width: 1px;
-  background: var(--border);
-}
-
 .tab-btn.drag-over-left {
   box-shadow: inset 2px 0 0 var(--accent);
 }

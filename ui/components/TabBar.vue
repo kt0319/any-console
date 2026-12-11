@@ -257,6 +257,19 @@ function onSettingsClick() {
   background: var(--bg-tertiary);
 }
 
+/* 隣り合う非アクティブタブの間の縦線。gap(7px)の中央に来るよう -4px ずらす。
+   タブは .tab-group ごとに親が分かれるため、グループをまたぐ隣接は別のセレクタで拾う。 */
+.tab-group > :deep(.tab-btn:not(.active) + .tab-btn:not(.active))::before,
+.tab-group:not(:has(> .tab-btn.active:last-child)) + .tab-group > :deep(.tab-btn:first-child:not(.active))::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background: var(--border);
+}
+
 .tab-menu-btn {
   position: relative;
   display: flex;
@@ -278,7 +291,7 @@ function onSettingsClick() {
 }
 
 /* 最後のタブが非アクティブの時だけ「+」との間に縦線を出す。隙間 gap(7px)+margin-left(4px)=11px のため -(11+1)/2 = -6px で中央 */
-.tab-bar-tabs:has(.tab-btn):not(:has(.tab-btn.active:last-child)) + .tab-menu-btn::before {
+.tab-bar-tabs:has(.tab-btn):not(:has(> .tab-group:last-child > .tab-btn.active:last-child)) + .tab-menu-btn::before {
   content: "";
   position: absolute;
   left: -6px;
@@ -289,7 +302,7 @@ function onSettingsClick() {
 }
 
 /* 先頭タブが非アクティブの時だけサイドバーボタンとの間に縦線を出す。隙間 margin-right(4px)+padding-left(8px)=12px のため -(12+1)/2 = -6px で中央 */
-.tab-bar-row:has(.tab-bar-tabs .tab-btn):not(:has(.tab-bar-tabs .tab-btn.active:first-child)) > .tab-menu-btn:first-child::after {
+.tab-bar-row:has(.tab-bar-tabs .tab-btn):not(:has(.tab-bar-tabs > .tab-group:first-child > .tab-btn.active:first-child)) > .tab-menu-btn:first-child::after {
   content: "";
   position: absolute;
   right: -6px;
