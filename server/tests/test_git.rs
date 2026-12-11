@@ -787,6 +787,22 @@ async fn upload_rename_delete_download_cycle() {
     assert!(zip_bytes.len() > 4);
     assert_eq!(&zip_bytes[..2], b"PK");
 
+    // mkdir
+    let mkdir = |path: &str| json!({ "path": path });
+    let resp = post_json(&front, "/workspaces/repo/mkdir", &mkdir("newdir")).await;
+    assert_eq!(resp.status(), 200);
+    assert!(front.ws_path.join("newdir").is_dir());
+    for (path, status) in [
+        ("newdir", 409),
+        ("missing/child", 400),
+        ("../escape", 400),
+        (".git/x", 400),
+        ("", 400),
+    ] {
+        let resp = post_json(&front, "/workspaces/repo/mkdir", &mkdir(path)).await;
+        assert_eq!(resp.status(), status, "path={path:?}");
+    }
+
     // delete
     let resp = post_json(
         &front,

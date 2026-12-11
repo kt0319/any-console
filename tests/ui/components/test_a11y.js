@@ -249,12 +249,12 @@ describe("a11y: PathPreviewDialog", () => {
     await flushPromises();
     expect(wrapper.find(".dialog-title").text()).toBe("Preview directory");
     expect(wrapper.find(".dialog-copy-input").element.value).toBe("/Users/me/Library/CloudStorage");
-    expect(wrapper.findAll(".path-preview-entry-name").map((n) => n.text())).toEqual(["..", "iCloud", "a.txt"]);
+    expect(wrapper.findAll(".file-browser-item-name").map((n) => n.text())).toEqual(["..", "iCloud", "a.txt"]);
     expect(wrapper.find(".path-preview-download").exists()).toBe(false);
     await expectNoA11yViolations(wrapper.find(".path-preview-dialog").element);
 
     auth.apiFetch.mockClear();
-    await wrapper.findAll(".path-preview-entry")[1].trigger("click");
+    await wrapper.findAll(".file-browser-item")[1].trigger("click");
     expect(auth.apiFetch.mock.calls[0][0]).toContain(encodeURIComponent("/Users/me/Library/CloudStorage/iCloud"));
     wrapper.unmount();
   });

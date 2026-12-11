@@ -594,6 +594,42 @@ pub fn rename_under(root: &FsPath, body: &RenameRequest) -> Result<Json<Value>, 
 }
 
 #[derive(Deserialize)]
+pub struct MkdirRequest {
+    pub path: String,
+}
+
+pub async fn mkdir(
+    State(state): State<Arc<AppState>>,
+    Path(name): Path<String>,
+    _auth: RequireAuth,
+    JsonBody(body): JsonBody<MkdirRequest>,
+) -> Result<Json<Value>, ApiError> {
+    let ws_path = resolve_workspace_path(&state.config, &name).await?;
+    mkdir_under(&ws_path, &body.path)
+}
+
+/// `root` 配下にディレクトリを1つ作る。親ディレクトリは作らない。
+pub fn mkdir_under(root: &FsPath, path: &str) -> Result<Json<Value>, ApiError> {
+    let (target, rel) = resolve_and_validate_workspace_path(root, path)?;
+    if rel.as_os_str().is_empty() {
+        return Err(bad_request("Invalid path"));
+    }
+    create_new_dir(&target)
+}
+
+/// 呼び出し側で検証済みのパスにディレクトリを作る。
+pub(crate) fn create_new_dir(target: &FsPath) -> Result<Json<Value>, ApiError> {
+    if target.symlink_metadata().is_ok() {
+        return Err(conflict("Destination already exists"));
+    }
+    if !target.parent().is_some_and(FsPath::is_dir) {
+        return Err(bad_request("Parent directory not found"));
+    }
+    std::fs::create_dir(target).map_err(|e| map_io_error("Create directory failed", e))?;
+    Ok(Json(json!({"status": "ok"})))
+}
+
+#[derive(Deserialize)]
 pub struct DeleteFileRequest {
     pub path: String,
 }

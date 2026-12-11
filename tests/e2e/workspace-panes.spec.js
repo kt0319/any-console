@@ -120,6 +120,17 @@ test.describe("workspace detail panes", () => {
     await expect(page.locator(".file-browser-item", { hasText: "scratch-renamed.txt" })).toHaveCount(0, { timeout: 10_000 });
   });
 
+  test("Files ペインの New folder で現在のディレクトリにフォルダを作れる", async ({ page }) => {
+    await openDetail(page);
+    await page.locator(".workspace-tabs").getByRole("button", { name: "Files" }).click();
+    await page.locator('[aria-label="New folder"]').click();
+    const input = page.locator(".prompt-dialog input");
+    await input.fill("e2e-new-folder");
+    await input.press("Enter");
+    await expect(page.locator(".file-browser-item", { hasText: "e2e-new-folder" })).toBeVisible({ timeout: 10_000 });
+    expect(fs.statSync(path.join(wsDir, "e2e-new-folder")).isDirectory()).toBe(true);
+  });
+
   test("History ペインにコミットが表示される", async ({ page }) => {
     await openDetail(page);
     await page.locator(".workspace-tabs").getByRole("button", { name: "History" }).click();

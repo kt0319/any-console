@@ -84,6 +84,14 @@ export function terminalSessionFilesPath(sessionId: string, path: string = ""): 
   return `/terminal/sessions/${encodeURIComponent(sessionId)}/files?path=${encodeURIComponent(path)}`;
 }
 
+export function terminalSessionMkdirPath(sessionId: string): string {
+  return `/terminal/sessions/${encodeURIComponent(sessionId)}/mkdir`;
+}
+
+export function terminalSessionOpenPathMkdir(sessionId: string): string {
+  return `/terminal/sessions/${encodeURIComponent(sessionId)}/open-path/mkdir`;
+}
+
 export function terminalSessionRenamePath(sessionId: string): string {
   return `/terminal/sessions/${encodeURIComponent(sessionId)}/rename`;
 }

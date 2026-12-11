@@ -12,7 +12,8 @@ import { confirmIrreversible } from "../utils/confirm-irreversible.ts";
 import { usePrompt } from "./usePrompt.ts";
 import { splitRelativePath, resolveUploadTargetDir, formatUploadFailures, formatLargeUploadWarning, uploadTooLargeReason, type UploadFailure } from "../utils/file-upload-path.ts";
 import { basename, dirname } from "../utils/path.ts";
-import { workspaceFilesPath, terminalSessionFilesPath, terminalSessionRenamePath, terminalSessionUploadPath } from "../utils/endpoints.ts";
+import { joinEntryPath } from "../utils/file-browser.ts";
+import { workspaceFilesPath, terminalSessionFilesPath, terminalSessionMkdirPath, terminalSessionRenamePath, terminalSessionUploadPath } from "../utils/endpoints.ts";
 
 type DroppedEntry = { file: File, relativePath: string };
 
@@ -72,6 +73,29 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
     });
     if (!destPath || destPath === filePath) return;
     await renameFile(filePath, destPath, dirname(filePath));
+  }
+
+  async function createDirectory() {
+    const name = (await prompt({ title: "New folder", message: "Enter folder name.", placeholder: "folder-name" }))?.trim();
+    if (!name) return;
+    const dir = getCurrentPath();
+    const path = joinEntryPath(dir, name);
+    const options = { errorMessage: "Failed to create folder" };
+    const text = `Created ${name}`;
+    const sessionId = getTerminalSessionId();
+    if (sessionId) {
+      const { ok } = await apiPost(terminalSessionMkdirPath(sessionId), { path }, options);
+      if (!ok) return;
+      toast.success(text);
+      await navigateToPath(dir);
+      return;
+    }
+    await withWorkspace(async (workspace) => {
+      const { ok } = await apiPost(wsEndpoint(workspace, "mkdir"), { path }, options);
+      if (!ok) return;
+      emit("files:opDone", { wsName: workspace, text });
+      await navigateToPath(dir);
+    });
   }
 
   async function deleteCurrentPath() {
@@ -205,7 +229,7 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
 
   return {
     downloadFile,
-    moveCurrentPath, deleteCurrentPath,
+    moveCurrentPath, deleteCurrentPath, createDirectory,
     uploadDroppedFiles,
   };
 }

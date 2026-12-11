@@ -317,6 +317,7 @@ fn git_routes() -> AppRouter {
             )),
         )
         .route("/workspaces/{name}/rename", post(git_files::rename))
+        .route("/workspaces/{name}/mkdir", post(git_files::mkdir))
         .route(
             "/workspaces/{name}/delete-file",
             post(git_files::delete_file),
@@ -418,6 +419,14 @@ fn terminal_routes() -> AppRouter {
         .route(
             "/terminal/sessions/{session_id}/rename",
             post(terminal::rename_terminal_session_file),
+        )
+        .route(
+            "/terminal/sessions/{session_id}/mkdir",
+            post(terminal::mkdir_terminal_session_dir),
+        )
+        .route(
+            "/terminal/sessions/{session_id}/open-path/mkdir",
+            post(terminal::mkdir_terminal_session_open_path),
         )
         .route(
             "/terminal/sessions/{session_id}/delete-file",

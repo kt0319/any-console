@@ -129,7 +129,7 @@ const { showGitignored } = useShowGitignored(toRef(workspaceStore, "selectedWork
 
 const {
   downloadFile,
-  moveCurrentPath, deleteCurrentPath,
+  moveCurrentPath, deleteCurrentPath, createDirectory,
   uploadDroppedFiles,
 } = useFileActions({
   getCurrentPath: () => currentPath.value,
@@ -255,6 +255,7 @@ const headerActions = computed<HeaderAction[]>(() => {
       onClick: () => { showGitignored.value = !showGitignored.value; },
     },
     ...(showEditorButton.value ? [editorAction(openDirInEditor)] : []),
+    { icon: "mdi-folder-plus-outline", label: "New folder", ariaLabel: "New folder", onClick: createDirectory },
     { icon: "mdi-upload", label: "Upload", ariaLabel: "Upload files", onClick: () => uploadInputEl.value?.click() },
     { icon: "mdi-download", label: "Download", ariaLabel: "Download folder", tooltip: "Download folder as zip", onClick: () => downloadFile(currentPath.value) },
     ...(currentPath.value

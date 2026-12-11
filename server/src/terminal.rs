@@ -19,7 +19,7 @@ use tokio::sync::mpsc;
 
 use crate::agent_watch;
 use crate::auth::RequireAuth;
-use crate::errors::{not_found, server_error, timeout_error, ApiError};
+use crate::errors::{bad_request, not_found, server_error, timeout_error, ApiError};
 use crate::git_helpers::resolve_and_validate_workspace_path;
 use crate::git_utils::resolve_workspace_path;
 use crate::json_store::{load_json_file, save_json_file};
@@ -39,6 +39,8 @@ pub use files::download_terminal_session_open_path;
 pub use files::get_terminal_session_cwd;
 pub use files::get_terminal_session_file_content;
 pub use files::list_terminal_session_files;
+pub use files::mkdir_terminal_session_dir;
+pub use files::mkdir_terminal_session_open_path;
 pub use files::open_terminal_session_path;
 pub use files::rename_terminal_session_file;
 pub use files::upload_terminal_session_file;

@@ -6,18 +6,17 @@
       <DialogCopyField :value="path" label="path" />
       <div class="path-preview-body" :class="{ 'path-preview-body-image': isImage }">
         <ul v-if="directory" class="path-preview-entries">
-          <li>
-            <button type="button" class="path-preview-entry hover-bg" @click="openPath(parentPath)">
-              <span class="mdi mdi-folder-arrow-up-outline" aria-hidden="true"></span>
-              <span class="path-preview-entry-name">..</span>
-            </button>
-          </li>
-          <li v-for="entry in directory.entries" :key="entry.name">
-            <button type="button" class="path-preview-entry hover-bg" @click="openPath(childPath(entry.name))">
-              <span class="mdi" :class="entry.type === 'dir' ? 'mdi-folder-outline' : 'mdi-file-outline'" aria-hidden="true"></span>
-              <span class="path-preview-entry-name">{{ entry.name }}</span>
-            </button>
-          </li>
+          <FileItem label=".." data-type="dir" :icon-html="renderFileIcon({ type: 'dir' })" @click="openPath(parentPath)" />
+          <FileItem
+            v-for="entry in directory.entries"
+            :key="entry.name"
+            :label="entry.name"
+            :data-type="entry.type"
+            :icon-html="renderFileIcon(entry)"
+            :size-text="entrySizeText(entry)"
+            :mtime-text="formatRelativeTime(entry.mtime)"
+            @click="openPath(childPath(entry.name))"
+          />
         </ul>
         <FileTextViewer v-else-if="fileContent" :fileContent="fileContent" :fileName="path" v-model:zoom="imageZoom" />
         <div v-else class="path-preview-loading">Loading...</div>
@@ -49,6 +48,9 @@
             @click="imageZoom = stepZoom(imageZoom, 1)"
           ><span class="mdi mdi-plus"></span></button>
         </div>
+        <button v-if="directory" class="dialog-btn path-preview-new-folder" @click="createDirectory">
+          <span class="mdi mdi-folder-plus-outline"></span>New folder
+        </button>
         <button v-if="!directory" class="dialog-btn dialog-btn-ok path-preview-download" :disabled="!fileContent" @click="download">
           <span class="mdi mdi-download"></span>Download
         </button>
@@ -64,6 +66,12 @@ import BaseDialog from "./BaseDialog.vue";
 import DialogCloseButton from "./DialogCloseButton.vue";
 import DialogCopyField from "./DialogCopyField.vue";
 import FileTextViewer from "./FileTextViewer.vue";
+import FileItem from "./FileItem.vue";
+import { usePrompt } from "../composables/usePrompt.ts";
+import { useToast } from "../composables/useToast.ts";
+import { renderFileIcon } from "../utils/file-icon.ts";
+import { entrySizeText } from "../utils/file-browser.ts";
+import { formatRelativeTime } from "../utils/format.ts";
 import { useApi } from "../composables/useApi.ts";
 import { useBusListener } from "../composables/useBusListener.ts";
 import { useWorkspaceFile } from "../composables/useWorkspaceFile.ts";
@@ -71,17 +79,19 @@ import { stepZoom } from "../utils/pinch-zoom.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { emit } from "../app-bridge.ts";
-import { terminalSessionOpenPath, terminalSessionOpenPathDownload } from "../utils/endpoints.ts";
+import { terminalSessionOpenPath, terminalSessionOpenPathDownload, terminalSessionOpenPathMkdir } from "../utils/endpoints.ts";
 import { imageSourceOf, withMediaUrl } from "../utils/media-preview.ts";
 
-const { apiGet } = useApi();
+const { apiGet, apiPost } = useApi();
+const { prompt } = usePrompt();
+const toast = useToast();
 const { downloadTerminalOpenedPath } = useWorkspaceFile();
 const terminalStore = useTerminalStore();
 const workspaceStore = useWorkspaceStore();
 const path = ref("");
 const sessionId = ref("");
 const fileContent = ref<Record<string, any> | null>(null);
-const directory = ref<{ entries: { name: string, type: string }[] } | null>(null);
+const directory = ref<{ entries: { name: string, type: "file" | "dir", size?: number, count?: number, mtime?: number }[] } | null>(null);
 const imageZoom = ref(1);
 const zoomLabel = computed(() => `${Math.round(imageZoom.value * 100)}%`);
 const isDirectory = computed(() => !!directory.value);
@@ -95,6 +105,16 @@ function download() {
 
 function childPath(name: string) {
   return `${path.value.replace(/\/$/, "")}/${name}`;
+}
+
+async function createDirectory() {
+  const name = (await prompt({ title: "New folder", message: "Enter folder name.", placeholder: "folder-name" }))?.trim();
+  const dir = path.value;
+  if (!name || !dir) return;
+  const { ok } = await apiPost(terminalSessionOpenPathMkdir(sessionId.value), { path: childPath(name) }, { errorMessage: "Failed to create folder" });
+  if (!ok) return;
+  toast.success(`Created ${name}`);
+  await openPath(dir);
 }
 
 function close() {
@@ -139,7 +159,8 @@ useBusListener("terminal:path", ({ path: requested, sessionId: requestedSessionI
 </script>
 
 <style scoped>
-.path-preview-download {
+.path-preview-download,
+.path-preview-new-folder {
   margin-left: auto;
 }
 
@@ -238,28 +259,6 @@ useBusListener("terminal:path", ({ path: requested, sessionId: requestedSessionI
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-.path-preview-entry {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 8px;
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.path-preview-entry-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .path-preview-loading {

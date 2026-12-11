@@ -185,3 +185,5 @@ export const LS_KEY_SESSION_SIDEBAR_WIDTH = "any_console_session_sidebar_width";
 export const DIALOG_Z_INDEX = 200;
 export const DIALOG_Z_INDEX_RAISED = 210;
 export const DIALOG_Z_INDEX_TOP = 1000;
+// 最前面のダイアログから開く入力ダイアログ用。
+export const DIALOG_Z_INDEX_PROMPT = 1010;

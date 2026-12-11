@@ -78,6 +78,33 @@ pub async fn rename_terminal_session_file(
     crate::git_files::rename_under(&root, &body)
 }
 
+pub async fn mkdir_terminal_session_dir(
+    State(state): State<Arc<AppState>>,
+    Path(session_id): Path<String>,
+    _auth: RequireAuth,
+    JsonBody(body): JsonBody<crate::git_files::MkdirRequest>,
+) -> Result<Json<Value>, ApiError> {
+    let root = terminal_session_root(&state, &session_id).await?;
+    crate::git_files::mkdir_under(&root, &body.path)
+}
+
+/// パスプレビューから開いたディレクトリ用。open-path と同じくセッションの cwd 外も対象にする。
+pub async fn mkdir_terminal_session_open_path(
+    State(state): State<Arc<AppState>>,
+    Path(session_id): Path<String>,
+    _auth: RequireAuth,
+    JsonBody(body): JsonBody<crate::git_files::MkdirRequest>,
+) -> Result<Json<Value>, ApiError> {
+    let cwd = terminal_session_root(&state, &session_id).await?;
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let target = resolve_terminal_open_path(&cwd, home.as_deref(), &body.path);
+    // `..` や末尾の区切りで作成先がずれないよう、名前の指定を必須にする。
+    if target.file_name().is_none() || body.path.ends_with('/') {
+        return Err(bad_request("Invalid path"));
+    }
+    crate::git_files::create_new_dir(&target)
+}
+
 pub async fn delete_terminal_session_file(
     State(state): State<Arc<AppState>>,
     Path(session_id): Path<String>,

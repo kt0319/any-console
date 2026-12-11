@@ -1,5 +1,5 @@
 <template>
-  <BaseDialog :visible="visible" :z-index="DIALOG_Z_INDEX_RAISED" initial-focus="none" @dismiss="onCancel">
+  <BaseDialog :visible="visible" :z-index="DIALOG_Z_INDEX_PROMPT" initial-focus="none" @dismiss="onCancel">
     <div class="prompt-dialog dialog-box" style="--dialog-width: 420px" role="dialog" aria-modal="true" :aria-label="title || 'Input dialog'">
       <DialogCloseButton @close="onCancel" />
       <div v-if="title" class="dialog-title dialog-title-closable">{{ title }}</div>
@@ -26,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-import { DIALOG_Z_INDEX_RAISED } from "../utils/constants.ts";
+import { DIALOG_Z_INDEX_PROMPT } from "../utils/constants.ts";
 import { ref, watch, nextTick } from "vue";
 import BaseDialog from "./BaseDialog.vue";
 import DialogCloseButton from "./DialogCloseButton.vue";

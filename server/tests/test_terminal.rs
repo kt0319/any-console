@@ -63,6 +63,14 @@ fn terminal_router(state: Arc<AppState>) -> Router {
             axum::routing::post(terminal::rename_terminal_session_file),
         )
         .route(
+            "/terminal/sessions/{session_id}/mkdir",
+            axum::routing::post(terminal::mkdir_terminal_session_dir),
+        )
+        .route(
+            "/terminal/sessions/{session_id}/open-path/mkdir",
+            axum::routing::post(terminal::mkdir_terminal_session_open_path),
+        )
+        .route(
             "/terminal/sessions/{session_id}/delete-file",
             axum::routing::post(terminal::delete_terminal_session_file),
         )
@@ -326,6 +334,38 @@ async fn terminal_session_rename_download_delete_stay_inside_cwd() {
         400
     );
     assert!(cwd.path().exists());
+
+    assert_eq!(
+        post("mkdir", json!({"path": "made"}))
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert!(cwd.path().join("made").is_dir());
+    assert_eq!(
+        post("mkdir", json!({"path": "../outside"}))
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+
+    // open-path 側は cwd の外も対象にする。
+    let outside = tempfile::tempdir().unwrap();
+    let target = outside.path().join("made");
+    for (path, status) in [
+        (target.to_string_lossy().into_owned(), 200),
+        (target.to_string_lossy().into_owned(), 409),
+        (format!("{}/..", target.display()), 400),
+        (format!("{}/", outside.path().join("x").display()), 400),
+    ] {
+        let resp = post("open-path/mkdir", json!({"path": path}))
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), status, "path={path:?}");
+    }
+    assert!(target.is_dir());
 
     let resp = post("delete-file", json!({"path": "dir"})).await.unwrap();
     assert_eq!(resp.status(), 200);

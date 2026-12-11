@@ -3,7 +3,9 @@
     class="file-browser-item hover-bg"
     :class="{ selected, gitignored }"
     :data-type="dataType || null"
+    tabindex="0"
     @click="$emit('click', $event)"
+    @keydown.enter.self="$emit('click', $event)"
   >
     <slot name="left"></slot>
     <span class="file-browser-item-icon nf-icon" v-html="iconHtml"></span>
