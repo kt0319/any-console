@@ -98,6 +98,11 @@ pub fn record_event(state: &AppState, session: &str, event: &str, detail: &str) 
 /// 期限切れエントリはここで除去する（サーバが hook を受け損ねたまま状態が
 /// 固着しないよう、以後は manifest / 画面差分へフォールバックする）。
 pub fn hook_state(state: &AppState, session_id: &str) -> Option<String> {
+    hook_state_with_age(state, session_id).map(|(value, _)| value)
+}
+
+/// `hook_state` に、受信してからの経過時間を添えて返す。
+pub fn hook_state_with_age(state: &AppState, session_id: &str) -> Option<(String, Duration)> {
     let mut states = state
         .agent_hooks
         .states
@@ -108,7 +113,7 @@ pub fn hook_state(state: &AppState, session_id: &str) -> Option<String> {
         states.remove(session_id);
         return None;
     }
-    Some(value)
+    Some((value, recorded_at.elapsed()))
 }
 
 /// セッション削除時の後始末（terminal router から呼ばれる）。

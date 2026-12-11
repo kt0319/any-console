@@ -17,6 +17,8 @@ use crate::screen_manifest::{
 use crate::state::AppState;
 
 const AGENT_WATCH_POLL_INTERVAL_SEC: u64 = 2;
+/// hook の working を画面側の idle で打ち消すまでの猶予。hook 受信直後は画面の描画が追いついていないことがある。
+const STALE_HOOK_MIN_AGE: Duration = Duration::from_secs(10);
 
 /// 可視ペインの内容からセッション状態を判定する純関数。
 ///
@@ -73,6 +75,24 @@ pub fn resolve_session_state(
         }
     }
     (diff_state, AgentStateSource::ScreenDiff)
+}
+
+/// hook が working のまま取り残されたかを判定する純関数。Claude Code はユーザーの中断時に
+/// Stop hook を呼ばず、非同期送信の順序が入れ替わって working が後着することもある。
+fn is_stale_hook_working(
+    hooked: &str,
+    hook_age: Duration,
+    screen_unchanged: bool,
+    manifest: Option<&Manifest>,
+    capture: &str,
+    pane_title: &str,
+) -> bool {
+    hooked == STATE_WORKING
+        && hook_age >= STALE_HOOK_MIN_AGE
+        && screen_unchanged
+        && manifest
+            .and_then(|m| crate::screen_manifest::evaluate_state(m, capture, pane_title, ""))
+            .is_some_and(|state| state == STATE_IDLE)
 }
 
 /// blocked（許可待ち）への遷移かどうかを判定する純関数。直前が既に blocked
@@ -337,13 +357,35 @@ pub async fn collect_agent_states(
 
         // hooks 由来の状態が新鮮ならそれを最優先し、manifest 評価は省略する
         // （エージェント特定・argv 取得はジョブ照合が必要になれば遅延実行される）。
+        // ただし画面が止まっている working は取り残しを疑い、manifest と突き合わせる。
         let mut argvs: Option<Vec<Vec<String>>> = None;
-        let (new_state, source) = match crate::agent_hooks::hook_state(state, session_id) {
-            Some(hooked) => (hooked, AgentStateSource::Hook),
-            None => {
+        let mut hooked = crate::agent_hooks::hook_state_with_age(state, session_id);
+        let screen_unchanged = diff_prev_capture == Some(capture.as_str());
+        if let Some((hook_value, age)) = &hooked {
+            if hook_value == STATE_WORKING && *age >= STALE_HOOK_MIN_AGE && screen_unchanged {
                 let (manifest, a) =
                     detect_manifest(manifest_store, &pane_command, pane_pid, &mut inspector).await;
                 argvs = a;
+                if is_stale_hook_working(
+                    hook_value,
+                    *age,
+                    screen_unchanged,
+                    manifest.as_deref(),
+                    &capture,
+                    &pane_title,
+                ) {
+                    // 残すと、入力欄への打鍵で画面が動いた時に working へ戻ってしまう。
+                    crate::agent_hooks::clear_session(state, session_id);
+                    hooked = None;
+                }
+            }
+        }
+        let (new_state, source) = match hooked {
+            Some((hooked, _)) => (hooked, AgentStateSource::Hook),
+            None => {
+                let (manifest, a) =
+                    detect_manifest(manifest_store, &pane_command, pane_pid, &mut inspector).await;
+                argvs = a.or(argvs);
                 resolve_session_state(
                     &capture,
                     diff_prev_capture,
@@ -696,6 +738,28 @@ mod tests {
             resolve_session_state(screen, None, Some(&claude), ""),
             ("blocked".to_string(), AgentStateSource::Manifest)
         );
+    }
+
+    #[test]
+    fn hook_working_is_stale_only_when_screen_is_static_and_idle() {
+        let (store, _dir) = bundled_store();
+        let manifest = store.identify_agent(Some("claude")).unwrap();
+        let prompt = "⎿  Interrupted by user\n\n──────────\n❯ \n──────────\n";
+        let stale = |hooked: &str, age: u64, unchanged: bool, title: &str| {
+            is_stale_hook_working(
+                hooked,
+                Duration::from_secs(age),
+                unchanged,
+                Some(&manifest),
+                prompt,
+                title,
+            )
+        };
+        assert!(stale(STATE_WORKING, 30, true, "✳ task"));
+        assert!(!stale(STATE_WORKING, 3, true, "✳ task"));
+        assert!(!stale(STATE_WORKING, 30, false, "✳ task"));
+        assert!(!stale(STATE_WORKING, 30, true, "⠂ task"));
+        assert!(!stale(STATE_BLOCKED, 30, true, "✳ task"));
     }
 
     #[test]
