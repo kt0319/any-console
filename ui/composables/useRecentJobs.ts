@@ -24,7 +24,7 @@ interface RecentJob {
 }
 
 const recentJobs = ref<RecentJob[]>([]);
-let loaded = false;
+let loading: Promise<void> | null = null;
 
 export function useRecentJobs() {
   const { confirm } = useConfirm();
@@ -56,9 +56,12 @@ export function useRecentJobs() {
     return _inFlight;
   }
 
-  async function loadRecentJobs() {
-    if (loaded) return;
-    loaded = true;
+  function loadRecentJobs() {
+    loading ??= _fetchRecentJobs();
+    return loading;
+  }
+
+  async function _fetchRecentJobs() {
     const parsed = safeJsonLoad(LS_KEY_RECENT_JOBS, []);
     if (Array.isArray(parsed)) recentJobs.value = _sortAndTrim(parsed);
 
@@ -83,11 +86,13 @@ export function useRecentJobs() {
     _syncToServer();
   }
 
-  function recordJob(
+  async function recordJob(
     ws: Record<string, any>,
     job: { name: string, label?: string, icon?: string, icon_color?: string, command?: string, confirm?: boolean, detached?: boolean },
   ) {
     if (ws.worktree) return;
+    // 読み込み前に PUT すると、サーバー側の一覧を今回の1件で上書きしてしまう。
+    await loadRecentJobs();
     const key = `${ws.name}:${job.name}`;
     const existing = recentJobs.value.find((j) => j.key === key);
     _touch({
@@ -104,6 +109,11 @@ export function useRecentJobs() {
       jobDetached: !!job.detached,
       pinned: existing?.pinned || false,
     });
+  }
+
+  /** 素の Terminal はジョブ定義を持たないため、jobName が空の項目として記録する。 */
+  function recordTerminal(ws: Record<string, any>) {
+    return recordJob(ws, { name: "", label: "Terminal", icon: "mdi-console", confirm: false });
   }
 
   async function togglePin(key: string) {
@@ -132,6 +142,11 @@ export function useRecentJobs() {
 
   /** 保存済み jobCommand は古びうるため、起動直前にワークスペースの現在のジョブ定義で上書きする（改名・削除済みならスナップショットのまま）。 */
   async function runRecentJob(recent: RecentJob) {
+    if (!recent.jobName) {
+      // 記録の更新は起動側（useTerminalLifecycle）が行う。
+      emit("terminal:launch", { workspace: recent.workspace, icon: recent.wsIcon, iconColor: recent.wsIconColor });
+      return;
+    }
     const { ok, data } = await apiGet(wsEndpoint(recent.workspace, "jobs"));
     const latest = ok ? data?.[recent.jobName] : null;
     const current = latest
@@ -167,5 +182,5 @@ export function useRecentJobs() {
     });
   }
 
-  return { recentJobs, loadRecentJobs, recordJob, runRecentJob, togglePin, removeRecentJob };
+  return { recentJobs, loadRecentJobs, recordJob, recordTerminal, runRecentJob, togglePin, removeRecentJob };
 }

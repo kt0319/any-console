@@ -7,6 +7,7 @@ import { useLayoutStore } from "../stores/layout.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useTerminal } from "./useTerminal.ts";
 import { useToast } from "./useToast.ts";
+import { useRecentJobs } from "./useRecentJobs.ts";
 import { usePrompt } from "./usePrompt.ts";
 import { EP_RUN, terminalSessionDetachedPath, terminalSessionCwdPath } from "../utils/endpoints.ts";
 import { TERMINAL_JOB_KEY, BARE_TERMINAL_CWD_POLL_INTERVAL_MS } from "../utils/constants.ts";
@@ -39,6 +40,7 @@ export function useTerminalLifecycle({ terminalBaseView }: { terminalBaseView: R
   const workspaceStore = useWorkspaceStore();
   const { disconnectTerminal, deleteSession, connectTerminalWs } = useTerminal();
   const toast = useToast();
+  const { recordTerminal } = useRecentJobs();
   const { prompt } = usePrompt();
 
   const isLaunching = ref(false);
@@ -133,6 +135,10 @@ export function useTerminalLifecycle({ terminalBaseView }: { terminalBaseView: R
         return;
       }
       const data = await res.json();
+      if (!jobName && !initialCommand) {
+        const ws = workspaceStore.allWorkspaces.find((w) => w.name === workspace);
+        if (ws) recordTerminal(ws);
+      }
       // useSessionSync の再構築時に /jobs/workspaces が不完全でも、解決済みアイコンを使えるようにする
       if (jobName && jobIcon) rememberJobIcon(data.session_id, jobIcon, jobIconColor);
       if (detached) {

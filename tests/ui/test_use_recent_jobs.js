@@ -51,13 +51,28 @@ afterAll(() => {
 });
 
 describe("useRecentJobs: サーバーとの同期", () => {
+  it("recordTerminal は読み込みを待ってから、サーバー側の一覧を残して追加する", async () => {
+    apiGetMock.mockResolvedValue({ ok: true, data: { recent_jobs: [job("ws1:build")] } });
+    const { useRecentJobs } = await freshModule();
+    const { recentJobs, recordTerminal, runRecentJob } = useRecentJobs();
+
+    await recordTerminal({ name: "ws2", icon: "mdi-rocket" });
+
+    expect(recentJobs.value.map((j) => [j.key, j.jobLabel])).toEqual([["ws2:", "Terminal"], ["ws1:build", ""]]);
+
+    const { emit } = await import("../../ui/app-bridge.ts");
+    vi.mocked(emit).mockClear();
+    await runRecentJob(recentJobs.value[0]);
+    expect(emit).toHaveBeenCalledWith("terminal:launch", { workspace: "ws2", icon: "mdi-rocket", iconColor: "" });
+  });
+
   it("recordJob で Recent Jobs 一覧全体をサーバーへ PUT する", async () => {
     apiGetMock.mockResolvedValue({ ok: true, data: { recent_jobs: [] } });
     const { useRecentJobs } = await freshModule();
     const { recentJobs, loadRecentJobs, recordJob } = useRecentJobs();
     await loadRecentJobs();
 
-    recordJob({ name: "ws1" }, { name: "build", command: "make build" });
+    await recordJob({ name: "ws1" }, { name: "build", command: "make build" });
 
     expect(recentJobs.value.find((j) => j.key === "ws1:build")).toBeTruthy();
     expect(apiPutMock).toHaveBeenCalledWith(
@@ -73,7 +88,7 @@ describe("useRecentJobs: サーバーとの同期", () => {
     const { recentJobs, loadRecentJobs, recordJob } = useRecentJobs();
     await loadRecentJobs();
 
-    recordJob({ name: "ws1/feature", worktree: true }, { name: "build", command: "make build" });
+    await recordJob({ name: "ws1/feature", worktree: true }, { name: "build", command: "make build" });
 
     expect(recentJobs.value).toEqual([]);
     expect(apiPutMock).not.toHaveBeenCalled();
@@ -154,7 +169,7 @@ describe("useRecentJobs: サーバーとの同期", () => {
 
     const total = RECENT_JOBS_MAX + 2;
     for (let i = 0; i < total; i++) {
-      recordJob({ name: `ws${i}` }, { name: "build" });
+      await recordJob({ name: `ws${i}` }, { name: "build" });
     }
 
     expect(recentJobs.value.length).toBe(RECENT_JOBS_MAX);
