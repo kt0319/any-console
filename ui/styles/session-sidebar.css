@@ -1,15 +1,24 @@
 /* セッションサイドバー行（SessionListView.vue・SessionSidebarRow.vue）で共用する見た目。scoped を跨いで共有するためグローバルに置く。 */
 
 /* 通常セッションリストと pending dispatch リストが隣接するため、最後の行も罫線を消さず常に表示する。 */
+:root {
+  --session-sidebar-divider: color-mix(in srgb, var(--text-muted) 15%, var(--border));
+}
+
 .session-sidebar-li {
   --session-sidebar-bar-width: 4px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--session-sidebar-divider);
   position: relative;
 }
 
-/* ベースと worktree の行をタブバー（.tab-group）と同じ背景でまとめる。 */
+/* ベースと配下の worktree の間は控えめにし、ワークスペースの境目と区別する。 */
+.session-sidebar-li:has(+ .session-compact) {
+  border-bottom-color: color-mix(in srgb, var(--border) 45%, transparent);
+}
+
+/* ベースと worktree の行を一段明るい背景でまとめる。モバイルの半透明オーバーレイで他の行と透け方が揃うよう、不透明色ではなく白を薄く重ねる。 */
 .session-sidebar-li.session-group {
-  background: var(--bg-tertiary);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 /* 行1・行2は見た目上ひとつのクリック可能な行。背景・アクティブ色・左ボーダーは各行のラッパーに持たせ、中のボタン・pills-row は透過にする。 */

@@ -338,7 +338,7 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 0 12px 0 16px;
   border: none;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--session-sidebar-divider);
   border-radius: 0;
   background: transparent;
   color: var(--accent);

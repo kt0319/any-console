@@ -1,5 +1,5 @@
 <template>
-  <li class="session-sidebar-li session-sidebar-li-tabless" :class="{ 'session-group': compact }">
+  <li class="session-sidebar-li session-sidebar-li-tabless" :class="{ 'session-group': compact, 'session-compact': compact }">
     <span v-if="!compact" class="session-sidebar-row1" @click="emit('open')">
       <button type="button" class="session-sidebar-item">
         <SessionRowContent :item="item" dim />
@@ -42,8 +42,8 @@ const emit = defineEmits<{ open: []; pillOpen: [key: string] }>();
 </script>
 
 <style scoped>
-/* 開いているセッションより沈んだ見た目にして非アクティブと分かるようにする。 */
-.session-sidebar-li-tabless {
+/* 開いているセッションより沈んだ見た目にして非アクティブと分かるようにする。区切り線は沈ませないため中身にだけ掛ける。 */
+.session-sidebar-li-tabless > * {
   opacity: 0.6;
 }
 </style>
