@@ -4,7 +4,8 @@
       <DialogCloseButton @close="terminalUrl = ''" />
       <div class="dialog-title dialog-title-closable">{{ title }}</div>
       <DialogCopyField :value="terminalUrl" label="URL" />
-      <div class="dialog-buttons">
+      <div class="dialog-buttons url-action-buttons">
+        <TerminalLinkSwitcher :value="terminalUrl" />
         <button class="dialog-btn dialog-btn-ok" @click="doUrlOpen">
           <span class="mdi mdi-open-in-new"></span>Open
         </button>
@@ -19,6 +20,7 @@ import { ref } from "vue";
 import BaseDialog from "./BaseDialog.vue";
 import DialogCloseButton from "./DialogCloseButton.vue";
 import DialogCopyField from "./DialogCopyField.vue";
+import TerminalLinkSwitcher from "./TerminalLinkSwitcher.vue";
 import { useBusListener } from "../composables/useBusListener.ts";
 import { openExternal } from "../utils/open-external.ts";
 
@@ -31,8 +33,19 @@ function doUrlOpen() {
   terminalUrl.value = "";
 }
 
+// 切り替えでパス側へ移る時は閉じる。
+useBusListener("terminal:path", () => {
+  terminalUrl.value = "";
+});
+
 useBusListener("terminal:url", ({ uri, title: requestedTitle }) => {
   terminalUrl.value = uri;
   title.value = requestedTitle ?? DEFAULT_TITLE;
 });
 </script>
+
+<style scoped>
+.url-action-buttons {
+  align-items: center;
+}
+</style>

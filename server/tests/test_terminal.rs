@@ -67,6 +67,10 @@ fn terminal_router(state: Arc<AppState>) -> Router {
             axum::routing::post(terminal::mkdir_terminal_session_dir),
         )
         .route(
+            "/terminal/sessions/{session_id}/open-path/exists",
+            axum::routing::post(terminal::existing_terminal_session_open_paths),
+        )
+        .route(
             "/terminal/sessions/{session_id}/open-path/mkdir",
             axum::routing::post(terminal::mkdir_terminal_session_open_path),
         )
@@ -366,6 +370,20 @@ async fn terminal_session_rename_download_delete_stay_inside_cwd() {
         assert_eq!(resp.status(), status, "path={path:?}");
     }
     assert!(target.is_dir());
+
+    let existing: serde_json::Value = post(
+        "open-path/exists",
+        json!({"paths": ["made", "no-such-file", target.to_string_lossy()]}),
+    )
+    .await
+    .unwrap()
+    .json()
+    .await
+    .unwrap();
+    assert_eq!(
+        existing["existing"],
+        json!(["made", target.to_string_lossy()])
+    );
 
     let resp = post("delete-file", json!({"path": "dir"})).await.unwrap();
     assert_eq!(resp.status(), 200);

@@ -25,6 +25,8 @@ const PATH_START_LINE_REGEX = /^(?:\/|~\/|[-*•]\s|\d+[.)]\s)/;
 
 // 箇条書きの行頭記号は前の行の末尾に直結させない（URL末尾にハイフンが付くため）。
 const BULLET_LINE_REGEX = /^(?:[-*•]\s|\d+[.)]\s)/;
+// URL が行ごとに並ぶ出力を1つに繋げないため、スキームで始まる行も区切る。
+const URL_START_LINE_REGEX = new RegExp(`${BULLET_LINE_REGEX.source}|^https?:\\/\\/`);
 
 const RELATIVE_PATH_REGEX = /^[^/~.]/;
 const EXTENSION_SUFFIX_REGEX = /\.[A-Za-z0-9]+$/;
@@ -45,17 +47,72 @@ export function normalizeTerminalPath(raw: string): string | null {
 }
 
 export function findUrlInBuffer(term: Terminal | null | undefined, clientX: number, clientY: number): string | null {
-  const raw = findMatchInBuffer(term, clientX, clientY, TERMINAL_URL_REGEX, BULLET_LINE_REGEX);
+  const raw = findMatchInBuffer(term, clientX, clientY, TERMINAL_URL_REGEX, URL_START_LINE_REGEX);
   if (!raw) return null;
   return raw.startsWith("www.") ? "https://" + raw : raw;
 }
 
 export function findPathInBuffer(term: Terminal | null | undefined, clientX: number, clientY: number): string | null {
-  const raw = findMatchInBuffer(term, clientX, clientY, TERMINAL_PATH_REGEX, PATH_START_LINE_REGEX);
+  return toTerminalPath(findMatchInBuffer(term, clientX, clientY, TERMINAL_PATH_REGEX, PATH_START_LINE_REGEX));
+}
+
+function toTerminalPath(raw: string | null): string | null {
   if (!raw || raw.endsWith("/")) return null;
   const path = normalizeTerminalPath(raw);
   if (path && RELATIVE_PATH_REGEX.test(path) && !EXTENSION_SUFFIX_REGEX.test(path)) return null;
   return path;
+}
+
+export type TerminalLink = { type: "url" | "path", value: string };
+
+// 画面右端からこの桁数以内まで埋まった行は、次の行へ折り返しているとみなす。
+const WRAP_SLACK_COLUMNS = 4;
+
+/** 表示中の画面にある URL とパス候補を、出現順・重複なしで返す。パスは実在しないものも含む。 */
+export function collectLinksInViewport(term: Terminal | null | undefined): TerminalLink[] {
+  if (!term?.cols || !term.rows) return [];
+  const buf = term.buffer.active;
+  let text = "";
+  let previousWrapped = false;
+  for (let i = buf.viewportY; i < Math.min(buf.length, buf.viewportY + term.rows); i++) {
+    const line = buf.getLine(i);
+    if (!line) break;
+    const full = line.translateToString(true).trimEnd();
+    const content = full.trimStart();
+    if (!previousWrapped || URL_START_LINE_REGEX.test(content)) text += "\n";
+    text += content;
+    previousWrapped = columnWidth(line, full) >= term.cols - WRAP_SLACK_COLUMNS;
+  }
+
+  const found: (TerminalLink & { at: number, end: number })[] = [];
+  // matchAll は lastIndex を引き継ぐため、先に exec した時の位置を消す。
+  TERMINAL_URL_REGEX.lastIndex = 0;
+  TERMINAL_PATH_REGEX.lastIndex = 0;
+  for (const m of text.matchAll(TERMINAL_URL_REGEX)) {
+    const value = m[0].startsWith("www.") ? "https://" + m[0] : m[0];
+    found.push({ type: "url", value, at: m.index, end: m.index + m[0].length });
+  }
+  const urls = [...found];
+  for (const m of text.matchAll(TERMINAL_PATH_REGEX)) {
+    const end = m.index + m[0].length;
+    if (urls.some((u) => m.index < u.end && end > u.at)) continue;
+    const value = toTerminalPath(m[0]);
+    if (value) found.push({ type: "path", value, at: m.index, end });
+  }
+
+  const seen = new Set<string>();
+  return found
+    .sort((a, b) => a.at - b.at)
+    .filter(({ type, value }) => !seen.has(`${type}:${value}`) && !!seen.add(`${type}:${value}`))
+    .map(({ type, value }) => ({ type, value }));
+}
+
+// 行末までの表示幅（全角は2桁）。
+function columnWidth(line: IBufferLine, text: string): number {
+  if (!line.getCell) return text.length;
+  let width = line.length;
+  while (width > 0 && !(line.getCell(width - 1)?.getChars().trim()) && line.getCell(width - 1)?.getWidth() !== 0) width--;
+  return width;
 }
 
 // 全角文字は2セルだが translateToString では1文字になるため、セル列を文字列位置へ換算する。

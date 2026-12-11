@@ -21,7 +21,7 @@
         <FileTextViewer v-else-if="fileContent" :fileContent="fileContent" :fileName="path" v-model:zoom="imageZoom" />
         <div v-else class="path-preview-loading">Loading...</div>
       </div>
-      <div class="dialog-buttons">
+      <div class="dialog-buttons path-preview-buttons">
         <div v-if="isImage" class="path-preview-zoom">
           <button
             type="button"
@@ -48,6 +48,10 @@
             @click="imageZoom = stepZoom(imageZoom, 1)"
           ><span class="mdi mdi-plus"></span></button>
         </div>
+        <TerminalLinkSwitcher :value="requestedLink" />
+        <button v-if="filesPath" class="dialog-btn path-preview-open-files" @click="openInFiles">
+          <span class="mdi mdi-folder-open-outline"></span>Open in Files
+        </button>
         <button v-if="directory" class="dialog-btn path-preview-new-folder" @click="createDirectory">
           <span class="mdi mdi-folder-plus-outline"></span>New folder
         </button>
@@ -67,6 +71,8 @@ import DialogCloseButton from "./DialogCloseButton.vue";
 import DialogCopyField from "./DialogCopyField.vue";
 import FileTextViewer from "./FileTextViewer.vue";
 import FileItem from "./FileItem.vue";
+import TerminalLinkSwitcher from "./TerminalLinkSwitcher.vue";
+import { useTerminalLinkNav } from "../composables/useTerminalLinkNav.ts";
 import { usePrompt } from "../composables/usePrompt.ts";
 import { useToast } from "../composables/useToast.ts";
 import { renderFileIcon } from "../utils/file-icon.ts";
@@ -89,6 +95,11 @@ const { downloadTerminalOpenedPath } = useWorkspaceFile();
 const terminalStore = useTerminalStore();
 const workspaceStore = useWorkspaceStore();
 const path = ref("");
+const requestedLink = ref("");
+const filesPath = ref<{ workspace: string, path: string, directory: boolean } | null>(null);
+// 切り替え対象がある間は Files へ移らず、このダイアログでプレビューする。
+let stayInPreview = false;
+const linkNav = useTerminalLinkNav();
 const sessionId = ref("");
 const fileContent = ref<Record<string, any> | null>(null);
 const directory = ref<{ entries: { name: string, type: "file" | "dir", size?: number, count?: number, mtime?: number }[] } | null>(null);
@@ -117,7 +128,19 @@ async function createDirectory() {
   await openPath(dir);
 }
 
+function openInFiles() {
+  const target = filesPath.value;
+  if (!target) return;
+  close();
+  workspaceStore.selectedWorkspace = target.workspace;
+  emit("git:openFileModal", target.directory
+    ? { pane: "files", dirPath: target.path }
+    : { pane: "files", filePath: target.path });
+}
+
 function close() {
+  stayInPreview = false;
+  filesPath.value = null;
   path.value = "";
   fileContent.value = null;
   directory.value = null;
@@ -128,6 +151,7 @@ async function openPath(requested: string) {
   path.value = requested;
   fileContent.value = null;
   directory.value = null;
+  filesPath.value = null;
   imageZoom.value = 1;
   const { ok, data } = await apiGet(terminalSessionOpenPath(sessionId.value, requested), { errorMessage: `Cannot open "${requested}"` });
   if (path.value !== requested) return;
@@ -137,12 +161,14 @@ async function openPath(requested: string) {
   }
   const workspace = terminalStore.openTabs.find((t) => t.sessionId === sessionId.value)?.workspace;
   if (workspace && data?.workspace_path) {
-    close();
-    workspaceStore.selectedWorkspace = workspace;
-    emit("git:openFileModal", data.directory
-      ? { pane: "files", dirPath: data.workspace_path }
-      : { pane: "files", filePath: data.workspace_path });
-    return;
+    await linkNav.ready();
+    if (path.value !== requested) return;
+    stayInPreview ||= linkNav.count.value > 1 && linkNav.currentValue.value === requestedLink.value;
+    filesPath.value = { workspace, path: data.workspace_path, directory: !!data.directory };
+    if (!stayInPreview) {
+      openInFiles();
+      return;
+    }
   }
   if (data?.directory) {
     path.value = data.path;
@@ -154,14 +180,31 @@ async function openPath(requested: string) {
 
 useBusListener("terminal:path", ({ path: requested, sessionId: requestedSessionId }) => {
   sessionId.value = requestedSessionId;
+  requestedLink.value = requested;
   return openPath(requested);
 });
+
+// 切り替えで URL 側へ移る時は閉じる。
+useBusListener("terminal:url", () => close());
 </script>
 
 <style scoped>
 .path-preview-download,
+.path-preview-open-files,
 .path-preview-new-folder {
   margin-left: auto;
+}
+
+.path-preview-open-files ~ .path-preview-download,
+.path-preview-open-files ~ .path-preview-new-folder,
+.link-switcher ~ .dialog-btn {
+  margin-left: 0;
+}
+
+/* 画像のズームやボタンが並んで入りきらない時は折り返す */
+.path-preview-buttons {
+  flex-wrap: wrap;
+  align-items: center;
 }
 
 .path-preview-dialog {

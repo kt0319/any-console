@@ -4,6 +4,7 @@ import {
   TERMINAL_URL_REGEX,
   findUrlInBuffer,
   findPathInBuffer,
+  collectLinksInViewport,
   normalizeTerminalPath,
 } from "../../ui/utils/terminal-buffer-text.ts";
 
@@ -406,5 +407,29 @@ describe("findPathInBuffer with wide characters and wrapped lines", () => {
   it("drops the bullet dash glued from the next line", () => {
     const term = makeWideTerm(["  - /tmp/a/b.png", "  - 次の行"]);
     expect(findPathInBuffer(term, 8 * 10 + 5, 5)).toBe("/tmp/a/b.png");
+  });
+});
+
+describe("collectLinksInViewport", () => {
+  const termOf = (lines, cols = 40) => ({
+    cols,
+    rows: lines.length,
+    buffer: { active: { viewportY: 0, length: lines.length, getLine: (i) => ({ translateToString: () => lines[i] }) } },
+  });
+
+  it("URL とパスを出現順・重複なしで集め、URL 内の部分はパスにしない", () => {
+    const term = termOf(["see src/app.js", "open https://example.com/a/b.html", "again src/app.js"]);
+    expect(collectLinksInViewport(term)).toEqual([
+      { type: "path", value: "src/app.js" },
+      { type: "url", value: "https://example.com/a/b.html" },
+    ]);
+  });
+
+  it("右端まで埋まった行だけを次の行とつなぐ", () => {
+    const term = termOf(["https://example.com/very/long/pa", "th/end", "/tmp/a.txt", "next"], 32);
+    expect(collectLinksInViewport(term)).toEqual([
+      { type: "url", value: "https://example.com/very/long/path/end" },
+      { type: "path", value: "/tmp/a.txt" },
+    ]);
   });
 });

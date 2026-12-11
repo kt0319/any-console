@@ -227,6 +227,31 @@ fn relative_within(root: &std::path::Path, target: &std::path::Path) -> Option<S
     (!rel.is_empty()).then(|| rel.into_owned())
 }
 
+const OPEN_PATH_EXISTS_MAX: usize = 200;
+
+#[derive(Deserialize)]
+pub struct OpenPathExistsRequest {
+    paths: Vec<String>,
+}
+
+/// 画面上のパス候補のうち、open-path で開けるものだけを返す。
+pub async fn existing_terminal_session_open_paths(
+    State(state): State<Arc<AppState>>,
+    Path(session_id): Path<String>,
+    _auth: RequireAuth,
+    JsonBody(body): JsonBody<OpenPathExistsRequest>,
+) -> Result<Json<Value>, ApiError> {
+    let cwd = terminal_session_root(&state, &session_id).await?;
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let existing: Vec<&String> = body
+        .paths
+        .iter()
+        .take(OPEN_PATH_EXISTS_MAX)
+        .filter(|p| resolve_terminal_open_path(&cwd, home.as_deref(), p.trim()).exists())
+        .collect();
+    Ok(Json(json!({ "existing": existing })))
+}
+
 pub async fn download_terminal_session_open_path(
     State(state): State<Arc<AppState>>,
     Path(session_id): Path<String>,

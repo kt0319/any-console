@@ -1,6 +1,7 @@
 import type { Ref } from "vue";
 import type { TerminalTab } from "../stores/terminal.ts";
 import { useLayoutStore } from "../stores/layout.ts";
+import { useTerminalLinkNav } from "./useTerminalLinkNav.ts";
 import { createTouchTracker } from "../utils/gesture.ts";
 import { findPathInBuffer, findUrlInBuffer } from "../utils/terminal-buffer-text.ts";
 import { emit } from "../app-bridge.ts";
@@ -31,6 +32,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
   onSelectPane?: ((index: number | undefined) => void) | null,
 }) {
   const layoutStore = useLayoutStore();
+  const linkNav = useTerminalLinkNav();
   const paneTouch = createTouchTracker();
 
   // タップ位置にパス風文字列があれば URL と同じく即振動してダイアログを開く（実在確認は PathPreviewDialog）。
@@ -39,7 +41,13 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
     const sessionId = tab.value?.sessionId;
     if (!path || !sessionId) return;
     if (navigator.vibrate) navigator.vibrate(40);
+    linkNav.collect(tab.value?.term, { type: "path", value: path }, sessionId);
     emit("terminal:path", { path, sessionId });
+  }
+
+  function openUrl(url: string) {
+    linkNav.collect(tab.value?.term, { type: "url", value: url }, tab.value?.sessionId || "");
+    emit("terminal:url", { uri: url });
   }
 
   let startX = 0;
@@ -75,7 +83,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
         return;
       }
       if (navigator.vibrate) navigator.vibrate(40);
-      emit("terminal:url", { uri: url });
+      openUrl(url);
     }, LONG_PRESS_URL_MS);
   }
 
@@ -181,7 +189,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
       if (Math.hypot(dx, dy) > TAP_MAX_DELTA_PX) return;
       const url = findUrlInBuffer(tab.value?.term, urlClickStartX, urlClickStartY);
       if (url) {
-        emit("terminal:url", { uri: url });
+        openUrl(url);
         return;
       }
       openPathAt(urlClickStartX, urlClickStartY);

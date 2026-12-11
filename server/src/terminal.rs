@@ -36,6 +36,7 @@ mod ws;
 pub use files::delete_terminal_session_file;
 pub use files::download_terminal_session_file;
 pub use files::download_terminal_session_open_path;
+pub use files::existing_terminal_session_open_paths;
 pub use files::get_terminal_session_cwd;
 pub use files::get_terminal_session_file_content;
 pub use files::list_terminal_session_files;

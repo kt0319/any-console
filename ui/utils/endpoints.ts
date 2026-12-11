@@ -88,6 +88,10 @@ export function terminalSessionMkdirPath(sessionId: string): string {
   return `/terminal/sessions/${encodeURIComponent(sessionId)}/mkdir`;
 }
 
+export function terminalSessionOpenPathExists(sessionId: string): string {
+  return `/terminal/sessions/${encodeURIComponent(sessionId)}/open-path/exists`;
+}
+
 export function terminalSessionOpenPathMkdir(sessionId: string): string {
   return `/terminal/sessions/${encodeURIComponent(sessionId)}/open-path/mkdir`;
 }

@@ -425,6 +425,10 @@ fn terminal_routes() -> AppRouter {
             post(terminal::mkdir_terminal_session_dir),
         )
         .route(
+            "/terminal/sessions/{session_id}/open-path/exists",
+            post(terminal::existing_terminal_session_open_paths),
+        )
+        .route(
             "/terminal/sessions/{session_id}/open-path/mkdir",
             post(terminal::mkdir_terminal_session_open_path),
         )

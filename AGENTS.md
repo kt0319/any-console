@@ -124,6 +124,7 @@ CI: `.github/workflows/ci.yml`（codecov 連携）
   - `preview.spec.js`: Dev Server の検出（Server ピル）と確認ダイアログの Open からの proxy 経由アクセス
   - `git-actions.spec.js`: History の Reset / Revert / Cherry-pick / Merge / Rebase、Changes の Discard、Branches の Delete branch を画面から実行し、実リポジトリの結果で確認する
   - `session-list.spec.js`: セッション一覧の行でのタブ切替・クローズと、開いていない worktree の展開・起動
+  - `terminal-links.spec.js`: ターミナルの URL・パスをタップした時の、画面内の候補の切り替え（`< n/m >`）
   - `file-drop.spec.js`: ターミナルへのファイルドロップ（保存とパス入力。画像はサーバのクリップボードを書き換えるため対象外）
   - `docker.spec.js`: ワークスペース詳細の Docker タブ（`tests/e2e/fakebin/docker` の代役を使うため使い捨てサーバモードのみ）
   - `github.spec.js`: Issues / PRs / Actions タブ（`tests/e2e/fakebin/gh` の代役を使うため使い捨てサーバモードのみ）
