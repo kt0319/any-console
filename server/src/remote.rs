@@ -3,7 +3,6 @@
 //! 任意の文字を送れるため権限はメイントークン相当。同じマシンからの直接接続に限り、
 //! 送った内容はすべてログに残す（ADR 36）。
 
-use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -76,19 +75,7 @@ pub async fn list_sessions(
     _auth: RequireRemote,
 ) -> Result<Json<Value>, ApiError> {
     let sessions = crate::terminal::session_entries(&state).await?;
-    // 常駐ポーリングはブラウザ接続が無いと止まるため、要求のたびに判定する。
-    let states = crate::agent_watch::collect_agent_states(
-        &state,
-        &state.manifest_store,
-        &mut HashMap::new(),
-        &mut HashMap::new(),
-        &mut crate::agent_watch::PhraseNotifyTracker::new(),
-        &HashMap::new(),
-        crate::util::now_epoch_f64(),
-    )
-    .await
-    .states
-    .unwrap_or_default();
+    let states = crate::agent_watch::collect_states_on_demand(&state).await;
     let items: Vec<Value> = sessions
         .iter()
         .filter(|s| s["detached"] != json!(true))

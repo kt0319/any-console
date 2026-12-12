@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use tokio::sync::Mutex as AsyncMutex;
@@ -19,6 +19,9 @@ use crate::state::AppState;
 const AGENT_WATCH_POLL_INTERVAL_SEC: u64 = 2;
 /// hook の working を画面側の idle で打ち消すまでの猶予。hook 受信直後は画面の描画が追いついていないことがある。
 const STALE_HOOK_MIN_AGE: Duration = Duration::from_secs(10);
+/// 要求ごとの判定（remote）で前回キャプチャを引き継ぐ上限。これより空くと、画面差分が
+/// 離れた2時点の比較になり working の誤判定を生むため、前回分を捨てる。
+const ON_DEMAND_CARRY_MAX_AGE: Duration = Duration::from_secs(30);
 
 /// 可視ペインの内容からセッション状態を判定する純関数。
 ///
@@ -448,6 +451,18 @@ pub async fn collect_agent_states(
     }
 }
 
+/// 要求ごとの判定（`collect_states_on_demand`）が持ち越す前回キャプチャ。
+#[derive(Default)]
+struct OnDemandCarry {
+    last_capture: HashMap<String, String>,
+    last_pane_size: HashMap<String, (i64, i64)>,
+    collected_at: Option<Instant>,
+}
+
+fn carry_expired(collected_at: Option<Instant>, now: Instant) -> bool {
+    collected_at.is_none_or(|at| now.duration_since(at) > ON_DEMAND_CARRY_MAX_AGE)
+}
+
 /// ポーリング間で持ち越す状態。1つのロックでまとめて扱い、停止時のリセットを原子的にする。
 #[derive(Default)]
 struct PollCarry {
@@ -466,6 +481,7 @@ struct PollCarry {
 pub struct AgentWatchState {
     poll_task: crate::util::SupervisedTask,
     carry: AsyncMutex<PollCarry>,
+    on_demand_carry: AsyncMutex<OnDemandCarry>,
 }
 
 impl AgentWatchState {
@@ -473,6 +489,7 @@ impl AgentWatchState {
         Self {
             poll_task: crate::util::SupervisedTask::new(),
             carry: AsyncMutex::new(PollCarry::default()),
+            on_demand_carry: AsyncMutex::new(OnDemandCarry::default()),
         }
     }
 }
@@ -481,6 +498,33 @@ impl Default for AgentWatchState {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// ブラウザ未接続でもポーリングに頼らず状態を求める（remote API 用）。前回キャプチャを
+/// 要求間で引き継ぎ、画面が止まっている取り残し working を hook の TTL を待たずに破棄できるようにする。
+pub async fn collect_states_on_demand(state: &AppState) -> HashMap<String, String> {
+    let mut carry = state.agent_watch.on_demand_carry.lock().await;
+    if carry_expired(carry.collected_at, Instant::now()) {
+        carry.last_capture.clear();
+        carry.last_pane_size.clear();
+    }
+    let OnDemandCarry {
+        last_capture,
+        last_pane_size,
+        collected_at,
+    } = &mut *carry;
+    let collected = collect_agent_states(
+        state,
+        &state.manifest_store,
+        last_capture,
+        last_pane_size,
+        &mut PhraseNotifyTracker::new(),
+        &HashMap::new(),
+        crate::util::now_epoch_f64(),
+    )
+    .await;
+    *collected_at = Some(Instant::now());
+    collected.states.unwrap_or_default()
 }
 
 fn has_push_subscriptions(state: &AppState) -> bool {
@@ -614,6 +658,15 @@ async fn poll_loop(state: Arc<AppState>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn carry_expired_when_never_collected_or_too_old() {
+        let now = Instant::now();
+        assert!(carry_expired(None, now));
+        assert!(!carry_expired(Some(now), now));
+        let old = now - ON_DEMAND_CARRY_MAX_AGE - Duration::from_secs(1);
+        assert!(carry_expired(Some(old), now));
+    }
 
     fn map(pairs: &[(&str, &str)]) -> HashMap<String, String> {
         pairs
