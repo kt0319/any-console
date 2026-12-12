@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.0](https://github.com/kt0319/any-console/compare/v0.24.0...v0.25.0) (2026-12-12)
+
+
+### Features
+
+* FilesとパスプレビューにNew folderを追加し、プレビューの一覧をFilesと同じ行表示にする ([f9b9f40](https://github.com/kt0319/any-console/commit/f9b9f408a3d6194257c99c295e726a605d695b25))
+* Recentとピン留めの一覧はワークスペースアイコンだけを表示する ([04279d2](https://github.com/kt0319/any-console/commit/04279d23f2097f901271fe57a311e43bdf8b6159))
+* エージェントのhook受信と状態の変化をログに記録する ([01a977e](https://github.com/kt0319/any-console/commit/01a977e677da4a50f6feffa7b11ee8626ba67510))
+* セッション一覧のワークツリー開閉ボタンを件数、アイコンの順にする ([55df0e4](https://github.com/kt0319/any-console/commit/55df0e4913867bee9008064b0c6e769fd0854d43))
+* ターミナルのURL・パスのダイアログで画面内の候補を切り替えられるようにする ([8118500](https://github.com/kt0319/any-console/commit/8118500e08fd59067579a82c25e4e5abf336db85))
+* タブとセッション一覧でデフォルトジョブのアイコンを省く ([c636c1a](https://github.com/kt0319/any-console/commit/c636c1a862ed2630f748b1838bf02b59898f1f11))
+* タブの状態をセッション一覧と同じアイコンで表示し、スマホ幅でもワークスペース名を出す ([3920990](https://github.com/kt0319/any-console/commit/392099063001268c6ff8b66b2a3d611d75dd3938))
+* タブの状態取得とキー送信ができるremoteスコープのトークンを追加する ([fd67f36](https://github.com/kt0319/any-console/commit/fd67f36a2486bdc5f88b99ccbf7e7f65379b9012))
+* プレビューの操作ボタンを小さくして1行に収め、URL行がパスに連結される問題を直す ([1eb6e21](https://github.com/kt0319/any-console/commit/1eb6e219f569442938e2a1876fad0c29ffea975a))
+* モバイルのタブはアイコンだけを同じ幅で表示する ([643b3bc](https://github.com/kt0319/any-console/commit/643b3bc5f218af6413aaefd1c7dcc5169ff5556d))
+* ワークスペースで開いたTerminalもRecentに追加し、読み込み前の保存で一覧が消える問題を直す ([dc0e104](https://github.com/kt0319/any-console/commit/dc0e104f10c5ab24a45b01bf80a82b6186955a0a))
+
+
+### Bug Fixes
+
+* remoteのタブ状態取得で前回の画面を引き継ぎ、取り残しのworkingを破棄できるようにする ([6a9d411](https://github.com/kt0319/any-console/commit/6a9d411583f7796c8cb6d5cab1891726cc6cab57))
+* バックグラウンドのClaudeジョブのhookが無関係なタブをworkingにする問題を修正 ([849ab20](https://github.com/kt0319/any-console/commit/849ab20d2de9649b29a687f54e46b2ad8e2aef61))
+* 中断後などにhookのworkingが残って何もしていないのにworking表示になる問題を修正 ([b759b6e](https://github.com/kt0319/any-console/commit/b759b6e07c95c92ca662ad9c4308fc0e7769df29))
+* 画面高さの値が壊れた時にファイルプレビューのダイアログが潰れる問題を修正 ([28b24c9](https://github.com/kt0319/any-console/commit/28b24c945808f7ba0450bc06440a43a27e40af57))
+
 ## [0.24.0](https://github.com/kt0319/any-console/compare/v0.23.0...v0.24.0) (2026-12-11)
 
 
