@@ -41,6 +41,7 @@ OS固有機能の追加は最小限にする（クロスプラットフォーム
 | `README.md` | 動作要件・セットアップ・起動コマンド・認証・リポジトリ概要 |
 | `docs/ARCHITECTURE.md` | モジュール一覧と設計判断の概要 |
 | `docs/DECISIONS.md` | 主要な設計判断（ADRスタイル）の背景と代替案 |
+| `site/` | 公式サイト（静的 HTML。`.github/workflows/pages.yml` が GitHub Pages へ公開。変更は `docs:` で書く — `feat:` / `fix:` だと release-please が本体のバージョンを上げる） |
 | `docs/A11Y_AUDIT.md` | アクセシビリティ監査結果と TODO |
 | `docs/IPHONE_QUICKSTART.md` | iPhone からの利用手順（Tailscale 経由の接続・ホーム画面追加・プッシュ通知） |
 | `package.json` / `server/Cargo.toml` | 依存関係（ランタイム・開発） |

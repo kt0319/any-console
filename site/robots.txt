@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://any-console.highedge.net/sitemap.xml
