@@ -8,12 +8,11 @@ type TabLike = {
   ws?: { readyState?: number } | null,
   _wsDisposed?: boolean,
   _lastWriteAt?: number,
-  _lastSendAt?: number,
 };
 
-// 送信も activity に数える（エコー無しの入力中に受信が途絶えても stale と誤判定しない）
-function lastActivityAt(tab: { _lastWriteAt?: number, _lastSendAt?: number }): number {
-  return Math.max(tab._lastWriteAt || 0, tab._lastSendAt || 0);
+// 受信だけを数える。送信を数えると、受信が途絶えた半開き接続でも入力を続ける間は生存と誤判定し再接続されない
+function lastActivityAt(tab: { _lastWriteAt?: number }): number {
+  return tab._lastWriteAt || 0;
 }
 
 // OPEN かつ最近 activity あり。サーバは idle 時も keepalive を送るため、無音が続けば半開き接続とみなす

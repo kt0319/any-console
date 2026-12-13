@@ -40,7 +40,6 @@ export interface TerminalTab {
   _frameResizeObserver?: ResizeObserver | null;
   _lastFitCols?: number;
   _lastFitRows?: number;
-  _lastSendAt?: number;
   _lastWriteAt?: number;
   _postWriteRefresh?: ReturnType<typeof setTimeout> | null;
   _releaseInput?: (() => void) | null;

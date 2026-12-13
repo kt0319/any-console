@@ -20,11 +20,10 @@ function isPlainAppPageKey(e: KeyboardEvent) {
     && !e.altKey;
 }
 
-// WS へ入力を送る唯一の経路。送信時刻を記録し、エコー無しプログラムへの連続入力で生存監視が誤切断しないようにする。
+// WS へ入力を送る唯一の経路。
 function sendTabInput(tab: TerminalTab, bytes: Uint8Array) {
   if (tab.ws?.readyState !== WebSocket.OPEN) return;
   tab.ws.send(bytes);
-  tab._lastSendAt = performance.now();
 }
 
 export function bindTerminalInput(tab: TerminalTab) {

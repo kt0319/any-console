@@ -51,13 +51,8 @@ describe("isTabWsAlive", () => {
     expect(isTabWsAlive(openTab({ readyState: WS_CLOSING, _lastWriteAt: 1000 }), 1000, STALE)).toBe(false);
   });
 
-  it("受信が stale でも送信(_lastSendAt)が最近なら生存（エコー無し入力）", () => {
-    const tab = openTab({ _lastWriteAt: 0, _lastSendAt: 1000 });
-    expect(isTabWsAlive(tab, 1000 + STALE - 1, STALE)).toBe(true);
-  });
-
-  it("受信・送信ともに stale なら死んでいる", () => {
-    const tab = openTab({ _lastWriteAt: 0, _lastSendAt: 0 });
+  it("受信が stale なら、入力を送り続けていても死んでいる", () => {
+    const tab = openTab({ _lastWriteAt: 0, _lastSendAt: STALE });
     expect(isTabWsAlive(tab, STALE + 1, STALE)).toBe(false);
   });
 });
@@ -92,10 +87,10 @@ describe("staleAliveTabs", () => {
     expect(result).toEqual([stale]);
   });
 
-  it("送信が最近のタブは強制クローズ対象にしない（エコー無し入力を守る）", () => {
+  it("入力を送り続けていても、受信が途絶えたタブは強制クローズ対象にする", () => {
     const now = 1000 + STALE;
     const sending = openTab({ _lastWriteAt: 0, _lastSendAt: now });
-    expect(staleAliveTabs([sending], now, STALE)).toEqual([]);
+    expect(staleAliveTabs([sending], now, STALE)).toEqual([sending]);
   });
 
   it("CONNECTING は強制クローズ対象にしない（握手中）", () => {
