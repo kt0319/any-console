@@ -2,7 +2,7 @@
   <button
     ref="pillEl"
     class="tab-btn hover-bg"
-    :class="{ active: isActive, 'tab-activity': tab._activity, 'tab-blocked': agentState === 'blocked', 'tab-phrase-notify': hasPhraseNotify, dragging: isDragging, 'drag-over-left': effectiveDropSide === 'left', 'drag-over-right': effectiveDropSide === 'right', 'tab-narrow': isNarrow, 'tab-underline-active': isActive, 'tab-underline-top': isTabBarAtBottom }"
+    :class="{ active: isActive, 'tab-activity': tab._activity, 'tab-working': agentState === 'working', 'tab-blocked': agentState === 'blocked', 'tab-phrase-notify': hasPhraseNotify, dragging: isDragging, 'drag-over-left': effectiveDropSide === 'left', 'drag-over-right': effectiveDropSide === 'right', 'tab-narrow': isNarrow, 'tab-underline-active': isActive, 'tab-underline-top': isTabBarAtBottom }"
     :draggable="canDrag"
     :data-tab-id="tab.id"
     :aria-label="tabAriaLabel"
@@ -19,8 +19,8 @@
     @touchstart.passive="onTouchStart"
   >
     <template v-if="isWorktree">
+      <span class="mdi mdi-file-tree worktree-icon" aria-label="worktree" data-tooltip="worktree"></span>
       <span v-if="stateIconHost === 'worktree'" class="mdi tab-state-icon" :class="[stateIcon!.icon, stateIcon!.className]" aria-hidden="true"></span>
-      <span v-else class="mdi mdi-file-tree worktree-icon" aria-label="worktree" data-tooltip="worktree"></span>
     </template>
     <span v-if="showWsIcon" class="tab-icon-badge-wrap">
       <span v-if="stateIconHost === 'ws'" class="mdi tab-state-icon" :class="[stateIcon!.icon, stateIcon!.className]" aria-hidden="true"></span>
@@ -163,11 +163,13 @@ const showJobIcon = computed(() => {
 });
 
 
-// 状態がある間はこのアイコンを状態アイコンに差し替える。
+// 状態がある間はワークスペース、無ければジョブのアイコンを状態アイコンに差し替える。
+// どちらも無い worktree のタブは、worktree アイコンを残して隣に状態アイコンを足す。
 const stateIconHost = computed(() => {
   if (!stateIcon.value) return null;
   if (showWsIcon.value) return "ws";
-  return isWorktree.value ? "worktree" : "job";
+  if (showJobIcon.value) return "job";
+  return isWorktree.value ? "worktree" : null;
 });
 
 function onClick(e: MouseEvent) {
@@ -335,6 +337,6 @@ function onClosePress() {
   50% { background: rgba(130, 170, 255, 0.25); }
 }
 
-/* tab-phrase-notify / tab-blocked の点滅は base.css で定義する */
+/* tab-working / tab-phrase-notify / tab-blocked の点滅は base.css で定義する */
 
 </style>

@@ -99,7 +99,7 @@ body {
 }
 
 /* working（出力中）の「右→左に流れるグラデーション」共通アニメーション
-   （Info Pill で使用） */
+   （タブと Info Pill で使用） */
 @keyframes working-pulse {
   0%   { background-position: 200% center; }
   100% { background-position: -200% center; }
@@ -111,9 +111,25 @@ body {
   50% { background-color: rgba(130, 170, 255, 0.35); }
 }
 
-/* 通知点滅の見た目（タブのみ）。アクティブなタブは既に強調色がついているため対象外にする。 */
+/* working（出力中）の流れるグラデーションと通知点滅（タブのみ）。アクティブなタブは既に強調色が
+   ついているため対象外にする。通知点滅は working と同時に付く場合にグラデーションが混ざって
+   見えるため background-image を打ち消す。 */
+.tab-btn.tab-working:not(.active) {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 10%,
+    var(--accent-bg-20) 50%,
+    transparent 90%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: working-pulse 2s linear infinite;
+}
+
 .tab-btn.tab-phrase-notify:not(.active),
 .tab-btn.tab-blocked:not(.active) {
+  background-image: none;
   animation: notify-blink 1.2s ease-in-out infinite;
 }
 
