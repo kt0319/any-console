@@ -31,6 +31,10 @@ describe("stripLeadingSpaces", () => {
 });
 
 describe("joinWrappedLines", () => {
+  it("行末の余白（ターミナル右端のパディング）を結合時に残さない", () => {
+    expect(joinWrappedLines("これは途中で   \n折り返した文。")).toBe("これは途中で折り返した文。");
+    expect(joinWrappedLines("hello world   \nnext")).toBe("hello world next");
+  });
   it("文末記号でない折り返しを結合する（CJKはスペース無し）", () => {
     expect(joinWrappedLines("これは途中で\n折り返した文。")).toBe("これは途中で折り返した文。");
   });

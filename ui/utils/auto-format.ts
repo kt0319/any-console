@@ -13,7 +13,7 @@ export function stripLeadingSpaces(text: string): string {
 export function joinWrappedLines(text: string): string {
   const out: string[] = [];
   for (const line of text.split("\n")) {
-    const prev = out[out.length - 1];
+    const prev = out[out.length - 1]?.replace(/[ \t]+$/, "");
     const continues = prev !== undefined && prev !== "" && line !== "" && !/[。．！？.!?:：]$/.test(prev);
     if (continues) {
       const joiner = /[A-Za-z0-9]$/.test(prev) && /^[A-Za-z0-9]/.test(line) ? " " : "";
