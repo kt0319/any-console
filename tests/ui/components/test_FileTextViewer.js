@@ -81,3 +81,30 @@ describe("FileTextViewer 音声の再生", () => {
     expect(wrapper.text()).toContain("File too large");
   });
 });
+
+describe("FileTextViewer CSV の表示", () => {
+  const csv = { content: "id,name\n1,a\n2,b\n", size: 16 };
+  const mountCsv = (props) => mount(FileTextViewer, { props: { fileContent: csv, fileName: "data.csv", ...props } });
+
+  it("allowTable のときは表で表示し、Raw に切り替えられる", async () => {
+    const wrapper = mountCsv({ allowTable: true });
+    expect(wrapper.findAll(".csv-table thead th").map((th) => th.text())).toEqual(["id", "name"]);
+    expect(wrapper.findAll(".csv-table tbody tr")).toHaveLength(2);
+    expect(wrapper.find(".csv-table td.csv-num").exists()).toBe(true);
+
+    await wrapper.findAll(".csv-mode-btn")[1].trigger("click");
+    expect(wrapper.find(".csv-table").exists()).toBe(false);
+    expect(wrapper.find(".file-content-viewer").exists()).toBe(true);
+  });
+
+  it("allowTable でなければ（差分表示など）従来のテキスト表示のまま", () => {
+    const wrapper = mountCsv();
+    expect(wrapper.find(".csv-viewer").exists()).toBe(false);
+    expect(wrapper.find(".file-content-viewer").exists()).toBe(true);
+  });
+
+  it("CSV 以外のファイルは表にしない", () => {
+    const wrapper = mountCsv({ allowTable: true, fileName: "data.txt" });
+    expect(wrapper.find(".csv-viewer").exists()).toBe(false);
+  });
+});

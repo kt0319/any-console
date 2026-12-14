@@ -25,6 +25,26 @@
     </div>
     <div v-else-if="fileContent.binary" class="file-content-message">Binary file ({{ formatSize(fileContent.size) }})</div>
     <div v-else-if="fileContent.too_large" class="file-content-message">File too large ({{ formatSize(fileContent.size) }})</div>
+    <div v-else-if="showTable && table" class="csv-viewer">
+      <div class="csv-toolbar">
+        <button type="button" class="csv-mode-btn" :class="{ active: tableMode }" :aria-pressed="tableMode" @click="tableMode = true">Table</button>
+        <button type="button" class="csv-mode-btn" :class="{ active: !tableMode }" :aria-pressed="!tableMode" @click="tableMode = false">Raw</button>
+        <span v-if="table.truncated" class="csv-note">First {{ CSV_TABLE_MAX_ROWS }} rows. Use Raw for the rest.</span>
+      </div>
+      <div v-if="tableMode" class="csv-scroll">
+        <table class="csv-table">
+          <thead>
+            <tr><th v-for="(cell, c) in table.rows[0]" :key="c" :class="{ 'csv-num': numeric[c] }">{{ cell }}</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="(row, r) in table.rows.slice(1)" :key="r">
+              <td v-for="(cell, c) in row" :key="c" :class="{ 'csv-num': numeric[c] }">{{ cell }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pre v-else ref="codeEl" class="file-content-viewer"><table class="line-table"><tr v-for="(line, i) in highlightedLines" :key="i"><td class="line-num">{{ i + 1 }}</td><td class="line-content" v-html="line"></td></tr></table></pre>
+    </div>
     <pre v-else ref="codeEl" class="file-content-viewer"><table class="line-table"><tr v-for="(line, i) in highlightedLines" :key="i"><td class="line-num">{{ i + 1 }}</td><td class="line-content" v-html="line"></td></tr></table></pre>
   </div>
 </template>
@@ -61,10 +81,14 @@ hljs.registerLanguage("dockerfile", dockerfile);
 import { nextTapZoom, pinchDistance, pinchZoom, wheelZoom } from "../utils/pinch-zoom.ts";
 import { escapeHtml } from "../utils/escape-html.ts";
 import { formatSize } from "../utils/format.ts";
+import { delimiterOfFileName, numericColumns, parseDelimited } from "../utils/csv-table.ts";
+import { CSV_TABLE_MAX_ROWS } from "../utils/constants.ts";
 
 const props = defineProps({
   fileContent: { type: Object, required: true },
   fileName: { type: String, default: "" },
+  // 差分表示では行がずれるため、表にするのはファイルのプレビューだけ。
+  allowTable: { type: Boolean, default: false },
 });
 
 const zoom = defineModel<number>("zoom", { default: 1 });
@@ -118,6 +142,17 @@ function toggleZoom() {
 
 const imageSource = computed(() => imageSourceOf(props.fileContent));
 
+const tableMode = ref(true);
+const delimiter = computed(() => (props.allowTable ? delimiterOfFileName(props.fileName) : null));
+const table = computed(() => {
+  const content = props.fileContent?.content;
+  if (delimiter.value == null || content == null) return null;
+  const parsed = parseDelimited(String(content), delimiter.value, CSV_TABLE_MAX_ROWS + 1);
+  return parsed.rows.length > 0 ? parsed : null;
+});
+const showTable = computed(() => table.value != null);
+const numeric = computed(() => (table.value ? numericColumns(table.value.rows) : []));
+
 const codeEl = ref<HTMLElement | null>(null);
 const highlightedLines = ref<string[]>([]);
 
@@ -169,6 +204,75 @@ watch(() => props.fileContent, () => { zoom.value = 1; highlight(); }, { immedia
   overflow-y: auto;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+.csv-viewer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.csv-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0 6px;
+}
+
+.csv-mode-btn {
+  padding: 2px 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.csv-mode-btn.active {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.csv-note {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.csv-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.csv-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.csv-table th,
+.csv-table td {
+  padding: 2px 10px;
+  white-space: pre;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+
+.csv-table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-secondary);
+  font-weight: 600;
+}
+
+.csv-table .csv-num {
+  text-align: right;
 }
 
 .line-table {

@@ -69,7 +69,7 @@
           <div v-if="entries.length === 0" class="file-content-message">No files</div>
         </template>
 
-        <FileTextViewer v-else :fileContent="fileContent" :fileName="currentPath" />
+        <FileTextViewer v-else :fileContent="fileContent" :fileName="currentPath" allow-table />
       </template>
     </template>
   </div>

@@ -18,7 +18,7 @@
             @click="openPath(childPath(entry.name))"
           />
         </ul>
-        <FileTextViewer v-else-if="fileContent" :fileContent="fileContent" :fileName="path" v-model:zoom="imageZoom" />
+        <FileTextViewer v-else-if="fileContent" :fileContent="fileContent" :fileName="path" allow-table v-model:zoom="imageZoom" />
         <div v-else class="path-preview-loading">Loading...</div>
       </div>
       <div class="dialog-buttons path-preview-buttons">
