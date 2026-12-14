@@ -31,6 +31,10 @@ describe("stripLeadingSpaces", () => {
 });
 
 describe("joinWrappedLines", () => {
+  it("画面幅いっぱいで切れた行はスペースを入れずに繋ぐ", () => {
+    expect(joinWrappedLines("https://example.com/very/lo\nng/path", [true, false])).toBe("https://example.com/very/long/path");
+    expect(joinWrappedLines("hello world\nnext", [false, false])).toBe("hello world next");
+  });
   it("行末の余白（ターミナル右端のパディング）を結合時に残さない", () => {
     expect(joinWrappedLines("これは途中で   \n折り返した文。")).toBe("これは途中で折り返した文。");
     expect(joinWrappedLines("hello world   \nnext")).toBe("hello world next");

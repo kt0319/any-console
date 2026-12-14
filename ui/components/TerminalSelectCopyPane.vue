@@ -32,7 +32,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed } from "vue";
 import { useTerminalStore } from "../stores/terminal.ts";
-import { getFullBufferText } from "../utils/terminal-buffer-text.ts";
+import { getFullBufferLines } from "../utils/terminal-buffer-text.ts";
 import { copyText } from "../utils/clipboard.ts";
 import { applyFormat, removeAllWhitespace } from "../utils/auto-format.ts";
 import { useToast } from "../composables/useToast.ts";
@@ -43,17 +43,20 @@ const terminalStore = useTerminalStore();
 const toast = useToast();
 const textareaEl = ref<HTMLTextAreaElement | null>(null);
 const original = ref("");
+const filledLines = ref<boolean[]>([]);
 
 const format = reactive({ stripLeading: false, joinWrapped: false, breakLines: false, tidy: false });
 const allChecked = computed({
   get: () => FORMAT_KEYS.every((k) => format[k]),
   set: (v) => { for (const k of FORMAT_KEYS) format[k] = v; },
 });
-const displayText = computed(() => applyFormat(original.value, format));
+const displayText = computed(() => applyFormat(original.value, format, filledLines.value));
 
 function refresh() {
   const tab = terminalStore.activeTab;
-  original.value = tab ? (getFullBufferText(tab.term) || "") : "";
+  const lines = getFullBufferLines(tab?.term);
+  original.value = lines.map((l) => l.text).join("\n");
+  filledLines.value = lines.map((l) => l.filled);
 }
 
 defineExpose({ refresh });

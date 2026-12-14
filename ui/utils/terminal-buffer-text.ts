@@ -179,15 +179,19 @@ function findMatchInBuffer(term: Terminal | null | undefined, clientX: number, c
   return null;
 }
 
-export function getFullBufferText(term: Terminal | null | undefined): string | null {
-  if (!term) return null;
+export type BufferLine = { text: string, filled: boolean };
+
+/** 各行の末尾空白を除いた全バッファ。filled は行が画面幅いっぱいまで埋まっている（端末の折り返しで切れた）行。 */
+export function getFullBufferLines(term: Terminal | null | undefined): BufferLine[] {
+  if (!term) return [];
   const buf = term.buffer.active;
-  const lines: string[] = [];
+  const lines: BufferLine[] = [];
   for (let i = 0; i < buf.length; i++) {
     const line = buf.getLine(i);
     if (!line) continue;
-    lines.push(line.translateToString(true).replace(/[\s 　]+$/, ""));
+    const raw = line.translateToString(true);
+    lines.push({ text: raw.replace(/[\s\u00a0\u3000]+$/, ""), filled: columnWidth(line, raw) >= term.cols });
   }
-  while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
-  return lines.join("\n") || null;
+  while (lines.length > 0 && lines[lines.length - 1].text === "") lines.pop();
+  return lines;
 }
