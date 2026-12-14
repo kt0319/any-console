@@ -102,10 +102,6 @@ export const CONNECTIVITY_OFFLINE_THRESHOLD = 3;
 // WS が open でも受信フレーム（keepalive 含む）がこの時間途絶したら半開き接続とみなす。
 // サーバの idle keepalive 間隔（WS_PING_INTERVAL_SEC=15s）の約1.3倍＋余裕。
 export const WS_STALE_THRESHOLD_MS = 20000;
-// working→idle 遷移を「作業完了(done)」とみなすために必要な、直前のworking
-// 継続時間の下限。backendのagent_watchが画面のちらつき等で一瞬working扱いに
-// してしまうケースを、誤ってdone通知として扱わないためのしきい値。
-export const WORKING_MIN_DURATION_MS = 5000;
 
 export const LS_KEY_RECENT_JOBS = "any_console_recent_jobs";
 export const LS_KEY_INPUT_HISTORY = "any_console_input_history";

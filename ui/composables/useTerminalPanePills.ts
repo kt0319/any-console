@@ -90,10 +90,7 @@ export function useTerminalPanePills(tab: Ref<TerminalTab>, paneWorkspace: Compu
   const barItem = computed(() => ({
     ...pill.value,
     isWorktree: !!paneWorkspace.value?.worktree,
-    agent: agentStateDescriptor(resolveAgentBadgeState(
-      agentStateStore.agentStates[tab.value.sessionId as string],
-      !!agentStateStore.doneSessions[tab.value.sessionId as string],
-    )),
+    agent: agentStateDescriptor(resolveAgentBadgeState(agentStateStore.agentStates[tab.value.sessionId as string])),
   }));
 
   return {

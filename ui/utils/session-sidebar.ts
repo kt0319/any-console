@@ -6,12 +6,10 @@ import { buildPillFields, type PillFieldsContext } from "./pill-fields.ts";
 export const AGENT_STATE_META = Object.freeze({
   working: Object.freeze({ icon: "mdi-autorenew", label: "Working", className: "agent-state-working" }),
   blocked: Object.freeze({ icon: "mdi-alert-circle-outline", label: "Blocked", className: "agent-state-blocked" }),
-  done: Object.freeze({ icon: "mdi-check-circle-outline", label: "Done", className: "agent-state-done" }),
 });
 
-/** idle は done でない限り null。 */
-export function resolveAgentBadgeState(rawState?: string, isDone?: boolean): string | null {
-  if (isDone) return "done";
+/** idle は null。 */
+export function resolveAgentBadgeState(rawState?: string): string | null {
   if (!rawState || rawState === "idle") return null;
   return rawState;
 }
@@ -27,11 +25,10 @@ export function sessionSidebarItems(
   ctx: PillFieldsContext & {
     tabFlags?: Record<string | number, any>;
     agentStates?: Record<string, string>;
-    doneSessions?: Record<string, boolean>;
     phraseNotifySessions?: Record<string, boolean>;
   } = {},
 ) {
-  const { tabFlags = {}, agentStates = {}, doneSessions = {}, phraseNotifySessions = {} } = ctx;
+  const { tabFlags = {}, agentStates = {}, phraseNotifySessions = {} } = ctx;
   const rows = (tabs || [])
     .filter((tab) => !tabFlags[tab.id]?.autoDiscovered)
     .map((tab) => {
@@ -51,7 +48,7 @@ export function sessionSidebarItems(
         jobIcon: tab.icon || null,
         isWorktree: !!ws?.worktree,
         ...pill,
-        agent: agentStateDescriptor(resolveAgentBadgeState(agentStates[tab.sessionId], !!doneSessions[tab.sessionId])),
+        agent: agentStateDescriptor(resolveAgentBadgeState(agentStates[tab.sessionId])),
         phraseNotify: !!phraseNotifySessions[tab.sessionId],
         inGroup: false,
         groupLast: false,

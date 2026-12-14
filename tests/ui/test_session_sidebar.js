@@ -14,7 +14,7 @@ import {
 
 describe("agentStateDescriptor", () => {
   it("既知の状態はアイコン・ラベル・クラス名を返す", () => {
-    for (const state of ["working", "blocked", "done"]) {
+    for (const state of ["working", "blocked"]) {
       const meta = agentStateDescriptor(state);
       expect(meta).toBe(AGENT_STATE_META[state]);
       expect(meta?.icon).toMatch(/^mdi-/);
@@ -36,19 +36,14 @@ describe("agentStateDescriptor", () => {
 });
 
 describe("resolveAgentBadgeState", () => {
-  it("doneSessionsに含まれていればidleでも常にdoneを返す", () => {
-    expect(resolveAgentBadgeState("idle", true)).toBe("done");
-    expect(resolveAgentBadgeState(undefined, true)).toBe("done");
+  it("idleと未定義はnullに潰す", () => {
+    expect(resolveAgentBadgeState("idle")).toBeNull();
+    expect(resolveAgentBadgeState(undefined)).toBeNull();
   });
 
-  it("doneでなければidleはnullに潰す", () => {
-    expect(resolveAgentBadgeState("idle", false)).toBeNull();
-    expect(resolveAgentBadgeState(undefined, false)).toBeNull();
-  });
-
-  it("working/blockedはdoneでなければそのまま通す", () => {
-    expect(resolveAgentBadgeState("working", false)).toBe("working");
-    expect(resolveAgentBadgeState("blocked", false)).toBe("blocked");
+  it("working/blockedはそのまま通す", () => {
+    expect(resolveAgentBadgeState("working")).toBe("working");
+    expect(resolveAgentBadgeState("blocked")).toBe("blocked");
   });
 });
 
@@ -174,13 +169,12 @@ describe("sessionSidebarItems", () => {
     expect(items[1].phraseNotify).toBe(true);
   });
 
-  it("idleはバッジ非表示、doneSessionsに含まれていればdoneを表示する", () => {
+  it("idleはバッジを表示しない", () => {
     const items = sessionSidebarItems(tabs, workspaces, {
       agentStates: { s1: "idle", s2: "idle" },
-      doneSessions: { s2: true },
     });
     expect(items[0].agent).toBeNull();
-    expect(items[1].agent).toBe(AGENT_STATE_META.done);
+    expect(items[1].agent).toBeNull();
   });
 
   it("タブが空・未定義でも空配列を返す", () => {

@@ -137,7 +137,7 @@ const isWorktree = computed(() => !!tabWorkspace.value?.worktree);
 
 const iconSize = 18;
 
-const stateIcon = computed(() => agentStateDescriptor(resolveAgentBadgeState(agentState.value, !!agentStateStore.doneSessions[props.tab.sessionId])));
+const stateIcon = computed(() => agentStateDescriptor(resolveAgentBadgeState(agentState.value)));
 
 // tab.wsIcon / tab.icon は markRaw 越しだと変更を検知できないため tabWorkspaceVersion に依存させる
 const wsIconHtml = computed(() => {

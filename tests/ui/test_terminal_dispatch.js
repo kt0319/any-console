@@ -25,37 +25,31 @@ describe("terminal-dispatch", () => {
     setActivePinia(createPinia());
   });
 
-  it("dispatchKeyToTab は送信に成功したら対象タブの doneSessions/phraseNotifySessions をクリアする", () => {
+  it("dispatchKeyToTab は送信に成功したら対象タブの phraseNotifySessions をクリアする", () => {
     const { tab } = makeTab();
-    useAgentStateStore().doneSessions.s1 = true;
     useAgentStateStore().phraseNotifySessions.s1 = true;
 
     expect(dispatchKeyToTab(tab, { key: "Enter" })).toBe(true);
 
-    expect(useAgentStateStore().doneSessions.s1).toBeUndefined();
     expect(useAgentStateStore().phraseNotifySessions.s1).toBeUndefined();
   });
 
-  it("dispatchTextToTab は送信に成功したら対象タブの doneSessions/phraseNotifySessions をクリアする", () => {
+  it("dispatchTextToTab は送信に成功したら対象タブの phraseNotifySessions をクリアする", () => {
     const { tab } = makeTab();
-    useAgentStateStore().doneSessions.s1 = true;
     useAgentStateStore().phraseNotifySessions.s1 = true;
 
     expect(dispatchTextToTab(tab, "hello")).toBe(true);
 
-    expect(useAgentStateStore().doneSessions.s1).toBeUndefined();
     expect(useAgentStateStore().phraseNotifySessions.s1).toBeUndefined();
   });
 
-  it("WSが閉じていれば送信されず doneSessions/phraseNotifySessions もクリアしない", () => {
+  it("WSが閉じていれば送信されず phraseNotifySessions もクリアしない", () => {
     const { tab } = makeTab();
     tab.ws.readyState = WebSocket.CLOSED;
-    useAgentStateStore().doneSessions.s1 = true;
     useAgentStateStore().phraseNotifySessions.s1 = true;
 
     expect(dispatchTextToTab(tab, "hello")).toBe(false);
 
-    expect(useAgentStateStore().doneSessions.s1).toBe(true);
     expect(useAgentStateStore().phraseNotifySessions.s1).toBe(true);
   });
 });

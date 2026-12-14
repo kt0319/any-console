@@ -6,7 +6,6 @@ import { useTerminalStore } from "../../ui/stores/terminal.ts";
 import { useAgentStateStore } from "../../ui/stores/agent-state.ts";
 
 const agentStore = () => useAgentStateStore();
-import { WORKING_MIN_DURATION_MS } from "../../ui/utils/constants.ts";
 
 // addTerminalTab は xterm 依存で重いので使わず、必要最小プロパティだけのタブを直接挿入する。
 // term:null で dispose をスキップ、sessionId:"" で API fetch をスキップ。
@@ -32,15 +31,6 @@ describe("terminal store: active 再選出", () => {
       store.activeTabId = 1;
       store.detachTab(1);
       expect(store.activeTabId).toBe(2);
-    });
-
-    it("アクティブタブを detach して次のタブへ active が移ると、そのタブの doneSessions がクリアされる", () => {
-      seedTabs(store, [{ id: 1, sessionId: "s1" }, { id: 2, sessionId: "s2" }]);
-      agentStore().doneSessions.s2 = true;
-      store.activeTabId = 1;
-      store.detachTab(1);
-      expect(store.activeTabId).toBe(2);
-      expect(agentStore().doneSessions.s2).toBeUndefined();
     });
 
     it("後続タブが無ければ手前のタブが選ばれる", () => {
@@ -267,101 +257,10 @@ describe("terminal store: agentStates", () => {
     expect(Object.keys(agentStore().agentStates)).toEqual([]);
   });
 
-  it("working が WORKING_MIN_DURATION_MS 以上続いてから idle に遷移すると doneSessions が立つ", () => {
-    vi.useFakeTimers();
-    try {
-      agentStore().applyAgentStates([{ session_id: "s1", state: "working" }]);
-      vi.advanceTimersByTime(WORKING_MIN_DURATION_MS);
-      agentStore().applyAgentStates([{ session_id: "s1", state: "idle" }]);
-      expect(agentStore().doneSessions.s1).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("working が WORKING_MIN_DURATION_MS 未満で idle に戻ると doneSessions は立たない（一瞬のworking誤検出対策）", () => {
-    vi.useFakeTimers();
-    try {
-      agentStore().applyAgentStates([{ session_id: "s1", state: "working" }]);
-      vi.advanceTimersByTime(WORKING_MIN_DURATION_MS - 1000);
-      agentStore().applyAgentStates([{ session_id: "s1", state: "idle" }]);
-      expect(agentStore().doneSessions.s1).toBeUndefined();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("working継続中に届く重複working通知はworking開始時刻をリセットしない", () => {
-    vi.useFakeTimers();
-    try {
-      agentStore().applyAgentStates([{ session_id: "s1", state: "working" }]);
-      vi.advanceTimersByTime(3000);
-      agentStore().applyAgentStates([{ session_id: "s1", state: "working" }]);
-      vi.advanceTimersByTime(3000);
-      agentStore().applyAgentStates([{ session_id: "s1", state: "idle" }]);
-      expect(agentStore().doneSessions.s1).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("working を経由しない idle は doneSessions を立てない", () => {
-    agentStore().applyAgentStates([{ session_id: "s1", state: "idle" }]);
-    expect(agentStore().doneSessions.s1).toBeUndefined();
-  });
-
-  it("done中にworking/blockedが届くとdoneSessionsはクリアされる", () => {
-    vi.useFakeTimers();
-    try {
-      agentStore().applyAgentStates([{ session_id: "s1", state: "working" }]);
-      vi.advanceTimersByTime(WORKING_MIN_DURATION_MS);
-      agentStore().applyAgentStates([{ session_id: "s1", state: "idle" }]);
-      expect(agentStore().doneSessions.s1).toBe(true);
-      agentStore().applyAgentStates([{ session_id: "s1", state: "blocked" }]);
-      expect(agentStore().doneSessions.s1).toBeUndefined();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("done中にworkingへ戻るとdoneSessionsはクリアされ、再度idleで立ち直す", () => {
-    vi.useFakeTimers();
-    try {
-      agentStore().applyAgentStates([{ session_id: "s1", state: "working" }]);
-      vi.advanceTimersByTime(WORKING_MIN_DURATION_MS);
-      agentStore().applyAgentStates([{ session_id: "s1", state: "idle" }]);
-      expect(agentStore().doneSessions.s1).toBe(true);
-      agentStore().applyAgentStates([{ session_id: "s1", state: "working" }]);
-      expect(agentStore().doneSessions.s1).toBeUndefined();
-      vi.advanceTimersByTime(WORKING_MIN_DURATION_MS);
-      agentStore().applyAgentStates([{ session_id: "s1", state: "idle" }]);
-      expect(agentStore().doneSessions.s1).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("switchTab でタブを見ると doneSessions がクリアされる", () => {
-    seedTabs(store, [{ id: 1, sessionId: "s1" }]);
-    vi.useFakeTimers();
-    agentStore().applyAgentStates([{ session_id: "s1", state: "working" }]);
-    vi.advanceTimersByTime(WORKING_MIN_DURATION_MS);
-    agentStore().applyAgentStates([{ session_id: "s1", state: "idle" }]);
-    vi.useRealTimers();
-    expect(agentStore().doneSessions.s1).toBe(true);
-    store.switchTab(1);
-    expect(agentStore().doneSessions.s1).toBeUndefined();
-  });
-
-  it("clearAgentState で agentStates と agentStateSources と doneSessions を消す", () => {
-    vi.useFakeTimers();
+  it("clearAgentState で agentStates と agentStateSources を消す", () => {
     agentStore().applyAgentStates([{ session_id: "s1", state: "working", source: "hook" }]);
-    vi.advanceTimersByTime(WORKING_MIN_DURATION_MS);
-    agentStore().applyAgentStates([{ session_id: "s1", state: "idle", source: "hook" }]);
-    vi.useRealTimers();
     agentStore().clearAgentState("s1");
     expect(agentStore().agentStates.s1).toBeUndefined();
     expect(agentStore().agentStateSources.s1).toBeUndefined();
-    expect(agentStore().doneSessions.s1).toBeUndefined();
   });
 });

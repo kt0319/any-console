@@ -111,26 +111,26 @@ describe("bindTerminalInput", () => {
     expect(sent).toEqual([]);
   });
 
-  it("PageUp/PageDown送信でそのタブのdoneSessionsをクリアする", () => {
+  it("PageUp/PageDown送信でそのタブのphraseNotifySessionsをクリアする", () => {
     const { tab } = makeTab();
     bindTerminalInput(tab);
-    useAgentStateStore().doneSessions.s1 = true;
+    useAgentStateStore().phraseNotifySessions.s1 = true;
 
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true, cancelable: true }));
 
-    expect(useAgentStateStore().doneSessions.s1).toBeUndefined();
+    expect(useAgentStateStore().phraseNotifySessions.s1).toBeUndefined();
     tab._releaseInput();
   });
 
-  it("ターミナルへの入力(onData)でそのタブのdoneSessionsをクリアする", () => {
+  it("ターミナルへの入力(onData)でそのタブのphraseNotifySessionsをクリアする", () => {
     const { tab, term } = makeTab();
     bindTerminalInput(tab);
-    useAgentStateStore().doneSessions.s1 = true;
+    useAgentStateStore().phraseNotifySessions.s1 = true;
 
     const onDataHandler = term.onData.mock.calls[0][0];
     onDataHandler("a");
 
-    expect(useAgentStateStore().doneSessions.s1).toBeUndefined();
+    expect(useAgentStateStore().phraseNotifySessions.s1).toBeUndefined();
   });
 
   it("選択時の自動コピーはcopyOnSelect設定に従う", () => {

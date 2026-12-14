@@ -203,7 +203,6 @@ const items = computed(() => {
   return sessionSidebarItems(terminalStore.openTabs, workspaceStore.allWorkspaces, {
     tabFlags: terminalStore.tabFlags,
     agentStates: agentStateStore.agentStates,
-    doneSessions: agentStateStore.doneSessions,
     phraseNotifySessions: agentStateStore.phraseNotifySessions,
     ...pillContext(),
   });

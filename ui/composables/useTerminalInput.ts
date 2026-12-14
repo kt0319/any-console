@@ -144,7 +144,6 @@ export function bindTerminalElement(tab: TerminalTab) {
     e.stopPropagation();
     if (tab.ws?.readyState === WebSocket.OPEN) {
       sendTabInput(tab, encoder.encode(text));
-      useAgentStateStore().clearDoneState(tab.sessionId);
     }
   }, true);
 }
