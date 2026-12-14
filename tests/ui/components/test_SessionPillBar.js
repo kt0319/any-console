@@ -24,10 +24,10 @@ function makePeek(peekingKey = "") {
   };
 }
 
-function mountBar(peek) {
+function mountBar(peek, agent = { icon: "mdi-autorenew", label: "Working", className: "agent-state-working" }) {
   setActivePinia(createPinia());
   const pill = buildPillFields("app", { name: "app", is_git_repo: true, branch: "feature/x", clean: true }, {});
-  const item = { ...pill, isWorktree: false, agent: { icon: "mdi-autorenew", label: "Working", className: "agent-state-working" } };
+  const item = { ...pill, isWorktree: false, agent };
   return mount(SessionPillBar, {
     props: { item, tab: { workspace: "app", sessionId: "s1" }, peek },
     slots: { actions: '<button type="button" class="pill-close-btn" aria-label="Close tab">x</button>' },
@@ -36,10 +36,19 @@ function mountBar(peek) {
 }
 
 describe("SessionPillBar", () => {
-  it("左に状態アイコンとブランチ名、右にピルと操作ボタンを出す", async () => {
+  it("承認待ちdispatch（Pending）の時だけブランチアイコンを状態アイコンに置き換える", () => {
+    const pending = { icon: "mdi-inbox-arrow-down-outline", label: "Pending", className: "agent-state-dispatch-pending" };
+    const wrapper = mountBar(makePeek(), pending);
+    expect(wrapper.find(".session-sidebar-agent").attributes("aria-label")).toBe("Pending");
+    expect(wrapper.find(".session-sidebar-branch-name .mdi-source-branch").exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("左にブランチ名、右にピルと操作ボタンを出す（エージェント状態ではアイコンを変えない）", async () => {
     const wrapper = mountBar(makePeek());
     expect(wrapper.find(".session-sidebar-branch-name").text()).toBe("feature/x");
-    expect(wrapper.find(".session-sidebar-agent").attributes("aria-label")).toBe("Working");
+    expect(wrapper.find(".session-sidebar-agent").exists()).toBe(false);
+    expect(wrapper.find(".session-sidebar-branch-name .mdi-source-branch").exists()).toBe(true);
     expect(wrapper.find(".session-sidebar-pills").exists()).toBe(true);
     expect(wrapper.find(".pill-close-btn").exists()).toBe(true);
     await expectNoA11yViolations(document.body);

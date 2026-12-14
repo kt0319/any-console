@@ -1,8 +1,8 @@
 <template>
   <span class="session-sidebar-meta">
-    <span v-if="item.branch || item.agent || item.isWorktree" class="session-sidebar-branch-name">
+    <span v-if="item.branch || item.isWorktree || isPending" class="session-sidebar-branch-name">
       <span
-        v-if="item.agent"
+        v-if="isPending"
         class="mdi session-sidebar-agent"
         :class="[item.agent.icon, item.agent.className]"
         role="img"
@@ -22,14 +22,18 @@
 </template>
 
 <script setup lang="ts">
-// 行2（ブランチ名）。エージェント状態/Pending がある時はブランチアイコンがその状態のアイコンに置き換わる。
-// 行1と分離して両方同時に表示できるようにする。
+// 行2（ブランチ名）。承認待ち dispatch（Pending）の時だけブランチアイコンがその状態のアイコンに置き換わる。
+// エージェントの状態では変えない（状態は行のバーで示す）。行1と分離して両方同時に表示できるようにする。
 
-defineProps({
+import { computed } from "vue";
+
+const props = defineProps({
   item: { type: Object, required: true },
   // 名前の行（行1）を省いた1行表示。行1が持つフレーズ通知をここで出す。
   compact: { type: Boolean, default: false },
 });
+
+const isPending = computed(() => props.item.agent?.className === "agent-state-dispatch-pending");
 </script>
 
 <style scoped>

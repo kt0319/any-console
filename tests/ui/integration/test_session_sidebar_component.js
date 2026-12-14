@@ -96,7 +96,7 @@ describe("SessionSidebar: セッション選択とモバイル全面表示", () 
     closeNav();
   });
 
-  it("エージェント状態がある行は行2のブランチアイコンを、ステータスのアイコンに置き換える", async () => {
+  it("エージェント状態がある行でも行2のブランチアイコンは変えず、行にworkingのクラスを付ける", async () => {
     const { terminalStore } = seedSidebar();
     useAgentStateStore().agentStates.s1 = "working";
     await flushPromises();
@@ -108,9 +108,9 @@ describe("SessionSidebar: セッション選択とモバイル全面表示", () 
     const lis = wrapper.findAll(".session-sidebar-li");
     expect(lis[0].text()).toContain("main");
     expect(lis[0].text()).not.toContain("Working");
-    const icon = lis[0].find(".session-sidebar-meta .session-sidebar-agent");
-    expect(icon.attributes("aria-label")).toBe("Working");
-    expect(lis[0].find(".session-sidebar-meta .mdi-source-branch").exists()).toBe(false);
+    expect(lis[0].find(".session-sidebar-agent").exists()).toBe(false);
+    expect(lis[0].find(".session-sidebar-meta .mdi-source-branch").exists()).toBe(true);
+    expect(lis[0].classes()).toContain("session-working");
   });
 
   it("エージェント状態が無い行は行2にブランチ名だけ表示する", async () => {

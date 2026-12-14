@@ -20,16 +20,13 @@
   >
     <template v-if="isWorktree">
       <span class="mdi mdi-file-tree worktree-icon" aria-label="worktree" data-tooltip="worktree"></span>
-      <span v-if="stateIconHost === 'worktree'" class="mdi tab-state-icon" :class="[stateIcon!.icon, stateIcon!.className]" aria-hidden="true"></span>
     </template>
     <span v-if="showWsIcon" class="tab-icon-badge-wrap">
-      <span v-if="stateIconHost === 'ws'" class="mdi tab-state-icon" :class="[stateIcon!.icon, stateIcon!.className]" aria-hidden="true"></span>
-      <span v-else v-html="wsIconHtml"></span>
+      <span v-html="wsIconHtml"></span>
       <span v-if="isDirty" class="dirty-badge" aria-label="uncommitted changes"></span>
     </span>
     <span v-if="showJobIcon" class="tab-icon-slot tab-icon-badge-wrap">
-      <span v-if="stateIconHost === 'job'" class="mdi tab-state-icon" :class="[stateIcon!.icon, stateIcon!.className]" aria-hidden="true"></span>
-      <span v-else v-html="iconHtml"></span>
+      <span v-html="iconHtml"></span>
       <span v-if="!showWsIcon && isDirty" class="dirty-badge" aria-label="uncommitted changes"></span>
     </span>
     <span class="tab-extra">
@@ -51,7 +48,6 @@
 import { findWorkspaceByName } from "../utils/worktree.ts";
 import { ref, computed, type PropType } from "vue";
 import { renderIconStr } from "../utils/render-icon.ts";
-import { agentStateDescriptor, resolveAgentBadgeState } from "../utils/session-sidebar.ts";
 import { useTabClose } from "../composables/useTabClose.ts";
 import { isDefaultJob } from "../composables/useDefaultJob.ts";
 import { useTabDrag } from "../composables/useTabDrag.ts";
@@ -137,8 +133,6 @@ const isWorktree = computed(() => !!tabWorkspace.value?.worktree);
 
 const iconSize = 18;
 
-const stateIcon = computed(() => agentStateDescriptor(resolveAgentBadgeState(agentState.value)));
-
 // tab.wsIcon / tab.icon は markRaw 越しだと変更を検知できないため tabWorkspaceVersion に依存させる
 const wsIconHtml = computed(() => {
   terminalStore.tabWorkspaceVersion;
@@ -162,15 +156,6 @@ const showJobIcon = computed(() => {
   return !(isDefaultJob(props.tab.jobName) && (showWsIcon.value || isWorktree.value));
 });
 
-
-// 状態がある間はワークスペース、無ければジョブのアイコンを状態アイコンに差し替える。
-// どちらも無い worktree のタブは、worktree アイコンを残して隣に状態アイコンを足す。
-const stateIconHost = computed(() => {
-  if (!stateIcon.value) return null;
-  if (showWsIcon.value) return "ws";
-  if (showJobIcon.value) return "job";
-  return isWorktree.value ? "worktree" : null;
-});
 
 function onClick(e: MouseEvent) {
   if (isDragging.value) return;
@@ -271,15 +256,6 @@ function onClosePress() {
 .tab-narrow {
   justify-content: center;
   min-width: 76px;
-}
-
-.tab-state-icon {
-  display: inline-flex;
-  justify-content: center;
-  width: 18px;
-  flex-shrink: 0;
-  font-size: 18px;
-  line-height: 1;
 }
 
 .tab-icon-slot {
