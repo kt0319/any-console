@@ -652,6 +652,31 @@ verify_install() {
   fi
 }
 
+# 初回セットアップ直後に、スマホで読むためのペアリング QR（90秒・使い切り）を出す。
+# Tailscale Serve 経由の https URL を叩くのは、サーバが X-Forwarded-Proto と Host から
+# 他端末が到達できるペアリング URL を組み立てるため（localhost 経由だと拒否される）。
+print_pairing_qr() {
+  local port="$1" ts_host="$2" token res url
+  [ -n "$ts_host" ] || return 0
+  token=$(sed -n 's/.*"token": *"\([^"]*\)".*/\1/p' "$("$RUST_BIN" paths data-dir)/auth.json" | head -n 1)
+  [ -n "$token" ] || return 0
+  tailscale serve status 2>/dev/null | grep -q "127.0.0.1:${port}" || return 0
+  if ! res=$(curl -fsS -m 10 -X POST "https://${ts_host}/auth/pairing/start" -H "Authorization: Bearer ${token}"); then
+    warn "Could not create a pairing QR — open Settings > Auth > Add new device instead."
+    return 0
+  fi
+  url=$(printf '%s' "$res" | sed -n 's/.*"url":"\([^"]*\)".*/\1/p')
+  [ -n "$url" ] || return 0
+  echo ""
+  info "Scan with your phone's camera to sign in (valid for 90 seconds, one use):"
+  if command -v qrencode >/dev/null 2>&1; then
+    qrencode -t ANSIUTF8 "$url"
+  else
+    echo "  (install 'qrencode' to show this as a QR code)"
+  fi
+  echo "  $url"
+}
+
 cmd_setup() {
   local non_interactive=0
   if [ "${1:-}" = "--non-interactive" ] || [ "${CI:-}" = "true" ]; then
@@ -818,6 +843,9 @@ cmd_setup() {
   else
     echo "Auth token already exists in data/auth.json."
     echo "(Settings > Workspaces to add more directories.)"
+  fi
+  if [ "$service_registered" -eq 1 ]; then
+    print_pairing_qr "$bind_port" "$ts_host"
   fi
 }
 
