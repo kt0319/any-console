@@ -950,6 +950,17 @@ section.block{padding:62px 0;border-top:1px solid var(--border)}.section-eyebrow
         </figure>
       </div>
 
+      <div class="tour-item tour-wide reveal">
+        <div class="tour-copy">
+          <h3>Info pills show what just changed</h3>
+          <p>Watch a real Git branch switch: the compact icons briefly expand to show the new branch name, then return to their normal form.</p>
+        </div>
+        <figure class="tour-media">
+          <a class="image-zoom" id="info-pill-image-link" href="img/demo-info-pill.webp" title="Enlarge animated screenshot"><img id="info-pill-animation" src="img/demo-info-pill.webp" alt="Actual recording of any-console's info pill animating from compact icons to feature/search-limit and back" width="800" height="280" loading="lazy" decoding="async"></a>
+        </figure>
+        <div><button type="button" class="btn btn-secondary" id="info-pill-toggle" hidden>Pause animation</button></div>
+      </div>
+
       <div class="tour-item reveal">
         <div class="tour-copy">
           <h3>Review what your agent changed</h3>
@@ -1294,6 +1305,23 @@ section.block{padding:62px 0;border-top:1px solid var(--border)}.section-eyebrow
     });
   });
 
+
+  const infoPillAnimation = document.getElementById('info-pill-animation');
+  const infoPillLink = document.getElementById('info-pill-image-link');
+  const infoPillToggle = document.getElementById('info-pill-toggle');
+  let infoPillPlaying = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function updateInfoPillAnimation() {
+    const src = infoPillPlaying ? 'img/demo-info-pill.webp' : 'img/demo-info-pill-still.webp';
+    infoPillAnimation.src = src;
+    infoPillLink.href = src;
+    infoPillToggle.textContent = infoPillPlaying ? 'Pause animation' : 'Play animation';
+  }
+  updateInfoPillAnimation();
+  infoPillToggle.hidden = false;
+  infoPillToggle.addEventListener('click', () => {
+    infoPillPlaying = !infoPillPlaying;
+    updateInfoPillAnimation();
+  });
 
   const lightbox = document.getElementById('image-lightbox');
   const lightboxImage = document.getElementById('image-lightbox-img');
