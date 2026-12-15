@@ -795,6 +795,22 @@ section.block{padding:62px 0;border-top:1px solid var(--border)}.section-eyebrow
 #setup .container{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);column-gap:36px;align-items:start}#setup .section-eyebrow,#setup .section-title,#setup .section-sub{grid-column:1}#setup .setup-wrap{grid-column:2;grid-row:1/5;min-width:0;width:100%}.tabs{display:flex;flex-wrap:wrap}.tab.active{background:#30395a;color:var(--text)}.code-block{background:#0b0e15;padding-top:48px}.requirements{background:none;border:0;padding:0;overflow-wrap:anywhere}.requirements a{border-bottom:1px solid currentColor}.cta-banner{text-align:left;padding:0;border:0;background:none}.cta-banner p{margin:0 0 22px;max-width:none}footer{margin:0;padding:28px 0}.reveal{opacity:1;transform:none;transition:none}
 @media(max-width:850px){.hero-intro{grid-template-columns:1fr;gap:18px}.hero p.lead{max-width:65ch}.why-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}.why-card{padding:0 0 0 14px}.why-card:nth-child(3){border-left:0;padding-left:0}.tour-item:nth-child(2){display:flex;align-items:stretch}#setup .container{display:block}}
 @media(max-width:560px){.container,.nav-inner{padding-inline:16px}.nav-inner{gap:12px}.nav-links{gap:10px}.hero{padding-top:36px}.hero h1{font-size:clamp(2rem,8.4vw,3rem)}.hero p.lead{font-size:1rem}.hero-shot figcaption{display:block;font-size:.75rem}.hero-shot figcaption span{display:block}.hero-install{font-size:.72rem}section.block{padding:40px 0}.why-grid,.tour-rows,.features-grid,.steps,.pwa-steps{grid-template-columns:1fr}.why-card,.why-card:nth-child(3){padding:0 0 0 14px;border-left:1px solid var(--border)}.tour-item{padding:14px}.tour-duo{grid-template-columns:repeat(2,minmax(0,1fr))}.tour-phone:first-child{grid-column:1/-1;width:min(100%,240px);justify-self:center}.section-sub{margin-bottom:22px}.footer-links{gap:16px}.code-block{font-size:.72rem}.btn{padding:10px 13px}}
+
+/* Screenshot lightbox — links still open the original when JavaScript is unavailable. */
+.image-zoom{display:block;color:inherit;cursor:zoom-in;position:relative;border-radius:inherit}
+.image-zoom:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+@media(hover:hover) and (pointer:fine){.image-zoom:hover img{filter:brightness(1.08)}}
+.image-lightbox{position:fixed;inset:0;width:min(96vw,1600px);max-width:none;max-height:94dvh;margin:auto;padding:0;border:1px solid var(--border-strong);border-radius:12px;color:var(--text);background:var(--bg);overflow:hidden}
+.image-lightbox::backdrop{background:rgba(0,0,0,.86)}
+.image-lightbox[open]{display:flex;flex-direction:column}
+.image-lightbox-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.image-lightbox-caption{color:var(--text-muted);font-size:.86rem;flex:1;min-width:180px}
+.image-lightbox-actions{display:flex;gap:8px;align-items:center}
+.image-lightbox-actions button,.image-lightbox-actions a{font:inherit;font-size:.86rem;min-height:40px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;text-decoration:none}
+.image-lightbox-stage{overflow:auto;overscroll-behavior:contain;padding:12px;text-align:center;min-height:0}
+.image-lightbox-stage img{display:block;max-width:100%;max-height:76dvh;width:auto;height:auto;object-fit:contain;margin:0 auto}
+.image-lightbox-stage.is-original img{max-width:none;max-height:none;width:auto;height:auto;margin:0}
+@media(max-width:560px){.image-lightbox-toolbar{padding:8px;gap:6px}.image-lightbox-caption{min-width:0;flex-basis:100%}.image-lightbox-actions button,.image-lightbox-actions a{font-size:.75rem;padding:6px 10px}.image-lightbox-stage{padding:6px}.image-lightbox-stage img{max-height:72dvh}}
 </style>
 
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-Z2WNZJKHL9"></script>
@@ -836,8 +852,8 @@ section.block{padding:62px 0;border-top:1px solid var(--border)}.section-eyebrow
       </div>
     </div>
     <figure class="hero-shot">
-      <img src="img/actual-screens.webp?v=3" alt="Actual any-console screenshots: desktop agent terminal and Git changes, and a phone showing an agent waiting for approval above the virtual keyboard" width="1500" height="760" fetchpriority="high">
-      <figcaption><span>Give instructions. Review changes. Stay in control.</span><span>Cropped product screenshots · desktop and mobile</span></figcaption>
+      <a class="image-zoom" href="img/actual-screens.webp?v=3" title="Enlarge screenshot"><img src="img/actual-screens.webp?v=3" alt="Actual any-console screenshots: desktop agent terminal and Git changes, and a phone showing an agent waiting for approval above the virtual keyboard" width="1500" height="760" fetchpriority="high"></a>
+      <figcaption><span>Give instructions. Review changes. Stay in control.</span><span>Cropped product screenshots · click to enlarge</span></figcaption>
     </figure>
     <div class="hero-install">
       <span class="prompt">$</span>
@@ -899,7 +915,7 @@ section.block{padding:62px 0;border-top:1px solid var(--border)}.section-eyebrow
           <p>tmux-backed sessions — close the tab, reopen from any device, right where you left off.</p>
         </div>
         <figure class="tour-media">
-          <img src="img/screen-terminal.webp?v=3" alt="any-console web terminal in a browser showing an AI coding agent session inside a persistent tmux session, with a workspace tab and an info pill" width="1600" height="480" loading="lazy" decoding="async">
+          <a class="image-zoom" href="img/screen-terminal.webp?v=3" title="Enlarge screenshot"><img src="img/screen-terminal.webp?v=3" alt="any-console web terminal in a browser showing an AI coding agent session inside a persistent tmux session, with a workspace tab and an info pill" width="1600" height="480" loading="lazy" decoding="async"></a>
         </figure>
       </div>
 
@@ -910,15 +926,15 @@ section.block{padding:62px 0;border-top:1px solid var(--border)}.section-eyebrow
         </div>
         <div class="tour-duo">
           <figure class="tour-phone">
-            <img src="img/demo-mobile-input.webp?v=2" alt="Animated demo of any-console on a phone: watching a Claude Code agent session, swiping the circle key pad through arrow, Enter and Tab keys, then opening the flick keyboard" width="390" height="844" loading="lazy" decoding="async">
+            <a class="image-zoom" href="img/demo-mobile-input.webp?v=2" title="Enlarge screenshot"><img src="img/demo-mobile-input.webp?v=2" alt="Animated demo of any-console on a phone: watching a Claude Code agent session, swiping the circle key pad through arrow, Enter and Tab keys, then opening the flick keyboard" width="390" height="844" loading="lazy" decoding="async"></a>
             <figcaption><strong>Live demo</strong></figcaption>
           </figure>
           <figure class="tour-phone">
-            <img src="img/screen-mobile-keyboard.webp?v=2" alt="any-console on a phone showing the custom virtual keyboard with flick input, Esc, Tab, Ctrl and arrow keys over a live terminal session" width="780" height="1688" loading="lazy" decoding="async">
+            <a class="image-zoom" href="img/screen-mobile-keyboard.webp?v=2" title="Enlarge screenshot"><img src="img/screen-mobile-keyboard.webp?v=2" alt="any-console on a phone showing the custom virtual keyboard with flick input, Esc, Tab, Ctrl and arrow keys over a live terminal session" width="780" height="1688" loading="lazy" decoding="async"></a>
             <figcaption><strong>Flick keyboard</strong></figcaption>
           </figure>
           <figure class="tour-phone">
-            <img src="img/screen-circle-keypad.webp?v=2" alt="any-console circle key pad on a phone: a radial swipe menu over the terminal with arrow keys, Ctrl+C, Tab, Esc, Enter and shortcuts to Jobs and Workspace" width="780" height="1688" loading="lazy" decoding="async">
+            <a class="image-zoom" href="img/screen-circle-keypad.webp?v=2" title="Enlarge screenshot"><img src="img/screen-circle-keypad.webp?v=2" alt="any-console circle key pad on a phone: a radial swipe menu over the terminal with arrow keys, Ctrl+C, Tab, Esc, Enter and shortcuts to Jobs and Workspace" width="780" height="1688" loading="lazy" decoding="async"></a>
             <figcaption><strong>Circle key pad</strong> — swipe &amp; release</figcaption>
           </figure>
         </div>
@@ -930,7 +946,7 @@ section.block{padding:62px 0;border-top:1px solid var(--border)}.section-eyebrow
           <p>Inspect the diff, decide what to commit, and manage branches, history, push, pull, stash, merge, and rebase.</p>
         </div>
         <figure class="tour-media">
-          <img src="img/screen-git.webp?v=3" alt="any-console Git UI showing the uncommitted changes of a workspace as color-coded diffs, with tabs for files, history, and changes and Commit / Stash buttons" width="1600" height="738" loading="lazy" decoding="async">
+          <a class="image-zoom" href="img/screen-git.webp?v=3" title="Enlarge screenshot"><img src="img/screen-git.webp?v=3" alt="any-console Git UI showing the uncommitted changes of a workspace as color-coded diffs, with tabs for files, history, and changes and Commit / Stash buttons" width="1600" height="738" loading="lazy" decoding="async"></a>
         </figure>
       </div>
 
@@ -940,7 +956,7 @@ section.block{padding:62px 0;border-top:1px solid var(--border)}.section-eyebrow
           <p>Per-workspace jobs, one-tap runs, output streaming into the same session.</p>
         </div>
         <figure class="tour-media">
-          <img src="img/screen-jobs.webp?v=3" alt="any-console job runner listing the one-tap jobs of a workspace — Dev server, Run tests, Build, and Deploy — each with its own icon" width="1600" height="738" loading="lazy" decoding="async">
+          <a class="image-zoom" href="img/screen-jobs.webp?v=3" title="Enlarge screenshot"><img src="img/screen-jobs.webp?v=3" alt="any-console job runner listing the one-tap jobs of a workspace — Dev server, Run tests, Build, and Deploy — each with its own icon" width="1600" height="738" loading="lazy" decoding="async"></a>
         </figure>
       </div>
 
@@ -950,7 +966,7 @@ section.block{padding:62px 0;border-top:1px solid var(--border)}.section-eyebrow
           <p>Two workspaces in one view — vertical, horizontal, or grid.</p>
         </div>
         <figure class="tour-media">
-          <img src="img/screen-split.webp?v=2" alt="any-console split-pane view showing two tmux sessions side by side: a Claude Code agent session in one workspace and a git log in another" width="1600" height="360" loading="lazy" decoding="async">
+          <a class="image-zoom" href="img/screen-split.webp?v=2" title="Enlarge screenshot"><img src="img/screen-split.webp?v=2" alt="any-console split-pane view showing two tmux sessions side by side: a Claude Code agent session in one workspace and a git log in another" width="1600" height="360" loading="lazy" decoding="async"></a>
         </figure>
       </div>
     </div>
@@ -1223,6 +1239,20 @@ section.block{padding:62px 0;border-top:1px solid var(--border)}.section-eyebrow
   </div>
 </footer>
 
+<dialog class="image-lightbox" id="image-lightbox" aria-label="Enlarged screenshot">
+  <div class="image-lightbox-toolbar">
+    <p class="image-lightbox-caption" id="image-lightbox-caption"></p>
+    <div class="image-lightbox-actions">
+      <button type="button" id="image-lightbox-size" aria-pressed="false">Original size</button>
+      <a id="image-lightbox-open" target="_blank" rel="noopener noreferrer">Open image</a>
+      <button type="button" id="image-lightbox-close" autofocus aria-label="Close enlarged screenshot">Close ×</button>
+    </div>
+  </div>
+  <div class="image-lightbox-stage" id="image-lightbox-stage">
+    <img id="image-lightbox-img" alt="">
+  </div>
+</dialog>
+
 <script>
   const nav = document.getElementById('nav');
   window.addEventListener('scroll', () => {
@@ -1254,6 +1284,43 @@ section.block{padding:62px 0;border-top:1px solid var(--border)}.section-eyebrow
     });
   });
 
+
+  const lightbox = document.getElementById('image-lightbox');
+  const lightboxImage = document.getElementById('image-lightbox-img');
+  const lightboxCaption = document.getElementById('image-lightbox-caption');
+  const lightboxStage = document.getElementById('image-lightbox-stage');
+  const lightboxSize = document.getElementById('image-lightbox-size');
+  const lightboxOpen = document.getElementById('image-lightbox-open');
+  let lastImageLink;
+  function setOriginalSize(original) {
+    lightboxStage.classList.toggle('is-original', original);
+    lightboxSize.setAttribute('aria-pressed', String(original));
+    lightboxSize.textContent = original ? 'Fit to screen' : 'Original size';
+    lightboxStage.scrollTo(0, 0);
+  }
+  document.querySelectorAll('.image-zoom').forEach(link => {
+    link.addEventListener('click', event => {
+      if (typeof lightbox.showModal !== 'function' || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (lightbox.open) return;
+      lastImageLink = link;
+      const image = link.querySelector('img');
+      lightboxImage.src = image.currentSrc || link.href;
+      lightboxImage.alt = image.alt;
+      lightboxCaption.textContent = image.alt;
+      lightboxOpen.href = link.href;
+      setOriginalSize(false);
+      lightbox.showModal();
+    });
+  });
+  lightboxSize.addEventListener('click', () => setOriginalSize(lightboxSize.getAttribute('aria-pressed') !== 'true'));
+  document.getElementById('image-lightbox-close').addEventListener('click', () => lightbox.close());
+  lightbox.addEventListener('click', event => { if (event.target === lightbox) lightbox.close(); });
+  lightbox.addEventListener('close', () => {
+    lightboxImage.removeAttribute('src');
+    lightboxOpen.removeAttribute('href');
+    lastImageLink?.focus();
+  });
 </script>
 
 </body>
