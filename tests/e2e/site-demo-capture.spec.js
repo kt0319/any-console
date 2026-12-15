@@ -44,29 +44,29 @@ test("capture real UI in an isolated sample project", async ({ page, context, re
       await expect(page.locator(".tab-btn.active", { hasText: name })).toBeVisible({timeout:10000});
     }
     const term = page.locator(".xterm >> visible=true").first();
-    await term.click();
+    await term.click({timeout:15000}); console.log("terminal focused");
     await page.waitForTimeout(1000);
-    await page.keyboard.type("npm test");
+    await page.keyboard.type("npm test"); console.log("test command typed");
     await page.keyboard.press("Enter");
     await expect(term).toContainText("search returns matching products", {timeout:15000});
     await page.waitForTimeout(1000);
     const list = page.locator(".session-sidebar-list >> visible=true").first();
     if (!(await list.count())) await page.locator(".mdi-menu >> visible=true").first().click();
     await expect(list).toBeVisible({timeout:10000});
-    await page.screenshot({path:path.join(output,"sidebar.png"),animations:"disabled"});
+    await page.screenshot({path:path.join(output,"sidebar.png"),animations:"disabled"}); console.log("sidebar captured");
     // Sidebar screenshot is a verified view of the disposable real application.
-    if (await list.isVisible()) await page.locator(".mdi-menu >> visible=true").first().click();
+    if (await list.isVisible()) { await page.getByRole("button",{name:"Hide session list"}).click({timeout:10000}); await expect(list).toBeHidden({timeout:10000}); } console.log("sidebar closed");
     await page.waitForTimeout(5000);
     fs.appendFileSync(path.join(primary,"README.md"), "\nProduct search is ready.\n");
     git(primary,"add",".");
     git(primary,"commit","-m","Improve product search");
     await expect(page.locator(".pill-branch-btn .push-count").first()).toBeVisible({timeout:30000});
-    await expect(page.locator(".pill-peek-wide").first()).toBeHidden({timeout:15000});
+    await expect(page.locator(".pill-peek-wide >> visible=true").first()).toBeHidden({timeout:15000}); console.log("ready to push");
     const frameDir=path.join(output,"frames"); fs.mkdirSync(frameDir);
     let pushed=false, seen=false;
     for(let i=0;i<95;i++){
       if(i===8){git(primary,"push","-q","origin","main");pushed=true;}
-      if(pushed && await page.locator(".pill-peek-wide").first().isVisible()) seen=true;
+      if(pushed && await page.locator(".pill-peek-wide >> visible=true").first().isVisible()) seen=true;
       await page.screenshot({path:path.join(frameDir,`frame-${String(i).padStart(3,"0")}.png`),clip:{x:460,y:0,width:980,height:220}});
       await page.waitForTimeout(75);
     }
