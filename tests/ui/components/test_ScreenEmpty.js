@@ -98,6 +98,27 @@ describe("ScreenEmpty: phone pairing shortcut", () => {
     expect(item.find(".screen-empty-menu-item-done").exists()).toBe(false);
   });
 
+  it("shows the Full Disk Access item only when the server reports it", async () => {
+    const layoutStore = useLayoutStore();
+    layoutStore.isTabBarAtBottom = false;
+    mockApi({ authRequired: false, devices: [] });
+    wrapper = mount(ScreenEmpty, { attachTo: document.body });
+    await flushPromises();
+    expect(wrapper.text()).not.toContain("Full Disk Access");
+    wrapper.unmount();
+
+    apiGetMock.mockImplementation(async (url) => {
+      if (url === "/settings/auth") return { ok: true, data: { auth_required: false } };
+      if (url === "/system/info") return { ok: true, data: { gh_authenticated: true, full_disk_access: false, server_binary: "/opt/any-console-server" } };
+      return { ok: false, data: null };
+    });
+    wrapper = mount(ScreenEmpty, { attachTo: document.body });
+    await flushPromises();
+    const item = wrapper.findAll("button").find((b) => b.text().includes("Full Disk Access"));
+    expect(item).toBeTruthy();
+    expect(item.find(".screen-empty-menu-check").exists()).toBe(false);
+  });
+
   it("hides the shortcut when authentication is disabled", async () => {
     const layoutStore = useLayoutStore();
     layoutStore.isTabBarAtBottom = false;

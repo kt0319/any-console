@@ -303,6 +303,24 @@ async fn gh_auth_user() -> Option<String> {
     }
 }
 
+/// TCC 保護下の `~/Library/Safari` を読めるかで FDA の付与有無を判定する（macOS 以外・ディレクトリ無しは None）。
+fn full_disk_access_from_probe(probe: std::io::Result<()>) -> Option<bool> {
+    match probe {
+        Ok(()) => Some(true),
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Some(false),
+        Err(_) => None,
+    }
+}
+
+fn detect_full_disk_access() -> Option<bool> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    let home = std::env::var_os("HOME")?;
+    let probe = std::fs::read_dir(std::path::Path::new(&home).join("Library/Safari")).map(|_| ());
+    full_disk_access_from_probe(probe)
+}
+
 pub async fn info(State(state): State<Arc<AppState>>, _auth: RequireAuth) -> Json<Value> {
     let root = &state.paths.project_root;
     let mut info = Map::new();
@@ -357,6 +375,15 @@ pub async fn info(State(state): State<Arc<AppState>>, _auth: RequireAuth) -> Jso
         "preview_https_enabled".into(),
         Value::Bool(crate::settings::preview_https_enabled(&state.config)),
     );
+    if let Some(granted) = detect_full_disk_access() {
+        info.insert("full_disk_access".into(), Value::Bool(granted));
+        if let Ok(exe) = std::env::current_exe() {
+            info.insert(
+                "server_binary".into(),
+                Value::String(exe.to_string_lossy().into_owned()),
+            );
+        }
+    }
     let gh_user = gh_auth_user().await;
     info.insert("gh_authenticated".into(), Value::Bool(gh_user.is_some()));
     if let Some(user) = gh_user {
@@ -368,6 +395,20 @@ pub async fn info(State(state): State<Arc<AppState>>, _auth: RequireAuth) -> Jso
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn full_disk_access_probe_classification() {
+        use std::io::{Error, ErrorKind};
+        assert_eq!(full_disk_access_from_probe(Ok(())), Some(true));
+        assert_eq!(
+            full_disk_access_from_probe(Err(Error::from(ErrorKind::PermissionDenied))),
+            Some(false)
+        );
+        assert_eq!(
+            full_disk_access_from_probe(Err(Error::from(ErrorKind::NotFound))),
+            None
+        );
+    }
 
     #[test]
     fn https_endpoint_prefers_443() {

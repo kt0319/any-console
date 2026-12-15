@@ -106,7 +106,7 @@ const pinnedJobs = computed(() => recentJobs.value.filter((j) => j.pinned));
 const { apiGet } = useApi();
 const { confirm } = useConfirm();
 const layoutStore = useLayoutStore();
-const serverInfo = ref<{ hostname?: string, version?: string, gh_authenticated?: boolean, tailscale?: { https_cert?: { expires_at: number } }, preview_https?: boolean, preview_https_enabled?: boolean } | null>(null);
+const serverInfo = ref<{ hostname?: string, version?: string, gh_authenticated?: boolean, tailscale?: { https_cert?: { expires_at: number } }, full_disk_access?: boolean, server_binary?: string, preview_https?: boolean, preview_https_enabled?: boolean } | null>(null);
 
 // Setup 項目は完了後も消さず、チェックマークで完了を示す（設定済みの内容を見返せるように）。
 const authRequired = ref(false);
@@ -148,6 +148,10 @@ const eligiblePreviewHttps = computed(() =>
 );
 const donePreviewHttps = computed(() => serverInfo.value?.preview_https === true);
 
+// macOS サーバのみ値が来る。未付与でも動くが、保護フォルダごとの許可ダイアログを避けるために促す。
+const eligibleFullDiskAccess = computed(() => serverInfo.value?.full_disk_access !== undefined);
+const doneFullDiskAccess = computed(() => serverInfo.value?.full_disk_access === true);
+
 // テンプレート表示・全完了判定・セクション表示可否の3箇所で共有する一覧
 const setupItems = computed(() => [
   { eligible: eligibleHttpsSetup.value, done: doneHttpsSetup.value, icon: "mdi-lock-outline", label: "Set up HTTPS", onClick: showHttpsInstructions },
@@ -156,6 +160,7 @@ const setupItems = computed(() => [
   { eligible: eligiblePwaInstall.value, done: donePwaInstall.value, icon: "mdi-cellphone-arrow-down", label: "Install as app", onClick: installPwa },
   { eligible: eligiblePhonePairing.value, done: donePhonePairing.value, icon: "mdi-cellphone", label: "Open on your phone", onClick: openPhonePairing },
   { eligible: eligibleEnableNotifications.value, done: doneEnableNotifications.value, icon: "mdi-bell-outline", label: "Enable notifications", onClick: enableNotifications },
+  { eligible: eligibleFullDiskAccess.value, done: doneFullDiskAccess.value, icon: "mdi-folder-key-outline", label: "Full Disk Access", onClick: showFullDiskAccessInstructions },
   { eligible: eligibleGhAuth.value, done: doneGhAuth.value, icon: "mdi-github", label: "Log in to GitHub CLI", onClick: showGhAuthInstructions },
 ].filter((item) => item.eligible));
 
@@ -229,6 +234,18 @@ async function showPreviewHttpsInstructions() {
 async function showGhAuthInstructions() {
   await confirm(
     "Run \"gh auth login\" on the server (via SSH) so GitHub PR/Actions info can be fetched for your workspaces.",
+    { ok: { label: "Got it" } },
+  );
+}
+
+async function showFullDiskAccessInstructions() {
+  const binary = serverInfo.value?.server_binary ?? "the any-console-server binary";
+  const granted = serverInfo.value?.full_disk_access === true;
+  await confirm(
+    granted
+      ? "Full Disk Access is granted to the server, so macOS will not ask per-folder permission for Desktop, Documents, Downloads or iCloud Drive."
+      : "On the server Mac, open System Settings > Privacy & Security > Full Disk Access and add \"" + binary + "\", then restart any-console. "
+        + "This stops macOS from asking permission once per protected folder (Desktop, Documents, Downloads, iCloud Drive). It is optional.",
     { ok: { label: "Got it" } },
   );
 }
