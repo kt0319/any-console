@@ -36,17 +36,8 @@
 
 .session-sidebar-row1,
 .session-sidebar-row2 {
-  min-height: 44px;
+  min-height: 46px;
   padding: 0 12px;
-}
-
-/* 行2は誤タップを避けるため上下に余白を持たせ、その分行1を低くして両者が離れすぎないようにする。 */
-.session-sidebar-row1 {
-  min-height: 40px;
-}
-
-.session-sidebar-row2 {
-  min-height: 56px;
 }
 
 .session-sidebar-li:active .session-sidebar-row1:not(.active),
