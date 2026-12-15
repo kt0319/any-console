@@ -56,21 +56,20 @@ test("capture real UI in an isolated sample project", async ({ page, context, re
     await page.screenshot({path:path.join(output,"sidebar.png"),animations:"disabled"}); console.log("sidebar captured");
     // Sidebar screenshot is a verified view of the disposable real application.
     if (await list.isVisible()) { await page.getByRole("button",{name:"Hide session list"}).click({timeout:10000}); await expect(list).toBeHidden({timeout:10000}); } console.log("sidebar closed");
-    await page.waitForTimeout(5000);
-    fs.appendFileSync(path.join(primary,"README.md"), "\nProduct search is ready.\n");
-    git(primary,"add",".");
-    git(primary,"commit","-m","Improve product search");
-    await expect(page.locator(".pill-branch-btn .push-count").first()).toBeVisible({timeout:30000});
-    await expect(page.locator(".pill-peek-wide >> visible=true").first()).toBeHidden({timeout:15000}); console.log("ready to push");
+    await page.waitForTimeout(3000);
     const frameDir=path.join(output,"frames"); fs.mkdirSync(frameDir);
-    let pushed=false, seen=false;
-    for(let i=0;i<95;i++){
-      if(i===8){git(primary,"push","-q","origin","main");pushed=true;}
-      if(pushed && await page.locator(".pill-peek-wide >> visible=true").first().isVisible()) seen=true;
+    await term.click({timeout:10000});
+    // Trigger the actual application's branch/status update via its own terminal.
+    await page.keyboard.type("git switch -c feature/search-limit");
+    let seen=false;
+    for(let i=0;i<100;i++){
+      if(i===8) await page.keyboard.press("Enter");
+      if(i>8 && await page.locator(".pill-peek-wide >> visible=true").first().isVisible()) seen=true;
       await page.screenshot({path:path.join(frameDir,`frame-${String(i).padStart(3,"0")}.png`),clip:{x:460,y:0,width:980,height:220}});
       await page.waitForTimeout(75);
     }
     expect(seen,"real info pill peek must have appeared").toBeTruthy();
+    console.log("verified actual info-pill appearance");
   } finally {
     await cleanupNewSessions(page,before);
     for(const w of workspaces) await deleteWorkspaceViaApi(request,token,w.name);

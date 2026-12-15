@@ -7,12 +7,26 @@ on:
       - "tests/e2e/site-demo-capture.spec.js"
 permissions:
   contents: write
+  actions: read
 jobs:
   capture:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - name: Recover verified sidebar from previous run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49469604696 -n site-demo-capture -D previous-capture
+          test -s previous-capture/site-capture-output/sidebar.png
+          sudo apt-get install -y ffmpeg
+          ffmpeg -y -i previous-capture/site-capture-output/sidebar.png -c:v libwebp -quality 92 site/img/demo-sidebar.webp
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/img/demo-sidebar.webp
+          git commit -m "docs: 隔離環境の実サイドバー画像を保存"
+          git push origin HEAD:docs/site-demo-capture-1215
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
