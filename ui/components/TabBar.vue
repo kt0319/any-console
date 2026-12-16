@@ -74,7 +74,7 @@
     >
       <span :class="['mdi', isSettingsOpen ? 'mdi-close' : 'mdi-cog']"></span>
     </button>
-  </div>
+    </div>
 </template>
 
 <script setup lang="ts">
@@ -149,10 +149,16 @@ function updateScrollFade() {
   canScrollRight.value = el.scrollLeft < el.scrollWidth - el.clientWidth - 1;
 }
 
-// iOS はバックグラウンドのページを読み直すことがあるため、保存した位置へ戻す。
-let pendingScrollLeft = Number(safeStringLoad(LS_KEY_TAB_BAR_SCROLL)) || 0;
+// iOS はアプリの切り替え時に画面幅を一時的に変えたりページを読み直したりして、位置が失われる。
+let savedScrollLeft = Number(safeStringLoad(LS_KEY_TAB_BAR_SCROLL)) || 0;
+let pendingScrollLeft = savedScrollLeft;
+let observedSize = "";
 
-// 読み込み直後はタブ列が伸び切っておらず途中の位置で止まるため、届くまで幅の変化のたびに繰り返す。
+function tabBarSize(el: HTMLElement) {
+  return `${el.clientWidth}/${el.scrollWidth}`;
+}
+
+// 読み込み直後などはタブ列が伸び切っておらず途中の位置で止まるため、届くまで幅の変化のたびに繰り返す。
 function restoreScrollLeft() {
   const el = tabListEl.value;
   if (!pendingScrollLeft || !el || !sortedItems.value.length) return;
@@ -166,13 +172,26 @@ function cancelScrollRestore() {
 
 function onTabBarScroll() {
   updateScrollFade();
-  if (!pendingScrollLeft && tabListEl.value) safeStringSave(LS_KEY_TAB_BAR_SCROLL, String(tabListEl.value.scrollLeft));
+  const el = tabListEl.value;
+  // 幅の変化で切り詰められた位置は、利用者の操作ではないので保存しない。
+  if (!el || pendingScrollLeft || tabBarSize(el) !== observedSize) return;
+  savedScrollLeft = el.scrollLeft;
+  safeStringSave(LS_KEY_TAB_BAR_SCROLL, String(savedScrollLeft));
 }
 
 function onTabBarResize() {
+  if (tabListEl.value) observedSize = tabBarSize(tabListEl.value);
+  pendingScrollLeft = savedScrollLeft;
   restoreScrollLeft();
   updateScrollFade();
 }
+
+// 裏にいる間に幅が変わって元に戻ると ResizeObserver が呼ばれないため、復帰時にも戻す。
+function onVisibilityChange() {
+  if (!document.hidden) onTabBarResize();
+}
+onMounted(() => document.addEventListener("visibilitychange", onVisibilityChange));
+onBeforeUnmount(() => document.removeEventListener("visibilitychange", onVisibilityChange));
 
 let tabBarResizeObserver: ResizeObserver | null = null;
 watch(tabListEl, (el) => {
@@ -182,12 +201,11 @@ watch(tabListEl, (el) => {
   tabBarResizeObserver = new ResizeObserver(onTabBarResize);
   tabBarResizeObserver.observe(el);
   if (tabsEl.value) tabBarResizeObserver.observe(tabsEl.value);
-  updateScrollFade();
+  onTabBarResize();
 }, { immediate: true });
 
 // コンテナ幅不変でタブ数だけ変わるケースは ResizeObserver で検知できない
 watch(() => sortedItems.value.length, () => nextTick(onTabBarResize));
-onMounted(restoreScrollLeft);
 
 onBeforeUnmount(() => {
   tabBarResizeObserver?.disconnect();

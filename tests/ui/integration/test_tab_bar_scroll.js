@@ -34,6 +34,7 @@ describe("TabBar: スクロール位置", () => {
 
   it("スクロールした位置を保存する", async () => {
     const bar = mountTabBar().find(".tab-bar");
+    await flushPromises();
     bar.element.scrollLeft = 120;
     await bar.trigger("scroll");
     expect(localStorage.getItem(LS_KEY_TAB_BAR_SCROLL)).toBe("120");
@@ -46,5 +47,22 @@ describe("TabBar: スクロール位置", () => {
     await mounted.setProps({ tabs });
     await flushPromises();
     expect(mounted.find(".tab-bar").element.scrollLeft).toBe(120);
+  });
+
+  it("幅が変わって切り詰められた位置は保存せず、復帰時に戻す", async () => {
+    const mounted = mountTabBar();
+    await mounted.setProps({ tabs });
+    await flushPromises();
+    const bar = mounted.find(".tab-bar");
+    bar.element.scrollLeft = 120;
+    await bar.trigger("scroll");
+
+    Object.defineProperty(bar.element, "clientWidth", { configurable: true, get: () => 900 });
+    bar.element.scrollLeft = 0;
+    await bar.trigger("scroll");
+    expect(localStorage.getItem(LS_KEY_TAB_BAR_SCROLL)).toBe("120");
+
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(bar.element.scrollLeft).toBe(120);
   });
 });
