@@ -25,9 +25,11 @@
       class="tab-bar"
       :style="tabBarFadeStyle"
       @keydown="onTabListKeydown"
-      @scroll="updateScrollFade"
+      @scroll="onTabBarScroll"
+      @pointerdown="cancelScrollRestore"
+      @wheel.passive="cancelScrollRestore"
     >
-      <div class="tab-bar-tabs" role="tablist" aria-label="Open terminal tabs">
+      <div ref="tabsEl" class="tab-bar-tabs" role="tablist" aria-label="Open terminal tabs">
         <div
           v-for="group in tabGroups"
           :key="group.key"
@@ -76,7 +78,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch, type PropType } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type PropType } from "vue";
 import TabItem from "./TabItem.vue";
 import CommandPaletteInput from "./CommandPaletteInput.vue";
 import { useTerminalStore, type TerminalTab } from "../stores/terminal.ts";
@@ -89,7 +91,8 @@ import { emit } from "../app-bridge.ts";
 import { nextTabIndex } from "../utils/tab-nav.ts";
 import { groupTabsByBaseWorkspace } from "../utils/worktree.ts";
 import { scrollFadeMaskImage } from "../utils/scroll-fade.ts";
-import { TAB_BAR_FADE_WIDTH_PX } from "../utils/constants.ts";
+import { safeStringLoad, safeStringSave } from "../utils/storage.ts";
+import { LS_KEY_TAB_BAR_SCROLL, TAB_BAR_FADE_WIDTH_PX } from "../utils/constants.ts";
 
 const terminalStore = useTerminalStore();
 // TabItem がジョブアイコンを省くかの判定に使う。
@@ -101,6 +104,7 @@ const props = defineProps({
 });
 
 const tabListEl = ref<HTMLElement | null>(null);
+const tabsEl = ref<HTMLElement | null>(null);
 const activeTabId = computed(() => terminalStore.activeTabId);
 const isTabBarAtBottom = computed(() => layoutStore.isTabBarAtBottom);
 // サイドバーのインライン/全面オーバーレイ切替と同じ基準。TabItem.vue のラベル表示可否にも使う
@@ -145,18 +149,45 @@ function updateScrollFade() {
   canScrollRight.value = el.scrollLeft < el.scrollWidth - el.clientWidth - 1;
 }
 
+// iOS はバックグラウンドのページを読み直すことがあるため、保存した位置へ戻す。
+let pendingScrollLeft = Number(safeStringLoad(LS_KEY_TAB_BAR_SCROLL)) || 0;
+
+// 読み込み直後はタブ列が伸び切っておらず途中の位置で止まるため、届くまで幅の変化のたびに繰り返す。
+function restoreScrollLeft() {
+  const el = tabListEl.value;
+  if (!pendingScrollLeft || !el || !sortedItems.value.length) return;
+  el.scrollLeft = pendingScrollLeft;
+  if (Math.abs(el.scrollLeft - pendingScrollLeft) < 1) pendingScrollLeft = 0;
+}
+
+function cancelScrollRestore() {
+  pendingScrollLeft = 0;
+}
+
+function onTabBarScroll() {
+  updateScrollFade();
+  if (!pendingScrollLeft && tabListEl.value) safeStringSave(LS_KEY_TAB_BAR_SCROLL, String(tabListEl.value.scrollLeft));
+}
+
+function onTabBarResize() {
+  restoreScrollLeft();
+  updateScrollFade();
+}
+
 let tabBarResizeObserver: ResizeObserver | null = null;
 watch(tabListEl, (el) => {
   tabBarResizeObserver?.disconnect();
   tabBarResizeObserver = null;
   if (!el) return;
-  tabBarResizeObserver = new ResizeObserver(updateScrollFade);
+  tabBarResizeObserver = new ResizeObserver(onTabBarResize);
   tabBarResizeObserver.observe(el);
+  if (tabsEl.value) tabBarResizeObserver.observe(tabsEl.value);
   updateScrollFade();
 }, { immediate: true });
 
 // コンテナ幅不変でタブ数だけ変わるケースは ResizeObserver で検知できない
-watch(() => sortedItems.value.length, () => nextTick(updateScrollFade));
+watch(() => sortedItems.value.length, () => nextTick(onTabBarResize));
+onMounted(restoreScrollLeft);
 
 onBeforeUnmount(() => {
   tabBarResizeObserver?.disconnect();

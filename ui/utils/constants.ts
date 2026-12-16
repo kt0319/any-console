@@ -113,6 +113,7 @@ export const LS_KEY_SESSION_SIDEBAR_OPEN = "any_console_session_sidebar_open";
 export const LS_KEY_COLLAPSED_WORKSPACE_GROUPS = "any_console_collapsed_workspace_groups";
 export const LS_KEY_LAYOUT_PREFS = "any_console_layout_prefs";
 export const LS_KEY_NOTIF_PREFS = "notifPrefs";
+export const LS_KEY_TAB_BAR_SCROLL = "any_console_tab_bar_scroll";
 
 // フレーズ検出→プッシュ通知の猶予秒数のサーバ契約値
 // （server/src/settings.rs の PHRASE_NOTIFY_GRACE_SEC_MAX /
