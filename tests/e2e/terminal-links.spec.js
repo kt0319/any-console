@@ -42,5 +42,11 @@ test.describe("terminal links", () => {
     await next.click();
     await expect(page.locator(".path-preview-dialog")).toBeHidden();
     await expect(page.locator(".dialog-copy-input >> visible=true")).toHaveValue("https://example.com/x");
+
+    // 3 件目のプレビューに戻し、バーの操作で閉じることを確認する
+    await switcher.locator('[aria-label="Previous link"]').click();
+    await expect(page.locator(".path-preview-dialog")).toBeVisible();
+    await page.locator(".tab-bar .tab-btn").first().click();
+    await expect(page.locator(".path-preview-dialog")).toBeHidden();
   });
 });

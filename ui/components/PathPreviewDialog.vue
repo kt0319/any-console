@@ -65,7 +65,7 @@
 
 <script setup lang="ts">
 import { DIALOG_Z_INDEX_TOP, IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN } from "../utils/constants.ts";
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import BaseDialog from "./BaseDialog.vue";
 import DialogCloseButton from "./DialogCloseButton.vue";
 import DialogCopyField from "./DialogCopyField.vue";
@@ -177,6 +177,14 @@ async function openPath(requested: string) {
   }
   fileContent.value = withMediaUrl(data, terminalSessionOpenPathDownload(sessionId.value, requested));
 }
+
+// プレビューはバーに重ならないので、バーを操作したら閉じる。pointerup にするのは、
+// キーボードバーのキーは click が出ず、タブバーのスクロールでは pointercancel になって閉じないため。
+function closeOnBarPointerUp(e: PointerEvent) {
+  if (path.value && (e.target as Element).closest(".tab-bar, .active-tab-title, .keyboard-bar")) close();
+}
+onMounted(() => document.addEventListener("pointerup", closeOnBarPointerUp, true));
+onBeforeUnmount(() => document.removeEventListener("pointerup", closeOnBarPointerUp, true));
 
 useBusListener("terminal:path", ({ path: requested, sessionId: requestedSessionId }) => {
   sessionId.value = requestedSessionId;
