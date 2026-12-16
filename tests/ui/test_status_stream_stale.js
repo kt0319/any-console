@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { setActivePinia, createPinia } from "pinia";
+import { emit } from "../../ui/app-bridge.ts";
 import { useStatusStream } from "../../ui/composables/useStatusStream.ts";
 import { WS_STALE_THRESHOLD_MS } from "../../ui/utils/constants.ts";
 
@@ -38,5 +39,13 @@ describe("useStatusStream 半開き接続", () => {
     expect(sockets[0].close).toHaveBeenCalled();
     vi.advanceTimersByTime(WS_STALE_THRESHOLD_MS / 2);
     expect(sockets).toHaveLength(2);
+  });
+
+  it("resync で OPEN の接続を捨てて即座に張り直し、全量を受け取り直せる", () => {
+    const current = sockets.at(-1);
+    const count = sockets.length;
+    emit("status-stream:resync");
+    expect(current.close).toHaveBeenCalled();
+    expect(sockets).toHaveLength(count + 1);
   });
 });

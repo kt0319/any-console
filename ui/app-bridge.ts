@@ -23,6 +23,7 @@ export const BUS_EVENTS = Object.freeze([
   "session:jobBound",
   "session:workspaceBound",
   "settings:open",
+  "status-stream:resync",
   "tab:close",
   "tab:reconnect",
   "tab:select",

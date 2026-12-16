@@ -4,6 +4,7 @@ import { useTerminalStore } from "../stores/terminal.ts";
 import { useAgentStateStore } from "../stores/agent-state.ts";
 import { useTerminal } from "./useTerminal.ts";
 import { useSessionSync } from "./useSessionSync.ts";
+import { emit } from "../app-bridge.ts";
 import { SESSION_RESUME_COALESCE_MS } from "../utils/constants.ts";
 
 // TerminalBase.vue の defineExpose 相当（ScreenMain.vue の terminalBaseView と同形）。
@@ -44,6 +45,7 @@ export function useSessionResume({ terminalBaseView }: { terminalBaseView: Ref<T
       terminalStore.setTabFlag(tab.id, "reconnecting", true);
       terminalStore.setTabFlag(tab.id, "reconnectReason", "resume");
     }
+    emit("status-stream:resync");
 
     syncSessionsFromServer().then(() => {
       for (const tab of terminalStore.openTabs) {

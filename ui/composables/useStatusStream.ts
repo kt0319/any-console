@@ -75,15 +75,27 @@ export function useStatusStream() {
     staleTimer = null;
   }
 
+  function dropSocket() {
+    if (!socket) return;
+    socket.onopen = socket.onmessage = socket.onclose = null;
+    socket.close();
+    socket = null;
+    clearStaleTimer();
+    statusStreamSettled.value = false;
+  }
+
+  // サーバは状態を変化分しか送らないため、手元で消した後は接続し直して全量を受け取る。
+  function resync() {
+    dropSocket();
+    reconnectNow();
+  }
+
   // 半開き接続は OPEN のまま何も届かず onclose も来ないため、サーバの keepalive が途絶えたら張り直す。
   function armStaleTimer(ws: WebSocket) {
     clearStaleTimer();
     staleTimer = setTimeout(() => {
       debugLog("[StatusStream] stale");
-      ws.onopen = ws.onmessage = ws.onclose = null;
-      ws.close();
-      socket = null;
-      statusStreamSettled.value = false;
+      dropSocket();
       scheduleReconnect();
     }, WS_STALE_THRESHOLD_MS);
   }
@@ -190,6 +202,7 @@ export function useStatusStream() {
       sendViewing();
     });
     on("connectivity:back", () => reconnectNow());
+    on("status-stream:resync", resync);
     onGitHubWatchChange(sendWatchGitHub);
     watch(() => terminalStore.activeTabId, () => sendViewing());
   }

@@ -70,7 +70,8 @@ export function useTerminal() {
     const ws = new WebSocket(wsUrl);
     ws.binaryType = "arraybuffer";
     tab.ws = ws;
-    if ((tab._reconnectAttempts || 0) >= RECONNECTING_OVERLAY_MIN_ATTEMPTS) {
+    const clearsAgentState = (tab._reconnectAttempts || 0) >= RECONNECTING_OVERLAY_MIN_ATTEMPTS;
+    if (clearsAgentState) {
       useAgentStateStore().clearAgentState(tab.sessionId);
       terminalStore.setTabFlag(tab.id, "reconnecting", true);
       terminalStore.setTabFlag(tab.id, "reconnectReason", `retry ${tab._reconnectAttempts}`);
@@ -83,6 +84,7 @@ export function useTerminal() {
       // 最初のフレーム受信前に stale 判定されないよう open 時刻を記録する
       tab._lastWriteAt = performance.now();
       tab._reconnectAttempts = 0;
+      if (clearsAgentState) emit("status-stream:resync");
       fitTerminal(tab, { force: true });
       sendResize(tab);
       if (tab._pendingRedraw) {
