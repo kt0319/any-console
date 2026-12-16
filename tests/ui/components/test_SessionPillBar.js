@@ -11,7 +11,6 @@ import { expectNoA11yViolations } from "./axe-helper.js";
 function makePeek(peekingKey = "") {
   return {
     peekingKey: ref(peekingKey),
-    peekColorClass: ref(""),
     peekIconClass: ref("mdi-source-branch"),
     peekText: ref("changed"),
     peekSignature: ref("sig"),

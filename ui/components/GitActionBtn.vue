@@ -57,8 +57,8 @@ defineEmits(["action"]);
 
 .git-action-btn.pull-btn.has-count {
   color: var(--warning);
-  background: var(--warning-bg-20);
-  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .git-action-btn.push-btn {
@@ -74,8 +74,8 @@ defineEmits(["action"]);
 
 .git-action-btn.upstream-set-btn {
   color: var(--warning);
-  background: var(--warning-bg-20);
-  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .git-action-btn.running {

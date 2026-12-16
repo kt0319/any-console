@@ -144,6 +144,6 @@ onMounted(async () => {
 }
 
 .settings-menu-version-on {
-  color: var(--success);
+  color: var(--accent);
 }
 </style>

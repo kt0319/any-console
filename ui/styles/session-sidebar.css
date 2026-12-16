@@ -135,12 +135,12 @@
 }
 
 .session-sidebar-li.session-working:not(.active)::before {
-  /* アクティブ行の左インジケーター（var(--accent)）と見分けが付くよう、working 中は少し暗い色にする。 */
+  /* アクティブ行の左インジケーターと見分けが付くよう、working 中は灰色にする。 */
   background-image: linear-gradient(
     180deg,
     transparent 0%,
     transparent 10%,
-    color-mix(in srgb, var(--accent) 70%, black) 50%,
+    color-mix(in srgb, var(--ink) 40%, transparent) 50%,
     transparent 90%,
     transparent 100%
   );

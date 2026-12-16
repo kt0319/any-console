@@ -1,7 +1,6 @@
 <template>
   <div
     class="pill-chip pill-peek-wide"
-    :class="colorClass"
     role="button"
     tabindex="0"
     @pointerdown.stop
@@ -29,8 +28,8 @@
       >
         <template v-if="peekingKey === 'changes'">
           <span v-for="item in statusCountItems" :key="item.label" class="diff-status-count" :class="item.className">{{ item.count }}{{ item.label }}</span>
-          <span class="pill-peek-changes-plus">+{{ insertions }}</span>
-          <span class="pill-peek-changes-minus">-{{ deletions }}</span>
+          <span class="numstat-added">+{{ insertions }}</span>
+          <span class="numstat-deleted">-{{ deletions }}</span>
         </template>
         <template v-else-if="peekingKey === 'branch'">
           <template v-if="remoteResult">
@@ -41,7 +40,7 @@
           </template>
         </template>
         <template v-else-if="peekingKey === 'actions'">
-          <span class="pill-peek-actions-name">[{{ actionName }}]</span> <span class="pill-peek-actions-status">{{ actionStatusText }}</span>
+          <span>[{{ actionName }}]</span> <span class="pill-peek-actions-status">{{ actionStatusText }}</span>
         </template>
         <template v-else>{{ text }}</template>
       </span>
@@ -56,11 +55,10 @@ import type { RemoteResult } from "../utils/git-remote.ts";
 import { PILL_PEEK_DURATION_MS, PILL_MARQUEE_END_HOLD_MS } from "../utils/constants.ts";
 import { buildStatusCountItems } from "../utils/git.ts";
 
-// ピルの値が変化した時に一時表示する1本の長いピル。色・テキストは親（TerminalPane）が組み立て、ここは表示とマーキー判定のみ。
+// ピルの値が変化した時に一時表示する1本の長いピル。テキストは親（TerminalPane）が組み立て、ここは表示とマーキー判定のみ。
 
 const props = defineProps({
   peekingKey: { type: String, required: true },
-  colorClass: { type: [String, Array], default: "" },
   iconClass: { type: String, default: "" },
   text: { type: String, default: "" },
   // 内容が変化した時だけマーキーを再測定するための、キーごとの比較用シグネチャ。

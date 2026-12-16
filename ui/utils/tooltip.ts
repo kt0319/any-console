@@ -59,9 +59,9 @@ export function installTooltip() {
       padding: 5px 10px;
       font-size: 12px;
       line-height: 1.2;
-      color: var(--text-primary, #e0e4fc);
-      background: var(--bg-tertiary, #2f3347);
-      border: 1px solid var(--border, #3b4261);
+      color: var(--text-primary, #e8e8e8);
+      background: var(--bg-tertiary, #242424);
+      border: 1px solid var(--border, #363636);
       border-radius: var(--radius, 6px);
       box-shadow: 0 4px 12px var(--shadow);
       pointer-events: none;

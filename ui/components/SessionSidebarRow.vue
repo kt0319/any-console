@@ -91,7 +91,7 @@ const peek = usePeekPills({
   gap: 4px;
   flex-shrink: 0;
   padding: 0 10px;
-  color: var(--text-muted);
+  color: var(--accent);
   font-size: 13px;
   cursor: pointer;
 }

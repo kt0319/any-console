@@ -1,0 +1,124 @@
+/* highlight.js の tokyo-night-dark / light（BSD-3-Clause）と同じ割り当てを、テーマで切り替わる変数で書いたもの。 */
+:root {
+  --syn-comment: #777777;
+  --syn-red: #f7768e;
+  --syn-orange: #ff9e64;
+  --syn-yellow: #e0af68;
+  --syn-cyan: #2ac3de;
+  --syn-light-blue: #7dcfff;
+  --syn-teal: #73daca;
+  --syn-green: #9ece6a;
+  --syn-blue: #7aa2f7;
+  --syn-magenta: #bb9af7;
+  --syn-fg: #d4d4d4;
+  --syn-text: #a8a8a8;
+}
+
+code.hljs {
+  padding: 3px 5px;
+}
+
+pre code.hljs {
+  display: block;
+  overflow-x: auto;
+  padding: 1em;
+}
+
+/*  Comment */
+.hljs-meta,
+.hljs-comment {
+  color: var(--syn-comment)
+}
+/* Red */
+/*INFO: This keyword, HTML elements, Regex group symbol, CSS units, Terminal Red */
+.hljs-tag,
+.hljs-doctag,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-template-tag,
+.hljs-selector-pseudo,
+.hljs-selector-attr,
+.hljs-variable.language_,
+.hljs-deletion {
+  color: var(--syn-red)
+}
+/*Orange */
+/*INFO: Number and Boolean constants, Language support constants */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-number,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-link {
+  color: var(--syn-orange)
+}
+/*  Yellow */
+/* INFO:  	Function parameters, Regex character sets, Terminal Yellow */
+.hljs-built_in,
+.hljs-attribute {
+  color: var(--syn-yellow)
+}
+/* cyan */
+/* INFO: Language support functions, CSS HTML elements */
+.hljs-selector-tag {
+  color: var(--syn-cyan)
+}
+/* light blue */
+/* INFO: Object properties, Regex quantifiers and flags, Markdown headings, Terminal Cyan, Markdown code, Import/export keywords */
+.hljs-keyword,
+.hljs-title.function_,
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.class_.inherited__,
+.hljs-subst,
+.hljs-property {
+  color: var(--syn-light-blue)
+}
+/*Green*/
+/* INFO: Object literal keys, Markdown links, Terminal Green */
+.hljs-selector-tag {
+  color: var(--syn-teal)
+}
+/*Green(er) */
+/* INFO: Strings, CSS class names */
+.hljs-quote,
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+  color: var(--syn-green)
+}
+/* Blue */
+/* INFO:  	Function names, CSS property names, Terminal Blue */
+.hljs-code,
+.hljs-formula,
+.hljs-section {
+  color: var(--syn-blue)
+}
+/* Magenta */
+/*INFO: Control Keywords, Storage Types, Regex symbols and operators, HTML Attributes, Terminal Magenta */
+.hljs-name,
+.hljs-keyword,
+.hljs-operator,
+.hljs-keyword,
+.hljs-char.escape_,
+.hljs-attr {
+  color: var(--syn-magenta)
+}
+/* white*/
+/* INFO: Variables, Class names, Terminal White */
+.hljs-punctuation {
+  color: var(--syn-fg)
+}
+.hljs {
+  background: var(--bg-primary);
+  color: var(--syn-text)
+}
+.hljs-emphasis {
+  font-style: italic
+}
+.hljs-strong {
+  font-weight: bold
+}

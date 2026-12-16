@@ -154,9 +154,9 @@ function resetAll() {
 }
 
 .terminal-settings-segmented-btn.active {
-  border-color: var(--accent, #82aaff);
+  border-color: var(--accent);
   background: var(--accent-bg-12);
-  color: var(--accent, #82aaff);
+  color: var(--accent);
 }
 
 .terminal-settings-actions {

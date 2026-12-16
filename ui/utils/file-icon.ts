@@ -83,7 +83,7 @@ const NF_NAME_MAP: Record<string, string[]> = {
 };
 
 const DIR_ICON = ["\u{F024B}", "#e8a735"];
-const SYMLINK_ICON = ["\u{EB15}", "#7aa2f7"];
+const SYMLINK_ICON = ["\u{EB15}", "var(--accent)"];
 const DEFAULT_ICON = ["\u{F0219}", "#6d8086"];
 
 function iconSpan(code: string, color: string): string {

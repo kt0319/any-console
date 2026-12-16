@@ -7,7 +7,6 @@
           v-if="peek.peekingKey.value"
           :key="peek.peekingKey.value"
           :peeking-key="peek.peekingKey.value"
-          :color-class="peek.peekColorClass.value"
           :icon-class="peek.peekIconClass.value"
           :text="peek.peekText.value"
           :signature="peek.peekSignature.value"

@@ -194,16 +194,16 @@ const tabs = computed(() => {
     {
       key: "files",
       icon: filesBrowsing.value ? "mdi-folder-open-outline" : "mdi-folder-outline",
-      iconColor: "var(--teal)",
+      iconColor: "var(--accent)",
       label: "Files",
     },
-    { key: "history", icon: "mdi-source-branch", label: "History", iconColor: "var(--success)", hidden: !isGit },
-    { key: "changes", icon: "mdi-file-document-multiple-outline", label: "Changes", count: changesCount.value || 0, showCount: false, iconColor: changesCount.value ? "var(--amber)" : undefined, hidden: !isGit },
-    { key: "issues", icon: "mdi-ticket-confirmation-outline", label: "Issues", count: issuesCount.value || 0, showCount: false, iconColor: issuesCount.value ? "var(--amber)" : undefined, hidden: !isGit || !hasGitHub.value || !issuesCount.value },
-    { key: "prs", icon: "mdi-source-pull", label: "PRs", count: prsCount.value || 0, showCount: false, iconColor: hasBranchPR.value ? "var(--purple)" : undefined, hidden: !isGit || !hasGitHub.value || !prsCount.value },
-    { key: "actions", icon: "mdi-cog-play-outline", label: "Actions", iconColor: hasRunningAction.value ? "var(--brown)" : undefined, hidden: !isGit || !hasGitHub.value },
-    { key: "docker", icon: "mdi-docker", label: "Docker", iconColor: hasDocker.value ? "var(--docker-blue)" : undefined, hidden: !workspaceStore.currentWorkspace?.has_compose_file },
-    { key: "dispatch", icon: "mdi-inbox-arrow-down-outline", label: "Dispatch", iconColor: dispatchPendingCount.value ? "var(--pink)" : undefined, count: dispatchPendingCount.value || 0, hidden: !!terminalSessionId.value || (!dispatchPendingCount.value && !dispatchRecentCount.value) },
+    { key: "history", icon: "mdi-source-branch", label: "History", iconColor: "var(--accent)", hidden: !isGit },
+    { key: "changes", icon: "mdi-file-document-multiple-outline", label: "Changes", count: changesCount.value || 0, showCount: false, iconColor: changesCount.value ? "var(--accent)" : undefined, hidden: !isGit },
+    { key: "issues", icon: "mdi-ticket-confirmation-outline", label: "Issues", count: issuesCount.value || 0, showCount: false, iconColor: issuesCount.value ? "var(--accent)" : undefined, hidden: !isGit || !hasGitHub.value || !issuesCount.value },
+    { key: "prs", icon: "mdi-source-pull", label: "PRs", count: prsCount.value || 0, showCount: false, iconColor: hasBranchPR.value ? "var(--accent)" : undefined, hidden: !isGit || !hasGitHub.value || !prsCount.value },
+    { key: "actions", icon: "mdi-cog-play-outline", label: "Actions", iconColor: hasRunningAction.value ? "var(--accent)" : undefined, hidden: !isGit || !hasGitHub.value },
+    { key: "docker", icon: "mdi-docker", label: "Docker", iconColor: hasDocker.value ? "var(--accent)" : undefined, hidden: !workspaceStore.currentWorkspace?.has_compose_file },
+    { key: "dispatch", icon: "mdi-inbox-arrow-down-outline", label: "Dispatch", iconColor: dispatchPendingCount.value ? "var(--accent)" : undefined, count: dispatchPendingCount.value || 0, hidden: !!terminalSessionId.value || (!dispatchPendingCount.value && !dispatchRecentCount.value) },
     { key: "select", icon: "mdi-content-copy", label: "Select & Copy" },
   ];
   return list.filter((t) => !t.hidden);
@@ -476,7 +476,7 @@ onMounted(() => {
   cursor: pointer;
   flex-shrink: 0;
   position: relative;
-  opacity: 0.6;
+  opacity: 0.9;
 }
 
 .workspace-tab.active {

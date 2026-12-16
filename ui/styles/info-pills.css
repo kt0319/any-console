@@ -85,43 +85,12 @@
   color: var(--text-muted);
 }
 
-.pill-peek-pink .pill-peek-icon,
-.pill-peek-pink .pill-peek-text { color: var(--pink); }
-.pill-peek-warning .pill-peek-icon,
-.pill-peek-warning .pill-peek-text { color: var(--warning); }
-.pill-peek-purple .pill-peek-icon,
-.pill-peek-purple .pill-peek-text { color: var(--purple); }
-.pill-peek-success .pill-peek-icon,
-.pill-peek-success .pill-peek-text { color: var(--success); }
-/* Dev Server は通常ピルと同じライム色をアイコンだけに使う。 */
-.pill-peek-lime .pill-peek-icon { color: var(--lime); }
-/* Actions はアイコンをブラウン固定、名前部分は白、ステータス部分だけ ACTIONS_STATUS_COLOR_BUCKET の色+bold。 */
-.pill-peek-brown .pill-peek-icon { color: var(--brown); }
-/* Docker は公式ロゴ色をアイコンだけに固定する。 */
-.pill-peek-docker .pill-peek-icon { color: var(--docker-blue); }
-.pill-peek-actions-name { color: var(--text-primary); }
-.pill-peek-actions-status {
-  color: var(--text-muted);
-  font-weight: 600;
-}
-.pill-peek-actions-running .pill-peek-actions-status {
-  color: var(--warning);
-}
-.pill-peek-actions-failure .pill-peek-actions-status {
-  color: var(--error);
-}
-.pill-peek-actions-success .pill-peek-actions-status {
-  color: var(--success);
-}
-.pill-peek-actions-neutral .pill-peek-actions-status {
-  color: var(--text-muted);
+.pill-peek-icon {
+  color: var(--accent);
 }
 
-/* branch は状態をアイコンだけで示しテキストは通常色にする。上の .pill-peek-text ルールより詳細度を上げて上書きする。 */
-.pill-peek-icon-only.pill-peek-pink .pill-peek-text,
-.pill-peek-icon-only.pill-peek-success .pill-peek-text,
-.pill-peek-icon-only.pill-peek-warning .pill-peek-text {
-  color: var(--text-secondary);
+.pill-peek-actions-status {
+  font-weight: 600;
 }
 
 .pill-peek-text {
@@ -148,34 +117,23 @@
   to { transform: translateX(calc(-1 * var(--pill-peek-marquee-offset, 0px))); }
 }
 
-/* 値ごとに通常ピルの数字バッジ・Push/Pull カウントと同じ配色にする。 */
-.pill-peek-changes-plus {
-  color: var(--success);
-}
-
-.pill-peek-changes-minus {
-  color: var(--error);
-}
-
-.pill-peek-branch-ahead {
+/* Push は青、Pull は黄色（ワークスペース一覧の Push / Pull ボタンと同じ）。 */
+.pill-peek-branch-ahead,
+.pill-peek-branch-push-done,
+.pill-branch-count.push-count,
+.pill-branch-count.push-count .mdi {
   color: var(--accent);
 }
 
-.pill-peek-branch-behind {
+.pill-peek-branch-behind,
+.pill-peek-branch-pull-done,
+.pill-branch-count.pull-count,
+.pill-branch-count.pull-count .mdi {
   color: var(--warning);
 }
 
 .pill-peek-branch-done {
   font-weight: 600;
-}
-
-/* push/pull 完了ラベルは ahead/behind の矢印と同じ色に揃える。 */
-.pill-peek-branch-push-done {
-  color: var(--accent);
-}
-
-.pill-peek-branch-pull-done {
-  color: var(--warning);
 }
 
 /* peekピル⇔通常表示の切替えはクロスフェードのみ。 */
@@ -225,50 +183,7 @@
 
 /* button 自体は color:var(--text-secondary)（ラベル文字用）。 */
 .pill-devserver-btn .mdi {
-  color: var(--text-muted);
-}
-
-/* Actions ピルはブランドカラーのブラウン固定（WorkspaceDetail の Actions タブと揃える）。 */
-.pill-actions-btn .mdi {
-  color: var(--brown);
-}
-
-/* PR・Dev Server ピルは該当がある時だけ存在するため、アイコンを常時アクティブ色にする。 */
-.pill-pr-btn .mdi {
-  color: var(--purple);
-}
-
-.pill-server-btn .mdi {
-  color: var(--lime);
-}
-
-.pill-docker-btn .mdi {
-  color: var(--docker-blue);
-}
-
-/* WorkspaceDetail の Issues タブ・Changes ピルと同じ黄色。 */
-.pill-issues-btn .mdi {
-  color: var(--amber);
-}
-
-.pill-issues-btn .pill-branch-count {
-  color: var(--amber);
-}
-
-.pill-files-btn .mdi {
-  color: var(--teal);
-}
-
-.pill-add-btn .mdi {
   color: var(--accent);
-}
-
-.pill-dispatch-btn .mdi {
-  color: var(--pink);
-}
-
-.pill-dispatch-btn .pill-branch-count {
-  color: var(--pink);
 }
 
 .pill-numstat-btn {
@@ -280,10 +195,10 @@
   cursor: pointer;
 }
 
-/* アイコン単体表示時は font-size を他アイコンボタンと揃え、isDirty 時のみ存在するためアクティブ色にする。 */
+/* アイコン単体表示時は font-size を他アイコンボタンと揃える。 */
 .pill-numstat-btn .mdi {
   font-size: 14px;
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .pill-branch-btn {
@@ -298,11 +213,6 @@
 .pill-branch-btn .mdi {
   flex-shrink: 0;
   font-size: 14px;
-  color: var(--success);
-}
-
-/* worktree 時は専用アイコン(mdi-file-tree)に差し替え、色も他の worktree 表示と揃えて accent にする。 */
-.pill-branch-btn .pill-branch-worktree-icon {
   color: var(--accent);
 }
 
@@ -318,17 +228,6 @@
 
 .pill-branch-count .mdi {
   font-size: 13px;
-}
-
-/* .pill-branch-btn .mdi の color は直接指定のため、矢印アイコンにも同じ色を明示する。 */
-.pill-branch-count.push-count,
-.pill-branch-count.push-count .mdi {
-  color: var(--accent);
-}
-
-.pill-branch-count.pull-count,
-.pill-branch-count.pull-count .mdi {
-  color: var(--warning);
 }
 
 .pill-close-btn {
@@ -347,30 +246,24 @@
   touch-action: none;
 }
 
-.pill-minus-btn {
-  background: rgba(245, 197, 66, 0.12);
-  border: 1px solid rgba(245, 197, 66, 0.2);
-  color: rgba(245, 197, 66, 0.9);
-}
-
+.pill-minus-btn,
 .pill-tab-close-btn {
-  background: rgba(255, 85, 114, 0.12);
-  border: 1px solid rgba(255, 85, 114, 0.2);
-  color: rgba(255, 85, 114, 0.9);
+  background: color-mix(in srgb, var(--bg-tertiary) 70%, transparent);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .pill-minus-btn:hover {
-    background: #f5c542;
-    border-color: #f5c542;
-    color: #1a1b26;
-  }
-
+  .pill-minus-btn:hover,
   .pill-tab-close-btn:hover {
-    background: var(--error);
-    border-color: var(--error);
-    color: #fff;
+    border-color: var(--accent);
+    color: var(--text-primary);
   }
+}
+
+.pill-minus-btn .mdi,
+.pill-tab-close-btn .mdi {
+  color: var(--error);
 }
 
 .pill-files-btn .favicon-icon {
@@ -397,7 +290,7 @@
     90deg,
     var(--pill-bg) 0%,
     var(--pill-bg) 10%,
-    color-mix(in srgb, var(--accent) 35%, transparent) 50%,
+    color-mix(in srgb, var(--ink) 16%, transparent) 50%,
     var(--pill-bg) 90%,
     var(--pill-bg) 100%
   );

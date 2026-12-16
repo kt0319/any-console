@@ -39,7 +39,7 @@
           @pointerdown.stop
           @click.stop="emits('open', 'branch')"
         >
-          <span class="mdi" :class="isWorktree ? 'mdi-file-tree pill-branch-worktree-icon' : peekIconForKey('branch')"></span>
+          <span class="mdi" :class="isWorktree ? 'mdi-file-tree' : peekIconForKey('branch')"></span>
           <span v-if="ahead > 0" class="pill-branch-count push-count"><span class="mdi mdi-arrow-up-thin"></span>{{ ahead }}</span>
           <span v-if="behind > 0" class="pill-branch-count pull-count"><span class="mdi mdi-arrow-down-thin"></span>{{ behind }}</span>
         </button>

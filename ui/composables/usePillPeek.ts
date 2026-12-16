@@ -11,7 +11,7 @@ import {
   advancePeekQueue as nextPeekQueueStep,
   type PeekQueueItem,
 } from "../utils/pill-peek-state.ts";
-import { peekIconForKey, peekColorForKey } from "../utils/info-pills.ts";
+import { peekIconForKey } from "../utils/info-pills.ts";
 import { statusStreamSettled } from "../utils/status-stream-sync.ts";
 import { usePillPeekGitHubActivity } from "./usePillPeekGitHubActivity.ts";
 
@@ -197,7 +197,6 @@ export function usePillPeek({
   });
 
   const peekIconClass = computed(() => peekIconForKey(peekingKey.value));
-  const peekColorClass = computed(() => peekColorForKey(peekingKey.value, peekFields.value));
   const peekText = computed(() => noticeText.value || buildPeekText(peekingKey.value, peekFields.value));
   // 文言はマーキー再測定のトリガー（PillPeek.vueのsignature watch）にも反映する。同じbranchキーで内容だけ変わるとDOMが再マウントされないため。
   const peekSignature = computed(() => {
@@ -206,7 +205,7 @@ export function usePillPeek({
     if (remote) return `${base}:${remote.headline}:${remote.detail}`;
     return noticeText.value ? `${base}:${noticeText.value}` : base;
   });
-  // 名前部分（白固定）とステータス部分（実行中/失敗で色分け）を別spanで出すためPillPeek.vueへ個別に渡す。
+  // 名前部分とステータス部分（太字）を別spanで出すためPillPeek.vueへ個別に渡す。
   const peekActionName = computed(() => peekFields.value?.branchAction?.name || "");
   const peekActionStatusText = computed(() => {
     const run = peekFields.value?.branchAction;
@@ -220,7 +219,6 @@ export function usePillPeek({
     branchPullCount,
     branchRemoteResult,
     peekIconClass,
-    peekColorClass,
     peekText,
     peekSignature,
     peekActionName,

@@ -26,9 +26,11 @@
       <template v-for="wt in worktrees" :key="wt.name">
         <div class="ws-list-worktree-item">
           <button type="button" class="ws-list-worktree-open hover-bg" @click="$emit('tap', wt)">
-            <span class="mdi mdi-file-tree ws-list-wt-child-icon"></span>
+            <span class="ws-list-wt-icon-wrap">
+              <span class="mdi mdi-file-tree ws-list-wt-child-icon"></span>
+              <span v-if="wt.clean === false" class="dirty-badge ws-list-wt-dirty" aria-label="uncommitted changes"></span>
+            </span>
             <span class="ws-list-worktree-branch">{{ worktreeBranchLabel(wt.worktree_branch || wt.branch) }}</span>
-            <span v-if="wt.clean === false" class="ws-list-wt-dirty" aria-label="uncommitted changes"></span>
           </button>
           <button type="button" class="ws-list-worktree-del" aria-label="Remove worktree" data-tooltip="Remove worktree" @click.stop="$emit('removeWorktree', ws, wt)">
             <span class="mdi mdi-delete-outline"></span>
@@ -148,7 +150,7 @@ function pushActionFor(ws: Record<string, any>) {
   background: transparent;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  color: var(--text-muted);
+  color: var(--accent);
   font-size: 14px;
   cursor: pointer;
 }
@@ -193,7 +195,6 @@ function pushActionFor(ws: Record<string, any>) {
 .ws-list-wt-child-icon {
   font-size: 13px;
   color: var(--accent);
-  flex-shrink: 0;
 }
 
 .ws-list-worktree-branch {
@@ -203,12 +204,16 @@ function pushActionFor(ws: Record<string, any>) {
   white-space: nowrap;
 }
 
-.ws-list-wt-dirty {
+.ws-list-wt-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* 13px のアイコンが隠れないよう、共通の .dirty-badge より小さくする。 */
+.ws-list-wt-dirty.dirty-badge {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: var(--amber);
-  flex-shrink: 0;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -235,16 +240,7 @@ function pushActionFor(ws: Record<string, any>) {
   flex-shrink: 0;
 }
 
-.ws-list-top-meta :deep(.git-badge) {
-  height: 22px;
-  min-height: 22px;
-  max-height: 22px;
-  min-width: auto;
-  padding: 0 6px;
-  font-size: 11px;
-  line-height: 1;
-}
-
+.ws-list-top-meta :deep(.git-badge),
 .ws-list-top-meta :deep(.ws-list-mini-btn),
 .ws-list-top-meta :deep(.git-action-btn) {
   height: 26px;
@@ -254,6 +250,22 @@ function pushActionFor(ws: Record<string, any>) {
   padding: 0 6px;
   font-size: 11px;
   line-height: 1;
+}
+
+/* 件数のバッジはインフォピル（.pill-chip）と同じ見た目にする。 */
+.ws-list-top-meta :deep(button.git-badge.dirty),
+.ws-list-top-meta :deep(button.git-action-btn.has-count:not(.running)) {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-tertiary) 70%, transparent);
+  padding: 0 10px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ws-list-top-meta :deep(button.git-badge.dirty:hover),
+  .ws-list-top-meta :deep(button.git-action-btn.has-count:not(.running):hover) {
+    border-color: var(--accent);
+  }
 }
 
 .ws-list-mini-btn {
@@ -291,7 +303,6 @@ button.git-badge:disabled {
 
 .git-badge.dirty {
   color: var(--warning);
-  background: var(--warning-bg-20);
   gap: 4px;
   font-size: 12px;
 }

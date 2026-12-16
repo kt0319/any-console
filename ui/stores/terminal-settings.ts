@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { LS_KEY_TERMINAL_SETTINGS } from "../utils/constants.ts";
+import { TERMINAL_COLORS } from "../utils/terminal-colors.ts";
 import { TERMINAL_SETTINGS_META, DEFAULT_TERMINAL_SETTINGS, sanitizeTerminalSetting, sanitizeTerminalSettings } from "../utils/terminal-settings.ts";
 import { safeJsonLoad, safeJsonSave } from "../utils/storage.ts";
 
@@ -40,6 +41,7 @@ export const useTerminalSettingsStore = defineStore("terminal-settings", () => {
       fontFamily: '"Hack Nerd Font", monospace',
       scrollback: terminalSettings.value.scrollback,
       scrollOnOutput: terminalSettings.value.scrollOnOutput,
+      theme: TERMINAL_COLORS,
     };
   }
 

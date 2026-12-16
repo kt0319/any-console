@@ -57,7 +57,6 @@
           v-if="peekingKey"
           :key="peekingKey"
           :peeking-key="peekingKey"
-          :color-class="peekColorClass"
           :icon-class="peekIconClass"
           :text="peekText"
           :signature="peekSignature"
@@ -192,7 +191,6 @@ const {
   branchPullCount,
   branchRemoteResult,
   peekIconClass,
-  peekColorClass,
   peekText,
   peekSignature,
   peekActionName,
@@ -443,8 +441,10 @@ defineExpose({
   height: 100%;
 }
 
+/* xterm.css は黒固定のため、行に満たない下端の余りが帯に見えないようテーマの背景にする */
 .terminal-frame :deep(.xterm-viewport) {
   scrollbar-width: none;
+  background-color: var(--bg-primary);
 }
 
 .terminal-frame :deep(.xterm-viewport::-webkit-scrollbar) {

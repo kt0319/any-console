@@ -119,7 +119,7 @@ function onRemovePane() {
   align-items: stretch;
   justify-content: stretch;
   border: 1px solid var(--border);
-  background: var(--bg-secondary, #1a1b26);
+  background: var(--bg-secondary);
   overflow: hidden;
   position: relative;
 }

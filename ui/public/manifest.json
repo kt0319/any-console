@@ -4,8 +4,8 @@
   "short_name": "any-console",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#24283b",
-  "theme_color": "#24283b",
+  "background_color": "#161616",
+  "theme_color": "#161616",
   "icons": [
     {
       "src": "apple-touch-icon.png",

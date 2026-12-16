@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { ref, reactive, computed, markRaw } from "vue";
+import { ref, reactive, computed, markRaw, watch } from "vue";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { LS_KEY_ACTIVE_SESSION } from "../utils/constants.ts";

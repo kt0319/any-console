@@ -38,7 +38,7 @@
             <span class="si-vals"><span>{{ upd.status.behind }} commit{{ upd.status.behind === 1 ? "" : "s" }}</span></span>
           </div>
           <div v-if="!upd.status.update_available" class="si-row">
-            <span class="si-label" style="color:var(--success)"><span class="mdi mdi-check-circle-outline"></span> Up to date</span>
+            <span class="si-label" style="color:var(--accent)"><span class="mdi mdi-check-circle-outline"></span> Up to date</span>
           </div>
         </template>
       </template>

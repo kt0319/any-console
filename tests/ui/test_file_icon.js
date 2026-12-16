@@ -10,7 +10,7 @@ describe("renderFileIcon", () => {
 
   it("returns a symlink icon for symlink entries", () => {
     const symlinkHtml = renderFileIcon({ type: "symlink", name: "link" });
-    expect(symlinkHtml).toContain("color:#7aa2f7");
+    expect(symlinkHtml).toContain("color:var(--accent)");
   });
 
   it("falls back to renderFileIconFromPath for files", () => {
