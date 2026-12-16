@@ -3,7 +3,7 @@ import { formatGitTime, parseGitRefs, type GitRef } from "./git.ts";
 export const GRAPH_ROW_HEIGHT = 28;
 export const GRAPH_COL_WIDTH = 8;
 const HALF = GRAPH_ROW_HEIGHT / 2;
-const COLORS = ["#7aa2f7", "#9ece6a", "#f7768e", "#e0af68", "#bb9af7", "#7dcfff", "#ff9e64", "#c0caf5"];
+const COLORS = Array.from({ length: 8 }, (_, i) => `var(--graph-${i + 1})`);
 
 type GitGraphEntry = {
   hash: string,

@@ -144,7 +144,7 @@ onMounted(loadEditorConfig);
 .editor-preset-btn.active {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .editor-url-template-input {

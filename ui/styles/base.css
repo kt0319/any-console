@@ -25,13 +25,29 @@
   --status-add: #7edb9a;
   --status-untracked: #c9e87a;
   --status-del: #ff8e9a;
-  --accent-bg-20: rgba(130, 170, 255, 0.2);
-  --accent-bg-12: rgba(130, 170, 255, 0.12);
-  --white-30: rgba(255, 255, 255, 0.3);
+  --accent-bg-20: color-mix(in srgb, var(--accent) 20%, transparent);
+  --accent-bg-12: color-mix(in srgb, var(--accent) 12%, transparent);
+  /* 半透明の線や面に使う、背景の反対側の色。 */
+  --ink: #ffffff;
+  --line-soft: color-mix(in srgb, var(--ink) 30%, transparent);
   --success-bg-20: rgba(195, 232, 141, 0.2);
-  --error-bg-20: rgba(255, 85, 114, 0.2);
-  --warning-bg-20: rgba(255, 203, 107, 0.2);
+  --error-bg-20: color-mix(in srgb, var(--error) 20%, transparent);
+  --warning-bg-20: color-mix(in srgb, var(--warning) 20%, transparent);
   --overlay-bg: rgba(0, 0, 0, 0.35);
+  --on-accent: #ffffff;
+  --shadow: rgba(0, 0, 0, 0.3);
+  --bg-hover: color-mix(in srgb, var(--ink) 5%, transparent);
+  --diff-add: #9ece6a;
+  --diff-del: #f7768e;
+  --diff-hunk: #7aa2f7;
+  --graph-1: #7aa2f7;
+  --graph-2: #9ece6a;
+  --graph-3: #f7768e;
+  --graph-4: #e0af68;
+  --graph-5: #bb9af7;
+  --graph-6: #7dcfff;
+  --graph-7: #ff9e64;
+  --graph-8: #c0caf5;
   /* SessionSidebar.vue（PCのセッション一覧+設定サイドバー）の幅。TabBar.vue
      の.tab-bar-row-sidebar-openとScreenMain.vueの.content-area-sidebar-open
      がこの幅ぶんターミナル側を縮めるため、3箇所とも同じ値を参照する。 */
@@ -59,14 +75,14 @@ body {
   position: absolute;
   width: var(--spinner-size, 12px);
   height: var(--spinner-size, 12px);
-  border: 2px solid rgba(130, 170, 255, 0.3);
+  border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
 }
 
 .commit-action-danger.running::after {
-  border-color: rgba(255, 85, 114, 0.3);
+  border-color: color-mix(in srgb, var(--error) 30%, transparent);
   border-top-color: var(--error);
   inset: 0;
   margin: auto;
@@ -108,7 +124,7 @@ body {
 /* notify_phrase 検知・blocked（承認/入力待ち）の通知点滅の共通アニメーション */
 @keyframes notify-blink {
   0%, 100% { background-color: transparent; }
-  50% { background-color: rgba(130, 170, 255, 0.35); }
+  50% { background-color: color-mix(in srgb, var(--accent) 35%, transparent); }
 }
 
 /* working（出力中）の流れるグラデーションと通知点滅（タブのみ）。アクティブなタブは既に強調色が
@@ -190,7 +206,7 @@ body {
 }
 
 .numstat-neutral {
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 button {
@@ -427,27 +443,27 @@ button:disabled {
 
 .diff-file-row-status.diff-status-mod {
   color: var(--status-mod);
-  border-color: rgba(140, 182, 255, 0.45);
-  background: rgba(140, 182, 255, 0.12);
+  border-color: color-mix(in srgb, var(--status-mod) 45%, transparent);
+  background: color-mix(in srgb, var(--status-mod) 12%, transparent);
 }
 
 .diff-file-row-status.diff-status-add {
   color: var(--status-add);
-  border-color: rgba(126, 219, 154, 0.45);
-  background: rgba(126, 219, 154, 0.12);
+  border-color: color-mix(in srgb, var(--status-add) 45%, transparent);
+  background: color-mix(in srgb, var(--status-add) 12%, transparent);
 }
 
 .diff-file-row-status.diff-status-untracked {
   color: var(--status-untracked);
-  border-color: rgba(201, 232, 122, 0.55);
+  border-color: color-mix(in srgb, var(--status-untracked) 55%, transparent);
   border-style: dashed;
-  background: rgba(201, 232, 122, 0.12);
+  background: color-mix(in srgb, var(--status-untracked) 12%, transparent);
 }
 
 .diff-file-row-status.diff-status-del {
   color: var(--status-del);
-  border-color: rgba(255, 142, 154, 0.45);
-  background: rgba(255, 142, 154, 0.12);
+  border-color: color-mix(in srgb, var(--status-del) 45%, transparent);
+  background: color-mix(in srgb, var(--status-del) 12%, transparent);
 }
 
 .diff-status-count.diff-status-mod {

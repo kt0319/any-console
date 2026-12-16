@@ -99,7 +99,7 @@ const { fadeStyle, updateScrollFade } = useScrollFade(actionsEl);
 
 @media (hover: hover) and (pointer: fine) {
   .file-browser-header-btn:hover {
-    background: var(--bg-hover, rgba(255, 255, 255, 0.05));
+    background: var(--bg-hover);
   }
 }
 </style>

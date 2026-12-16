@@ -18,7 +18,7 @@
 
 /* ベースと worktree の行を一段明るい背景でまとめる。モバイルの半透明オーバーレイで他の行と透け方が揃うよう、不透明色ではなく白を薄く重ねる。 */
 .session-sidebar-li.session-group {
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 
 /* 行1・行2は見た目上ひとつのクリック可能な行。背景・アクティブ色・左ボーダーは各行のラッパーに持たせ、中のボタン・pills-row は透過にする。 */
@@ -110,7 +110,7 @@
      背景は --bg-tertiary と同色にならないよう白を薄く重ね、アクティブ行の強調色と混同しない淡い色にする。 */
   .session-sidebar-li:hover .session-sidebar-row1:not(.active),
   .session-sidebar-li:hover .session-sidebar-row2:not(.active) {
-    background: rgba(255, 255, 255, 0.07);
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
     border-left-color: var(--text-muted);
     color: var(--text-primary);
   }

@@ -63,7 +63,7 @@ export function installTooltip() {
       background: var(--bg-tertiary, #2f3347);
       border: 1px solid var(--border, #3b4261);
       border-radius: var(--radius, 6px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 4px 12px var(--shadow);
       pointer-events: none;
       z-index: 99999;
       transition: opacity 0.1s;

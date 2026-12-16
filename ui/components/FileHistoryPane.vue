@@ -174,7 +174,7 @@ watch(() => props.filePath, loadHistory, { immediate: true });
 
 @media (hover: hover) and (pointer: fine) {
   .file-history-back-btn:hover {
-    background: var(--bg-hover, rgba(255, 255, 255, 0.05));
+    background: var(--bg-hover);
   }
 }
 

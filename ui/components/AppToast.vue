@@ -152,7 +152,7 @@ defineExpose({ show, dismissByKey });
   text-align: center;
   z-index: 10000;
   border-radius: var(--radius);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 12px var(--shadow);
   max-width: calc(100% - 32px);
   min-width: 200px;
   width: auto;
@@ -179,7 +179,7 @@ defineExpose({ show, dismissByKey });
 }
 .toast-error {
   background: color-mix(in srgb, var(--error) 85%, transparent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .toast-success {
   background: color-mix(in srgb, var(--accent) 85%, transparent);

@@ -98,8 +98,8 @@ function onInsert(command: string) {
 }
 
 .snippet-add-btn:disabled {
-  border-color: var(--white-30);
-  color: var(--white-30);
+  border-color: var(--line-soft);
+  color: var(--line-soft);
   cursor: not-allowed;
 }
 

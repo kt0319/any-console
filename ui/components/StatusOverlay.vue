@@ -38,7 +38,7 @@ defineProps({
   justify-content: center;
   padding: 10px 18px;
   border-radius: 8px;
-  color: #fff;
+  color: var(--on-accent);
   font-size: 13px;
   font-weight: 600;
   pointer-events: auto;

@@ -63,12 +63,12 @@
 
 .dialog-btn-ok {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border-color: var(--accent);
 }
 
 .dialog-btn-danger {
   background: var(--error);
-  color: #fff;
+  color: var(--on-accent);
   border-color: var(--error);
 }

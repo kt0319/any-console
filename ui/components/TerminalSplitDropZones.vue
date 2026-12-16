@@ -71,8 +71,8 @@ const { onDragEnter, onDragLeave, onDrop } = useSplitDropZones();
   align-items: center;
   justify-content: center;
   pointer-events: auto;
-  background: rgba(130, 170, 255, 0.18);
-  border: 2px dashed rgba(130, 170, 255, 0.45);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent);
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
@@ -147,17 +147,17 @@ const { onDragEnter, onDragLeave, onDrop } = useSplitDropZones();
   flex-direction: column;
   gap: 4px;
   border-radius: 8px;
-  background: rgba(130, 170, 255, 0.18);
-  border: 2px dashed rgba(130, 170, 255, 0.45);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .split-drop-zone.drop-center .drop-zone-icon {
-  color: rgba(130, 170, 255, 0.5);
+  color: color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 .split-drop-zone.drop-center .drop-zone-label {
   font-size: 11px;
-  color: rgba(130, 170, 255, 0.7);
+  color: color-mix(in srgb, var(--accent) 70%, transparent);
   letter-spacing: 0.3px;
   text-transform: none;
   white-space: nowrap;
@@ -165,7 +165,7 @@ const { onDragEnter, onDragLeave, onDrop } = useSplitDropZones();
 }
 
 .split-drop-zone.drag-over.drop-center {
-  background: rgba(130, 170, 255, 0.32);
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
   border-color: var(--accent);
 }
 
@@ -175,13 +175,13 @@ const { onDragEnter, onDragLeave, onDrop } = useSplitDropZones();
 }
 
 .split-drop-zone.drag-over {
-  background: rgba(130, 170, 255, 0.32);
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
   border-color: var(--accent);
 }
 
 .split-drop-zone .drop-zone-icon {
   font-size: 24px;
-  color: rgba(130, 170, 255, 0.4);
+  color: color-mix(in srgb, var(--accent) 40%, transparent);
   transition: color 0.15s ease;
 }
 
@@ -199,7 +199,7 @@ const { onDragEnter, onDragLeave, onDrop } = useSplitDropZones();
 .drop-zone-grid-icon .cell {
   width: 9px;
   height: 9px;
-  border: 1px solid rgba(130, 170, 255, 0.6);
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
   background: transparent;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
@@ -208,7 +208,7 @@ const { onDragEnter, onDragLeave, onDrop } = useSplitDropZones();
 .split-drop-zone.drop-top-right .drop-zone-grid-icon .cell.tr,
 .split-drop-zone.drop-bottom-left .drop-zone-grid-icon .cell.bl,
 .split-drop-zone.drop-bottom-right .drop-zone-grid-icon .cell.br {
-  background: rgba(130, 170, 255, 0.45);
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .split-drop-zone.drag-over .drop-zone-grid-icon .cell {
@@ -231,7 +231,7 @@ const { onDragEnter, onDragLeave, onDrop } = useSplitDropZones();
 
 .drop-zone-rect-icon .rect {
   position: absolute;
-  border: 1px solid rgba(130, 170, 255, 0.6);
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
   border-radius: 2px;
   background: transparent;
   transition: border-color 0.15s ease, background 0.15s ease;
@@ -246,7 +246,7 @@ const { onDragEnter, onDragLeave, onDrop } = useSplitDropZones();
   top: 2px;
   width: 10px;
   height: 16px;
-  background: rgba(130, 170, 255, 0.45);
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .rect-left .r1 { left: 2px; }
@@ -267,7 +267,7 @@ const { onDragEnter, onDragLeave, onDrop } = useSplitDropZones();
   left: 2px;
   width: 22px;
   height: 7px;
-  background: rgba(130, 170, 255, 0.45);
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .rect-top .r1 { top: 2px; }
@@ -288,7 +288,7 @@ const { onDragEnter, onDragLeave, onDrop } = useSplitDropZones();
   top: 5px;
   width: 18px;
   height: 10px;
-  background: rgba(130, 170, 255, 0.3);
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .split-drop-zone.drag-over .rect-left .r1,

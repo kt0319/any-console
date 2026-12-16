@@ -331,7 +331,7 @@ defineExpose({ load: () => navigateToPath(""), navigateToPath, openFileAt });
   inset: 12px;
   border: 2px dashed var(--accent);
   border-radius: var(--radius);
-  background: rgba(76, 175, 80, 0.08);
+  background: color-mix(in srgb, var(--success) 8%, transparent);
   color: var(--accent);
   display: flex;
   align-items: center;

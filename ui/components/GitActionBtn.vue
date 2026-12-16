@@ -58,7 +58,7 @@ defineEmits(["action"]);
 .git-action-btn.pull-btn.has-count {
   color: var(--warning);
   background: var(--warning-bg-20);
-  border: 1px solid rgba(238, 166, 68, 0.3);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
 }
 
 .git-action-btn.push-btn {
@@ -68,20 +68,20 @@ defineEmits(["action"]);
 
 .git-action-btn.push-btn.has-count {
   color: var(--accent);
-  background: rgba(130, 170, 255, 0.15);
-  border: 1px solid rgba(130, 170, 255, 0.3);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .git-action-btn.upstream-set-btn {
   color: var(--warning);
   background: var(--warning-bg-20);
-  border: 1px solid rgba(238, 166, 68, 0.3);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
 }
 
 .git-action-btn.running {
   pointer-events: none;
   color: transparent;
-  background: rgba(130, 170, 255, 0.15);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
   border-color: var(--accent);
 }
 
@@ -96,7 +96,7 @@ defineEmits(["action"]);
   margin: auto;
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(130, 170, 255, 0.3);
+  border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;

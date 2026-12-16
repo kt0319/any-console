@@ -1,9 +1,9 @@
 import { escapeHtml } from "./escape-html.ts";
 
 const DIFF_COLORS: Record<string, string> = {
-  "+": "var(--diff-add, #9ece6a)",
-  "-": "var(--diff-del, #f7768e)",
-  "@": "var(--diff-hunk, #7aa2f7)",
+  "+": "var(--diff-add)",
+  "-": "var(--diff-del)",
+  "@": "var(--diff-hunk)",
 };
 
 export function escapeDiffHtml(str: string | null | undefined): string {

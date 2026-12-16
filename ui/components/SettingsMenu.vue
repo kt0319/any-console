@@ -133,7 +133,7 @@ onMounted(async () => {
   gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(255, 170, 0, 0.15);
+  background: color-mix(in srgb, var(--warning) 15%, transparent);
   color: var(--warning, #ffaa00);
   font-size: 12px;
   font-weight: 500;

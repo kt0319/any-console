@@ -99,7 +99,7 @@ function specialStyle(b: KeyPadSpecial) {
   height: 16px;
   margin: -8px 0 0 -8px;
   border-radius: 50%;
-  background: rgba(130, 170, 255, 0.6);
+  background: color-mix(in srgb, var(--accent) 60%, transparent);
   border: 1px solid var(--accent);
 }
 
@@ -111,8 +111,8 @@ function specialStyle(b: KeyPadSpecial) {
   height: 88px;
   margin: -44px 0 0 -44px;
   border-radius: 50%;
-  border: 1px dashed rgba(130, 170, 255, 0.5);
-  background: rgba(26, 27, 38, 0.25);
+  border: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--bg-primary) 25%, transparent);
 }
 
 .circle-keypad-item {
@@ -123,7 +123,7 @@ function specialStyle(b: KeyPadSpecial) {
   min-height: 44px;
   padding: 4px 8px;
   border-radius: 999px;
-  background: rgba(26, 27, 38, 0.92);
+  background: color-mix(in srgb, var(--bg-primary) 92%, transparent);
   border: 1px solid var(--border);
   color: var(--text-secondary);
   font-size: 14px;
@@ -140,11 +140,11 @@ function specialStyle(b: KeyPadSpecial) {
   background: var(--accent);
   color: var(--bg-primary);
   border-color: var(--accent);
-  box-shadow: 0 0 12px rgba(130, 170, 255, 0.6);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 .circle-keypad-item.special {
-  background: rgba(26, 27, 38, 0.7);
+  background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
   border-color: var(--border);
   color: var(--text-muted);
   font-size: 11px;
@@ -156,6 +156,6 @@ function specialStyle(b: KeyPadSpecial) {
   background: var(--warning);
   color: var(--bg-primary);
   border-color: var(--warning);
-  box-shadow: 0 0 12px rgba(255, 203, 107, 0.5);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--warning) 50%, transparent);
 }
 </style>

@@ -189,7 +189,7 @@ function showMore() {
 
 @media (hover: hover) and (pointer: fine) {
   .recent-jobs-item-delete:hover {
-    background: var(--error-bg-20, rgba(255, 85, 114, 0.15));
+    background: var(--error-bg-20, color-mix(in srgb, var(--error) 15%, transparent));
   }
 }
 </style>

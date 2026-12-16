@@ -141,7 +141,7 @@ defineExpose({ fitAllTerminals, selectPane });
   min-width: 0;
   min-height: 0;
   flex: 1;
-  border: 1px solid #2a2e42;
+  border: 1px solid var(--border);
 }
 
 .split-pane.active-pane {

@@ -54,8 +54,8 @@
         >
           <svg class="git-graph-svg" :width="graphWidth" :height="GRAPH_ROW_HEIGHT" :viewBox="'0 0 ' + graphWidth + ' ' + GRAPH_ROW_HEIGHT">
             <template v-for="(seg, si) in row.segments" :key="si">
-              <line v-if="seg.type === 'line'" :x1="seg.x" :y1="seg.y1" :x2="seg.x2 ?? seg.x" :y2="seg.y2" :stroke="seg.color" stroke-width="2" />
-              <circle v-if="seg.type === 'node'" :cx="seg.x" :cy="seg.y" r="4" :fill="seg.color" />
+              <line v-if="seg.type === 'line'" :x1="seg.x" :y1="seg.y1" :x2="seg.x2 ?? seg.x" :y2="seg.y2" :style="{ stroke: seg.color }" stroke-width="2" />
+              <circle v-if="seg.type === 'node'" :cx="seg.x" :cy="seg.y" r="4" :style="{ fill: seg.color }" />
             </template>
           </svg>
           <span v-if="row.entry" class="git-log-entry-body">
@@ -170,7 +170,7 @@ defineExpose({
 .diff-files-selected-commit {
   flex-shrink: 0;
   flex-wrap: wrap;
-  background: rgba(130, 170, 255, 0.06);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
   border-bottom: 1px solid var(--border);
 }
 
@@ -192,7 +192,7 @@ defineExpose({
 
 @media (hover: hover) and (pointer: fine) {
   .diff-files-close-btn:hover {
-    background: var(--bg-hover, rgba(255, 255, 255, 0.05));
+    background: var(--bg-hover);
   }
 }
 
@@ -245,7 +245,7 @@ defineExpose({
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #fff;
+  color: var(--on-accent);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -257,7 +257,7 @@ defineExpose({
 
 @media (hover: hover) and (pointer: fine) {
   .git-log-entry-msg-toggle:hover {
-    background: var(--bg-hover, rgba(255, 255, 255, 0.05));
+    background: var(--bg-hover);
   }
 }
 

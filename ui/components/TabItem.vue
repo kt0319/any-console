@@ -310,7 +310,7 @@ function onClosePress() {
 
 @keyframes tab-activity-glow {
   0%, 100% { background: transparent; }
-  50% { background: rgba(130, 170, 255, 0.25); }
+  50% { background: color-mix(in srgb, var(--accent) 25%, transparent); }
 }
 
 /* tab-working / tab-phrase-notify / tab-blocked の点滅は base.css で定義する */

@@ -6,7 +6,7 @@ const HALF = GRAPH_ROW_HEIGHT / 2;
 
 describe("colColor", () => {
   it("returns first color for col 0", () => {
-    expect(colColor(0)).toBe("#7aa2f7");
+    expect(colColor(0)).toBe("var(--graph-1)");
   });
   it("wraps around at COLORS length", () => {
     expect(colColor(8)).toBe(colColor(0));

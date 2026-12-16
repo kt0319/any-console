@@ -125,7 +125,7 @@ const recent = computed(() => {
 
 @media (hover: hover) and (pointer: fine) {
   .dispatch-queue-row-main:hover {
-    background: var(--bg-tertiary, rgba(255, 255, 255, 0.04));
+    background: var(--bg-tertiary, color-mix(in srgb, var(--ink) 4%, transparent));
   }
 }
 

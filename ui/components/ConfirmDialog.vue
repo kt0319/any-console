@@ -88,8 +88,8 @@ const {
 
 .confirm-btn-extra2 {
   background: transparent;
-  color: #fde047;
-  border-color: #fde047;
+  color: var(--warning);
+  border-color: var(--warning);
 }
 
 .confirm-extra-desc {

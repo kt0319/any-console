@@ -35,7 +35,7 @@ function abbreviateRef(r: RefLike) {
 }
 
 .branch-abbr {
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 500;
 }
 </style>

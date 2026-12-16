@@ -93,7 +93,7 @@ onMounted(async () => {
 .edit-workspace-item.dragging {
   opacity: 0.72;
   background: var(--bg-tertiary);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 16px var(--shadow);
   z-index: 10;
 }
 

@@ -252,7 +252,7 @@ onMounted(() => {
 
 .icon-picker-item.selected {
   border-color: var(--accent);
-  background: var(--accent-muted, rgba(33, 150, 243, 0.15));
+  background: var(--accent-bg-12);
 }
 
 .icon-picker-more {

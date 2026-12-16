@@ -213,7 +213,7 @@ function pushActionFor(ws: Record<string, any>) {
 
 @media (hover: hover) and (pointer: fine) {
   .ws-list-worktree-del:hover {
-    background: var(--error-bg-20, rgba(255, 85, 114, 0.15));
+    background: var(--error-bg-20, color-mix(in srgb, var(--error) 15%, transparent));
   }
 }
 

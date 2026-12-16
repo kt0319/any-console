@@ -118,7 +118,7 @@ function onRemovePane() {
   display: flex;
   align-items: stretch;
   justify-content: stretch;
-  border: 1px solid #2a2e42;
+  border: 1px solid var(--border);
   background: var(--bg-secondary, #1a1b26);
   overflow: hidden;
   position: relative;
@@ -193,7 +193,7 @@ function onRemovePane() {
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius, 6px);
-  background: var(--bg-tertiary, rgba(255, 255, 255, 0.04));
+  background: var(--bg-tertiary, color-mix(in srgb, var(--ink) 4%, transparent));
   color: var(--text-primary);
   font-size: 13px;
   cursor: pointer;

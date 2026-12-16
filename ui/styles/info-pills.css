@@ -389,7 +389,7 @@
 
 @keyframes pill-activity-glow {
   0%, 100% { border-color: var(--border); }
-  50% { border-color: rgba(130, 170, 255, 0.7); }
+  50% { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
 }
 
 .pill-chip.pill-working {
@@ -397,7 +397,7 @@
     90deg,
     var(--pill-bg) 0%,
     var(--pill-bg) 10%,
-    rgba(100, 150, 255, 0.35) 50%,
+    color-mix(in srgb, var(--accent) 35%, transparent) 50%,
     var(--pill-bg) 90%,
     var(--pill-bg) 100%
   );
@@ -428,7 +428,7 @@
 
 @keyframes pill-blocked-blink {
   0%, 100% { background-color: var(--pill-bg); }
-  50% { background-color: rgba(100, 150, 255, 0.35); }
+  50% { background-color: color-mix(in srgb, var(--accent) 35%, transparent); }
 }
 
 @media (min-width: 769px) {
