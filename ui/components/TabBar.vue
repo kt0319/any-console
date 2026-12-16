@@ -248,11 +248,12 @@ function onSettingsClick() {
 
 <style scoped>
 .tab-bar-row {
+  --tab-bar-height: 44px;
   display: flex;
   background: var(--bg-secondary);
   flex-shrink: 0;
   /* ScreenMain.vue の panel-bottom 時と同値にし、SessionListPanel.vue の .settings-panel-header と高さを揃える */
-  min-height: 44px;
+  min-height: var(--tab-bar-height);
 }
 
 /* ボタン+検索入力でサイドバー幅（--session-sidebar-width）を占める。サイドバー（absolute, z-index:15）に隠れないよう前面に出す */
@@ -329,7 +330,8 @@ function onSettingsClick() {
   justify-content: center;
   flex-shrink: 0;
   align-self: stretch;
-  aspect-ratio: 1;
+  /* iOS の Safari は伸ばした高さから aspect-ratio で幅を出さず縦長になるため、幅を直接指定する。 */
+  width: var(--tab-bar-height);
   margin: 0 4px;
   padding: 0;
   border: none;

@@ -325,8 +325,8 @@ defineExpose({
   order: 2;
   position: relative;
   padding-bottom: 0;
-  /* タブが無い時に行がpaddingだけで縮まないよう、TabBar.vue既定値と同じ44pxを床にする。 */
-  min-height: 44px;
+  /* タブが無い時に行がpaddingだけで縮まないよう、TabBar.vue既定値と同じ高さを床にする。 */
+  min-height: var(--tab-bar-height);
 }
 
 .main-panel.panel-bottom :deep(.tab-bar) {
