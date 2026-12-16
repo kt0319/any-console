@@ -1,5 +1,5 @@
 <template>
-  <BaseDialog :visible="!!path" :z-index="DIALOG_Z_INDEX_TOP" @dismiss="close">
+  <BaseDialog class="path-preview-overlay" :visible="!!path" :z-index="DIALOG_Z_INDEX_TOP" @dismiss="close">
     <div class="path-preview-dialog dialog-box" :class="{ 'path-preview-dialog-image': isImage }" role="dialog" aria-modal="true" :aria-label="dialogTitle">
       <DialogCloseButton @close="close" />
       <div class="dialog-title dialog-title-closable">{{ dialogTitle }}</div>
@@ -216,12 +216,17 @@ useBusListener("terminal:url", () => close());
   justify-content: center;
 }
 
+/* タイトルバー・タブバー・キーボードバーに重ねないよう、.content-area 内に収める */
+.path-preview-overlay.dialog-overlay {
+  position: absolute;
+  padding: 8px;
+  container-type: size;
+}
+
 .path-preview-dialog {
   --path-preview-chrome-height: 190px;
-  width: calc(100vw - 16px);
-  max-height: calc(100dvh - 16px);
-  /* .dialog-overlay の padding（20px）を打ち消し、画面端との余白を 8px にする */
-  margin: -12px;
+  width: 100%;
+  max-height: 100%;
   box-sizing: border-box;
 }
 
@@ -285,14 +290,14 @@ useBusListener("terminal:url", () => close());
 /* ダイアログの高さが内容で決まるため、画像の上限はパス行とボタン行を除いた画面高さで与える */
 .path-preview-body-image :deep(.file-content-image-wrap) {
   padding: 0;
-  max-height: calc(100dvh - var(--path-preview-chrome-height));
+  max-height: calc(100cqh - var(--path-preview-chrome-height));
 }
 
 /* 縦中央寄せは align-items:center ではなく auto マージンで行う（center だと拡大して枠より
    高くなった画像の上側が、スクロールで届かない領域にはみ出す） */
 .path-preview-body-image :deep(.file-content-image) {
   margin: auto;
-  max-height: calc(100dvh - var(--path-preview-chrome-height));
+  max-height: calc(100cqh - var(--path-preview-chrome-height));
   border: none;
   border-radius: 0;
   background: transparent;

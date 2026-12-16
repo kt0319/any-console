@@ -30,6 +30,7 @@
       <SessionOpenModal />
       <TerminalSettingsModal />
       <WorkspaceDetailModal />
+      <PathPreviewDialog />
     </div>
     <KeyboardBar ref="keyboardBarView" :visible="keyboardBarVisible" :class="{ 'keyboard-bar-sidebar-open': isSessionSidebarOpen && !isNarrowViewport && !layoutStore.keyboardBarFullWidth }" />
     <div v-if="booting || isLaunching" class="block-layer"></div>
@@ -42,6 +43,7 @@ import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from "vue"
 import TabBar from "./TabBar.vue";
 import TerminalBase from "./TerminalBase.vue";
 import KeyboardBar from "./KeyboardBar.vue";
+import PathPreviewDialog from "./PathPreviewDialog.vue";
 import ScreenEmpty from "./ScreenEmpty.vue";
 import SessionListOverlay from "./SessionListOverlay.vue";
 import SessionOpenModal from "./SessionOpenModal.vue";
