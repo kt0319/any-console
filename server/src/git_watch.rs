@@ -437,6 +437,13 @@ async fn push_status(state: &Arc<AppState>, target: &WatchTarget) {
         .broadcast(json!({"type": "statuses", "statuses": [status]}));
 }
 
+/// statuses は既知の名前しか反映されないため、一覧の取り直しは別に知らせる。
+fn broadcast_workspaces_changed(state: &AppState) {
+    state
+        .status_stream
+        .broadcast(json!({"type": "workspaces_changed"}));
+}
+
 /// 変更パスの中に `.git/worktrees` 配下（ディレクトリ自体を含む）があるか（worktree の作成・
 /// 削除で監視対象集合が変わりうるか）を判定する。
 fn touches_worktrees_segment(paths: &HashSet<String>) -> bool {
@@ -475,10 +482,7 @@ async fn handle_changes(
     if touches_worktrees_segment(&paths) || targets.iter().any(|t| !t.path.is_dir()) {
         let new_targets = collect_watch_targets(&state.config).await;
         if new_targets != targets {
-            // statuses は既知の名前しか反映されないため、一覧の取り直しを別に知らせる。
-            state
-                .status_stream
-                .broadcast(json!({"type": "workspaces_changed"}));
+            broadcast_workspaces_changed(state);
             return true;
         }
     }
@@ -488,6 +492,9 @@ async fn handle_changes(
 /// FS を監視し、変更のあったワークスペースを push し続ける常駐タスク
 /// （`notify`/`notify-debouncer-full` crate を使う）。
 async fn watch_loop(state: Arc<AppState>) {
+    // 監視を張っていない間の worktree の増減はイベントにならないため、監視の再開後に
+    // 一覧の取り直しをもう一度知らせる。
+    let mut resync_after_watch = false;
     loop {
         let targets = collect_watch_targets(&state.config).await;
         if targets.is_empty() {
@@ -523,9 +530,13 @@ async fn watch_loop(state: Arc<AppState>) {
             }
         }
         if watch_failed {
+            resync_after_watch = true;
             drop(debouncer);
             tokio::time::sleep(Duration::from_secs(GIT_WATCH_RETRY_SEC)).await;
             continue;
+        }
+        if std::mem::take(&mut resync_after_watch) {
+            broadcast_workspaces_changed(&state);
         }
 
         loop {
@@ -535,6 +546,7 @@ async fn watch_loop(state: Arc<AppState>) {
                     match maybe_result {
                         Some(Ok(events)) => {
                             if handle_changes(&state, &events, &targets).await {
+                                resync_after_watch = true;
                                 break;
                             }
                         }
@@ -543,6 +555,7 @@ async fn watch_loop(state: Arc<AppState>) {
                             // 再収集・再試行する。失敗中も API 操作起点・自動 fetch
                             // 起点の push は動き続ける。
                             tracing::warn!("git watch error (retrying): {errors:?}");
+                            resync_after_watch = true;
                             drop(debouncer);
                             tokio::time::sleep(Duration::from_secs(GIT_WATCH_RETRY_SEC)).await;
                             break;
