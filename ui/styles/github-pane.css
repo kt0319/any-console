@@ -69,12 +69,6 @@
   color: var(--text-secondary);
 }
 
-.github-run-success { color: var(--success); }
-.github-run-failure { color: var(--error); }
-.github-run-cancelled { color: var(--text-muted); }
-.github-run-progress { color: var(--warning); }
-.github-run-unknown { color: var(--text-muted); }
-
 /* in_progress だけ回転させて queued/waiting と区別する（@keyframes spin は base.css） */
 .github-run-spin .mdi {
   animation: spin 1.6s linear infinite;

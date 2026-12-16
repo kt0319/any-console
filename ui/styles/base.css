@@ -196,6 +196,13 @@ body {
   padding-top: env(safe-area-inset-top);
 }
 
+/* GitHub Actions の実行状態の色（Actions タブとインフォピルで共通）。 */
+.github-run-success { color: var(--success); }
+.github-run-failure { color: var(--error); }
+.github-run-cancelled { color: var(--text-muted); }
+.github-run-progress { color: var(--warning); }
+.github-run-unknown { color: var(--text-muted); }
+
 .numstat-added {
   color: var(--success);
 }

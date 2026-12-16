@@ -40,7 +40,7 @@
           </template>
         </template>
         <template v-else-if="peekingKey === 'actions'">
-          <span>[{{ actionName }}]</span> <span class="pill-peek-actions-status">{{ actionStatusText }}</span>
+          <span>[{{ actionName }}]</span> <span class="pill-peek-actions-status" :class="runStatusClass(actionStatusText)">{{ actionStatusText }}</span>
         </template>
         <template v-else>{{ text }}</template>
       </span>
@@ -54,6 +54,7 @@ import { renderIconStr } from "../utils/render-icon.ts";
 import type { RemoteResult } from "../utils/git-remote.ts";
 import { PILL_PEEK_DURATION_MS, PILL_MARQUEE_END_HOLD_MS } from "../utils/constants.ts";
 import { buildStatusCountItems } from "../utils/git.ts";
+import { runStatusClass } from "../composables/useGitHub.ts";
 
 // ピルの値が変化した時に一時表示する1本の長いピル。テキストは親（TerminalPane）が組み立て、ここは表示とマーキー判定のみ。
 
