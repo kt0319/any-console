@@ -245,6 +245,6 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 
-.security-token-status.configured { color: var(--success); }
+.security-token-status.configured { color: var(--accent); }
 .security-token-status.missing { color: var(--warning); }
 </style>
