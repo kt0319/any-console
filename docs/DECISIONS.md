@@ -92,7 +92,7 @@
 - **Decision**: `CLAUDE.md` を実体ファイルとし、`AGENTS.md` はそのシンボリックリンクにする。
 - **Consequences**: どちらの命名規則にも対応しつつ、内容の二重管理を避けられる。
 - **Alternatives considered**: 両方を実体ファイルにする — 内容の乖離が生じやすい。`AGENTS.md` のみにする — Claude Code が読めない。
-- **Update**: 現行は `AGENTS.md` のみを実体ファイルとして置き、`CLAUDE.md` は存在しない（いったん `@AGENTS.md` の1行 import 構成にしたが、その後 `CLAUDE.md` 自体を削除して一本化した）。symlink は使わない。Claude Code 側でも `AGENTS.md` を読ませる場合は、利用者の環境側で `CLAUDE.md` から `@AGENTS.md` を import する。
+- **Update**: 現行は `AGENTS.md` のみを実体ファイルとして置き、`CLAUDE.md` は存在しない（いったん `@AGENTS.md` の1行 import 構成にしたが、その後 `CLAUDE.md` 自体を削除して一本化した）。symlink は使わない。Claude Code は、作業ディレクトリとその上位に `CLAUDE.md` が無ければ `AGENTS.md` を直接読む（公式ドキュメントで確認、v2.1.277 以降）ため、`CLAUDE.md` は置かない。2026-12 に、領域固有の規約を `ui/` `server/` `tests/` の各 `AGENTS.md` に分割した（ルートは全体共通のみ）。子の `AGENTS.md` は、Claude Code ではそのディレクトリのファイルを開いた時、Codex では作業ディレクトリがそこにある時に読まれ、ルートから起動した場合は自動では読まれないことがあるため、ルートの `AGENTS.md` に「該当ディレクトリの AGENTS.md を先に読む」を MUST で書いている。
 
 ---
 
