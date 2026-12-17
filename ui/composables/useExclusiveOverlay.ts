@@ -2,7 +2,7 @@ import { useLayoutStore } from "../stores/layout.ts";
 
 // セッション一覧・Open Session・Settings・WorkspaceDetail の4オーバーレイを排他制御するレジストリ。
 // 各 composable がマウント時に registerOverlay(key, closeFn) で閉じ方を登録し、開く直前に closeOthersOn(key) を呼ぶ。
-// モバイルは4つ全て排他。PC は sessionList（サイドバー）だけ排他対象外で、他の3つと同時表示できる。
+// 狭い画面は4つ全て排他。広い画面は sessionList（サイドバー）だけ排他対象外で、タブバー位置に関わらず他の3つと同時表示できる。
 
 export type OverlayKey = "sessionList" | "sessionOpen" | "settings" | "workspaceDetail";
 
@@ -14,10 +14,10 @@ function registerOverlay(key: OverlayKey, closeFn: () => void) {
 
 function closeOthersOn(key: OverlayKey) {
   const layoutStore = useLayoutStore();
-  const mobile = layoutStore.isTabBarAtBottom;
+  const narrow = layoutStore.isNarrowViewport;
   for (const [k, close] of closers) {
     if (k === key) continue;
-    if (!mobile && (k === "sessionList" || key === "sessionList")) continue;
+    if (!narrow && (k === "sessionList" || key === "sessionList")) continue;
     close();
   }
 }
