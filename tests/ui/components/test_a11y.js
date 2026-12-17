@@ -277,6 +277,17 @@ describe("a11y: PathPreviewDialog", () => {
     wrapper.unmount();
   });
 
+  it("タイトルをタップするとダイアログを閉じる", async () => {
+    mockOpenPath({ ok: true, json: async () => ({ content: "127.0.0.1 localhost\n", size: 20 }) });
+    const wrapper = mount(PathPreviewDialog, { attachTo: document.body });
+    emit("terminal:path", { path: "/etc/hosts", sessionId: "s1" });
+    await flushPromises();
+    expect(wrapper.find(".path-preview-dialog").exists()).toBe(true);
+    await wrapper.find(".dialog-title").trigger("click");
+    expect(wrapper.find(".path-preview-dialog").exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it("Download は読み込み中は押せず、押すと open-path/download から取得して保存する", async () => {
     const blob = new Blob(["127.0.0.1 localhost\n"]);
     const auth = mockOpenPath({

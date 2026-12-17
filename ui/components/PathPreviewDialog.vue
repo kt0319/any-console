@@ -2,7 +2,7 @@
   <BaseDialog class="path-preview-overlay" :visible="!!path" :z-index="DIALOG_Z_INDEX_TOP" @dismiss="close">
     <div class="path-preview-dialog dialog-box" :class="{ 'path-preview-dialog-image': isImage }" role="dialog" aria-modal="true" :aria-label="dialogTitle">
       <DialogCloseButton @close="close" />
-      <div class="dialog-title dialog-title-closable">{{ dialogTitle }}</div>
+      <div class="dialog-title dialog-title-closable path-preview-title" @click="close">{{ dialogTitle }}</div>
       <DialogCopyField :value="path" label="path" />
       <div class="path-preview-body" :class="{ 'path-preview-body-image': isImage }">
         <ul v-if="directory" class="path-preview-entries">
@@ -197,6 +197,10 @@ useBusListener("terminal:url", () => close());
 </script>
 
 <style scoped>
+.path-preview-title {
+  cursor: pointer;
+}
+
 .path-preview-download,
 .path-preview-open-files,
 .path-preview-new-folder {
