@@ -139,11 +139,15 @@ async function saveDetails() {
   if (!editWs.value || savingDetails.value) return;
   savingDetails.value = true;
   try {
-    await saveWsConfig({
+    const ok = await saveWsConfig({
       name: editName.value.trim(),
       path: editPath.value.trim(),
       group_id: editGroupId.value || null,
     });
+    if (ok) {
+      popView!();
+      toast.success(`Saved "${editName.value}"`);
+    }
   } finally {
     savingDetails.value = false;
   }
