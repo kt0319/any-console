@@ -50,7 +50,7 @@ defineProps({
 }
 
 .status-overlay-pill.variant-warning {
-  color: var(--warning);
+  color: var(--accent);
 }
 
 .status-overlay-pill.variant-info {
