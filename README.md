@@ -84,7 +84,7 @@ macOS shows a one-time permission dialog whenever the server process reads a TCC
 2. Click `+` and add the server binary (its path is printed at the end of `./any-console setup`; typically `~/.any-console/any-console-server` for a binary release, or `<repo>/server/target/release/any-console-server` for a source checkout)
 3. Toggle it on
 
-`./any-console start`/`restart` re-sign the binary with a fixed identifier (ad-hoc `codesign`, see `codesign_server_binary` in the `any-console` script) before every launch, so this grant should survive rebuilds and updates without needing to be re-added.
+`./any-console start`/`restart` re-sign the binary before every launch (see `codesign_server_binary` in the `any-console` script). If the keychain has an `Apple Development` certificate, it is used and the grant survives rebuilds and updates. Without one the binary is signed ad hoc, which macOS identifies by its hash: after the server is rebuilt, remove the entry in Full Disk Access and add the binary again.
 
 ## Authentication
 

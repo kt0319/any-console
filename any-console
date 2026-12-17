@@ -66,16 +66,17 @@ rust_binary() {
   echo "$RUST_BIN"
 }
 
-# macOS: TCC（フォルダアクセス許可）はバイナリの署名IDに紐付く。cargo build
-# の成果物は未署名（再ビルドのたびにハッシュが変わる）ため、再ビルド後の
-# 起動のたびに「フォルダ内のファイルへのアクセスを許可しますか？」ダイアログ
-# が再度出やすい。起動/再起動の直前に固定identifierでad-hoc署名し直すことで、
-# TCCの許可が再ビルドをまたいで維持されやすくする（Linuxでは何もしない）。
+# macOS: TCC（フォルダアクセス許可・Full Disk Access）はバイナリの署名に紐付く。
+# ad-hoc 署名は中身のハッシュで同一性が判定されるため、ビルドし直すと許可が外れる。
+# 開発用の証明書があればそれで署名して、再ビルド後も許可が残るようにする（Linuxでは何もしない）。
 codesign_server_binary() {
   is_macos || return 0
   command -v codesign >/dev/null 2>&1 || return 0
   [ -x "$RUST_BIN" ] || return 0
-  codesign --force --sign - --identifier "net.highedge.any-console-server" "$RUST_BIN" 2>/dev/null || true
+  local identity
+  identity="$(security find-identity -v -p codesigning 2>/dev/null | awk '/"Apple Development:/ { print $2; exit }')"
+  codesign --force --sign "${identity:--}" --identifier "net.highedge.any-console-server" "$RUST_BIN" \
+    || warn "  Failed to sign the server binary; macOS may ask for folder access again"
 }
 
 # 利用可能なパッケージマネージャを1つ返す（無ければ空文字）。
