@@ -16,7 +16,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use axum::extract::State;
 use axum::Json;
@@ -94,6 +94,8 @@ pub struct PreviewState {
     proxies: Mutex<HashMap<u16, JoinHandle<()>>>,
     scan_task: crate::util::SupervisedTask,
     tls: OnceLock<TlsConfig>,
+    /// `tls` を読み込んだ時点の証明書ファイルの更新時刻。その後に証明書が差し替わったか調べるために持つ。
+    tls_cert_mtime: OnceLock<Option<SystemTime>>,
 }
 
 impl Default for PreviewState {
@@ -106,6 +108,7 @@ impl Default for PreviewState {
             proxies: Mutex::new(HashMap::new()),
             scan_task: crate::util::SupervisedTask::new(),
             tls: OnceLock::new(),
+            tls_cert_mtime: OnceLock::new(),
         }
     }
 }
@@ -163,9 +166,33 @@ fn preview_tls_config(state: &PreviewState, data_dir: &Path, https_enabled: bool
         .tls
         .get_or_init(|| {
             let (cert, key) = find_cert_pair(data_dir)?;
+            let _ = state.tls_cert_mtime.set(cert_mtime(&cert));
             load_tls_server_config(&cert, &key)
         })
         .clone()
+}
+
+fn cert_mtime(cert: &Path) -> Option<SystemTime> {
+    std::fs::metadata(cert).and_then(|m| m.modified()).ok()
+}
+
+/// ディスク上の証明書を、いま動いているサーバがまだ使えていないか。
+/// TLS 設定は最初の proxy 起動時に一度だけ読むため、それ以降に追加・更新された
+/// 証明書は再起動するまで反映されない。まだ一度も読んでいなければ次の起動時に読まれる。
+pub fn cert_restart_required(state: &PreviewState, data_dir: &Path) -> bool {
+    let cert = find_cert_pair(data_dir).map(|(cert, _)| cert);
+    restart_required_for(state, cert.as_deref())
+}
+
+fn restart_required_for(state: &PreviewState, cert: Option<&Path>) -> bool {
+    let Some(cert) = cert else {
+        return false;
+    };
+    match state.tls.get() {
+        None => false,
+        Some(None) => true,
+        Some(Some(_)) => state.tls_cert_mtime.get().copied().flatten() != cert_mtime(cert),
+    }
 }
 
 fn preview_scheme(state: &PreviewState, data_dir: &Path, https_enabled: bool) -> &'static str {
@@ -565,6 +592,54 @@ mod tests {
         assert_eq!(proxy_port_for(9999), Some(29999));
         assert_eq!(proxy_port_for(80), None);
         assert_eq!(proxy_port_for(10000), None);
+    }
+
+    #[test]
+    fn restart_required_only_when_cert_exists_but_was_not_loaded() {
+        let dir = tempfile::tempdir().unwrap();
+        let cert = dir.path().join("host.crt");
+        std::fs::write(&cert, b"cert").unwrap();
+
+        let state = PreviewState::new();
+        assert!(!restart_required_for(&state, None));
+        assert!(
+            !restart_required_for(&state, Some(&cert)),
+            "未初期化なら次回に読まれる"
+        );
+
+        let _ = state.tls.set(None);
+        assert!(!restart_required_for(&state, None));
+        assert!(
+            restart_required_for(&state, Some(&cert)),
+            "読み込み失敗のまま証明書がある"
+        );
+    }
+
+    fn tls_stub() -> Arc<tokio_rustls::rustls::ServerConfig> {
+        use tokio_rustls::rustls;
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+        Arc::new(
+            rustls::ServerConfig::builder()
+                .with_no_client_auth()
+                .with_cert_resolver(Arc::new(rustls::server::ResolvesServerCertUsingSni::new())),
+        )
+    }
+
+    #[test]
+    fn restart_required_when_loaded_cert_was_replaced() {
+        let dir = tempfile::tempdir().unwrap();
+        let cert = dir.path().join("host.crt");
+        std::fs::write(&cert, b"cert").unwrap();
+
+        let current = PreviewState::new();
+        let _ = current.tls_cert_mtime.set(cert_mtime(&cert));
+        let _ = current.tls.set(Some(tls_stub()));
+        assert!(!restart_required_for(&current, Some(&cert)));
+
+        let replaced = PreviewState::new();
+        let _ = replaced.tls_cert_mtime.set(Some(SystemTime::UNIX_EPOCH));
+        let _ = replaced.tls.set(Some(tls_stub()));
+        assert!(restart_required_for(&replaced, Some(&cert)));
     }
 
     #[test]

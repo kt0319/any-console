@@ -28,6 +28,12 @@
       <span class="settings-note">
         Applies to proxies started after the change.
       </span>
+      <span v-if="loaded && certificate" class="settings-note preview-cert">
+        Certificate: {{ certificate.hostname }} · {{ certificateExpiry }}
+      </span>
+      <span v-if="loaded && certificate?.restart_required" class="settings-note preview-cert-restart">
+        The server has not loaded this certificate yet. Restart it to serve HTTPS.
+      </span>
       <span v-if="loaded && !hasCertificate" class="settings-note">
         HTTPS needs a Tailscale certificate. Run "./any-console https-setup" on the server, then restart it (the certificate is read once at startup).
       </span>
@@ -49,6 +55,7 @@ const { apiGet, apiPut } = useApi();
 const enabled = ref(true);
 const httpsEnabled = ref(true);
 const hasCertificate = ref(false);
+const certificate = ref<{ hostname: string, expires_at: number, restart_required: boolean } | null>(null);
 const loaded = ref(false);
 // 保存に失敗した時、ユーザー操作で変わったラジオの DOM 状態を state に戻すため再描画する。
 const resyncKey = ref(0);
@@ -59,8 +66,18 @@ onMounted(async () => {
   const [settings, info] = await Promise.all([apiGet(EP_SETTINGS_PREVIEW), apiGet(EP_SYSTEM_INFO)]);
   if (settings.ok && typeof settings.data?.enabled === "boolean") enabled.value = settings.data.enabled;
   if (settings.ok && typeof settings.data?.https === "boolean") httpsEnabled.value = settings.data.https;
-  if (info.ok) hasCertificate.value = info.data?.preview_https === true;
+  if (info.ok) {
+    hasCertificate.value = info.data?.preview_https === true;
+    certificate.value = info.data?.preview_cert ?? null;
+  }
   loaded.value = true;
+});
+
+const certificateExpiry = computed(() => {
+  if (!certificate.value) return "";
+  const expiresAt = new Date(certificate.value.expires_at * 1000);
+  const date = `${expiresAt.getFullYear()}-${String(expiresAt.getMonth() + 1).padStart(2, "0")}-${String(expiresAt.getDate()).padStart(2, "0")}`;
+  return expiresAt.getTime() < Date.now() ? `expired ${date}` : `expires ${date}`;
 });
 
 async function onToggleEnabled(event: Event) {

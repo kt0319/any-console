@@ -80,6 +80,98 @@ pub fn load_tls_server_config(
     }
 }
 
+/// 設定画面に出す証明書の情報。`hostname` は証明書ファイル名の拡張子を除いた部分
+/// （`https-setup` は `<tailscale ホスト名>.crt` で保存する）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CertInfo {
+    pub hostname: String,
+    /// 有効期限（epoch 秒）。
+    pub expires_at: i64,
+}
+
+pub fn read_cert_info(cert: &Path) -> Option<CertInfo> {
+    let pem = std::fs::read(cert).ok()?;
+    let der = rustls_pemfile::certs(&mut pem.as_slice()).next()?.ok()?;
+    let expires_at = not_after_epoch(der.as_ref())?;
+    let hostname = cert.file_stem()?.to_string_lossy().into_owned();
+    Some(CertInfo {
+        hostname,
+        expires_at,
+    })
+}
+
+/// DER の TLV を 1 つ読み、(タグ, 中身, 残り) を返す。
+fn read_tlv(buf: &[u8]) -> Option<(u8, &[u8], &[u8])> {
+    let (&tag, rest) = buf.split_first()?;
+    let (&first, rest) = rest.split_first()?;
+    let (len, rest) = if first < 0x80 {
+        (first as usize, rest)
+    } else {
+        let n = (first & 0x7f) as usize;
+        if n == 0 || n > 4 || rest.len() < n {
+            return None;
+        }
+        let len = rest[..n]
+            .iter()
+            .fold(0usize, |acc, b| (acc << 8) | *b as usize);
+        (len, &rest[n..])
+    };
+    if rest.len() < len {
+        return None;
+    }
+    Some((tag, &rest[..len], &rest[len..]))
+}
+
+/// X.509 の TBSCertificate から validity.notAfter を取り出して epoch 秒にする。
+fn not_after_epoch(der: &[u8]) -> Option<i64> {
+    let (_, cert, _) = read_tlv(der)?;
+    let (_, tbs, _) = read_tlv(cert)?;
+    let mut rest = tbs;
+    let (tag, _, after) = read_tlv(rest)?;
+    // 先頭の [0] は version（省略されることもある）。
+    if tag == 0xA0 {
+        rest = after;
+    }
+    // serialNumber, signature, issuer の 3 つを読み飛ばす。
+    for _ in 0..3 {
+        rest = read_tlv(rest)?.2;
+    }
+    let (_, validity, _) = read_tlv(rest)?;
+    let (_, _, after_not_before) = read_tlv(validity)?;
+    let (tag, not_after, _) = read_tlv(after_not_before)?;
+    parse_asn1_time(tag, not_after)
+}
+
+fn parse_asn1_time(tag: u8, bytes: &[u8]) -> Option<i64> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    let (year, rest) = match tag {
+        0x17 if text.len() == 13 => {
+            let yy: i64 = text[..2].parse().ok()?;
+            (if yy >= 50 { 1900 + yy } else { 2000 + yy }, &text[2..])
+        }
+        0x18 if text.len() == 15 => (text[..4].parse().ok()?, &text[4..]),
+        _ => return None,
+    };
+    if !rest.ends_with('Z') {
+        return None;
+    }
+    let field = |i: usize| rest[i..i + 2].parse::<i64>().ok();
+    let (month, day, hour, minute, second) =
+        (field(0)?, field(2)?, field(4)?, field(6)?, field(8)?);
+    Some(days_from_civil(year, month, day) * 86400 + hour * 3600 + minute * 60 + second)
+}
+
+/// 1970-01-01 からの経過日数（Howard Hinnant の days_from_civil）。
+fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (month + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe - 719468
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -264,5 +356,46 @@ mod tests {
             load_tls_server_config(&dir.path().join("nope.crt"), &dir.path().join("nope.key"))
                 .is_none()
         );
+    }
+
+    const TEST_CERT_PEM: &str = "-----BEGIN CERTIFICATE-----
+MIIBejCCASCgAwIBAgIUEgCOrW7QMzvsOP4uKoFNKOO2cpswCgYIKoZIzj0EAwIw
+IzEhMB8GA1UEAwwYdGVzdC1ob3N0LmV4YW1wbGUudHMubmV0MB4XDTI2MTIxNzIz
+MDAyNFoXDTI3MDMxNzIzMDAyNFowIzEhMB8GA1UEAwwYdGVzdC1ob3N0LmV4YW1w
+bGUudHMubmV0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEvJCglK9SHN/ATZZE
+XP4IWJX9qvcgKjttNxsB+GFgIQ4BZKQhJbHFDwCm1hAko7L48aKgeg6xIkWf/4Bs
+YQxS8qMyMDAwHQYDVR0OBBYEFFxCo7OKt0B0tH6VZ5EaUP7qv/7tMA8GA1UdEwEB
+/wQFMAMBAf8wCgYIKoZIzj0EAwIDSAAwRQIhAL5Gi+vHs1ZlKnPb36WoIGoCC9Q/
+Nd4tIvlU39vWEYVRAiArn8dSMNcXJWk9y0wM92YlC+keZ1j8ePW8/b/ShQBQwA==
+-----END CERTIFICATE-----
+";
+
+    #[test]
+    fn read_cert_info_returns_hostname_and_expiry() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("test-host.example.ts.net.crt");
+        std::fs::write(&path, TEST_CERT_PEM).unwrap();
+        let info = read_cert_info(&path).expect("cert info");
+        assert_eq!(info.hostname, "test-host.example.ts.net");
+        // 2027-03-17 23:00:24 UTC
+        assert_eq!(info.expires_at, 1_805_324_424);
+    }
+
+    #[test]
+    fn read_cert_info_rejects_non_certificate() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("broken.crt");
+        std::fs::write(&path, b"not a certificate").unwrap();
+        assert_eq!(read_cert_info(&path), None);
+        assert_eq!(read_cert_info(&dir.path().join("missing.crt")), None);
+    }
+
+    #[test]
+    fn parse_asn1_time_handles_utc_and_generalized_time() {
+        assert_eq!(parse_asn1_time(0x17, b"700101000000Z"), Some(0));
+        assert_eq!(parse_asn1_time(0x18, b"20000301000000Z"), Some(951_868_800));
+        assert_eq!(parse_asn1_time(0x17, b"491231235959Z"), Some(2_524_607_999));
+        assert_eq!(parse_asn1_time(0x17, b"7001010000Z"), None);
+        assert_eq!(parse_asn1_time(0x13, b"700101000000Z"), None);
     }
 }

@@ -371,6 +371,22 @@ pub async fn info(State(state): State<Arc<AppState>>, _auth: RequireAuth) -> Jso
         "preview_https".into(),
         Value::Bool(crate::preview_tls::find_cert_pair(&state.paths.data_dir).is_some()),
     );
+    let cert_pair = crate::preview_tls::find_cert_pair(&state.paths.data_dir);
+    info.insert(
+        "preview_cert".into(),
+        cert_pair
+            .and_then(|(cert, _)| crate::preview_tls::read_cert_info(&cert))
+            .map_or(Value::Null, |c| {
+                json!({
+                    "hostname": c.hostname,
+                    "expires_at": c.expires_at,
+                    "restart_required": crate::preview::cert_restart_required(
+                        &state.preview,
+                        &state.paths.data_dir,
+                    ),
+                })
+            }),
+    );
     info.insert(
         "preview_https_enabled".into(),
         Value::Bool(crate::settings::preview_https_enabled(&state.config)),

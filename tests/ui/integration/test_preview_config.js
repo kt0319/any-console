@@ -16,12 +16,12 @@ describe("PreviewConfig", () => {
     return Promise.resolve({ ok: status < 400, status, json: async () => data });
   }
 
-  function stubFetch({ https, certificate, enabled = true, putStatus = 200 }) {
+  function stubFetch({ https, certificate, enabled = true, putStatus = 200, cert = null }) {
     fetchMock = vi.fn((url, opts = {}) => {
       const method = opts.method || "GET";
       if (url === EP_SETTINGS_PREVIEW && method === "GET") return jsonResponse({ enabled, https });
       if (url === EP_SETTINGS_PREVIEW && method === "PUT") return jsonResponse({ status: "ok" }, putStatus);
-      if (url === EP_SYSTEM_INFO) return jsonResponse({ preview_https: certificate });
+      if (url === EP_SYSTEM_INFO) return jsonResponse({ preview_https: certificate, preview_cert: cert });
       return jsonResponse({});
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -85,6 +85,40 @@ describe("PreviewConfig", () => {
     await flushPromises();
     expect(enableBox(failing).element.checked).toBe(true);
     failing.unmount();
+  });
+
+  it("証明書のホスト名と有効期限を表示する", async () => {
+    const expiresAt = Date.UTC(2099, 5, 15, 12) / 1000;
+    stubFetch({ https: true, certificate: true, cert: { hostname: "mini.example.ts.net", expires_at: expiresAt, restart_required: false } });
+    const wrapper = mountConfig();
+    await flushPromises();
+    expect(wrapper.find(".preview-cert").text()).toBe("Certificate: mini.example.ts.net · expires 2099-06-15");
+    expect(wrapper.find(".preview-cert-restart").exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("期限切れの証明書は expired と表示する", async () => {
+    stubFetch({ https: true, certificate: true, cert: { hostname: "mini.example.ts.net", expires_at: Date.UTC(2020, 0, 2, 12) / 1000, restart_required: false } });
+    const wrapper = mountConfig();
+    await flushPromises();
+    expect(wrapper.find(".preview-cert").text()).toContain("expired 2020-01-02");
+    wrapper.unmount();
+  });
+
+  it("サーバが未読み込みの証明書がある時は再起動を促す", async () => {
+    stubFetch({ https: true, certificate: true, cert: { hostname: "mini.example.ts.net", expires_at: Date.UTC(2099, 0, 1, 12) / 1000, restart_required: true } });
+    const wrapper = mountConfig();
+    await flushPromises();
+    expect(wrapper.find(".preview-cert-restart").text()).toContain("Restart");
+    wrapper.unmount();
+  });
+
+  it("証明書が無い時は証明書の行を出さない", async () => {
+    stubFetch({ https: true, certificate: false });
+    const wrapper = mountConfig();
+    await flushPromises();
+    expect(wrapper.find(".preview-cert").exists()).toBe(false);
+    wrapper.unmount();
   });
 
   it("保存済みの設定をラジオに反映する", async () => {
