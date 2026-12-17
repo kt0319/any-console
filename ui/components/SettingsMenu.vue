@@ -32,7 +32,7 @@
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('PreviewConfig')">
           <span class="mdi mdi-server"></span> Preview Server
-          <span class="settings-menu-version" :class="{ 'settings-menu-version-on': previewHttpsEnabled }">{{ previewHttpsEnabled ? "On" : "Off" }}</span>
+          <span class="settings-menu-version" :class="{ 'settings-menu-version-on': previewEnabled }">{{ previewEnabled ? "On" : "Off" }}</span>
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('NotificationConfig')">
           <span class="mdi mdi-bell-outline"></span> Notifications
@@ -82,7 +82,7 @@ modalTitle.value = "Settings";
 const { apiGet } = useApi();
 const authWarn = ref(false);
 const appVersion = ref("");
-const previewHttpsEnabled = ref(true);
+const previewEnabled = ref(true);
 const circleKeypad = useCircleKeypadConfigStore();
 const { isSubscribed: isPushSubscribed, init: initPush } = usePushNotification();
 
@@ -92,7 +92,7 @@ onMounted(async () => {
   const info = await getWithRetry(apiGet, EP_SYSTEM_INFO);
   if (info.ok && info.data?.version) appVersion.value = info.data.version;
   const preview = await apiGet(EP_SETTINGS_PREVIEW);
-  if (preview.ok && typeof preview.data?.https === "boolean") previewHttpsEnabled.value = preview.data.https;
+  if (preview.ok && typeof preview.data?.enabled === "boolean") previewEnabled.value = preview.data.enabled;
   // Notifications項目の右にOn/Offを出すため、subscription状態（module-level
   // ref）をここでも初期化する。NotificationConfig.vueを一度も開いていないと
   // subscription.valueが未確定のまま（常にOffに見える）ため。
