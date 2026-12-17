@@ -2,9 +2,10 @@
   <button
     ref="pillEl"
     class="tab-btn hover-bg"
-    :class="{ active: isActive, 'tab-activity': tab._activity, 'tab-working': agentState === 'working', 'tab-blocked': agentState === 'blocked', 'tab-phrase-notify': hasPhraseNotify, dragging: isDragging, 'drag-over-left': effectiveDropSide === 'left', 'drag-over-right': effectiveDropSide === 'right', 'tab-narrow': isNarrow, 'tab-underline-active': isActive, 'tab-underline-top': isTabBarAtBottom }"
+    :class="{ active: isActive, 'tab-activity': tab._activity, 'tab-working': agentState === 'working', 'tab-blocked': agentState === 'blocked', 'tab-phrase-notify': hasPhraseNotify, dragging: isDragging, 'long-pressing': isLongPressing, 'drag-over-left': effectiveDropSide === 'left', 'drag-over-right': effectiveDropSide === 'right', 'tab-narrow': isNarrow, 'tab-underline-active': isActive, 'tab-underline-top': isTabBarAtBottom }"
     :draggable="canDrag"
     :data-tab-id="tab.id"
+    :style="{ '--tab-long-press-ms': `${TAB_LONG_PRESS_CLOSE_MS}ms` }"
     :aria-label="tabAriaLabel"
     :aria-selected="isActive ? 'true' : 'false'"
     :data-tooltip="tabTooltip"
@@ -45,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import { TAB_LONG_PRESS_CLOSE_MS } from "../utils/constants.ts";
 import { findWorkspaceByName } from "../utils/worktree.ts";
 import { ref, computed, type PropType } from "vue";
 import { renderIconStr } from "../utils/render-icon.ts";
@@ -76,6 +78,7 @@ const isActive = computed(() => props.activeTabId === props.tab.id);
 const {
   canDrag,
   isDragging,
+  isLongPressing,
   effectiveDropSide,
   onDragStart,
   onDragEnd,
@@ -230,6 +233,16 @@ function onClosePress() {
 
 .tab-btn.tab-activity {
   animation: tab-activity-glow 3s ease-in-out 1;
+}
+
+/* 長押しで閉じる合図。TAB_LONG_PRESS_CLOSE_MS かけて押し込まれ、離すと素早く戻る */
+.tab-btn {
+  transition: transform 0.15s ease-out;
+}
+
+.tab-btn.long-pressing {
+  transform: scale(0.88);
+  transition: transform var(--tab-long-press-ms) ease-in;
 }
 
 .tab-btn.dragging {

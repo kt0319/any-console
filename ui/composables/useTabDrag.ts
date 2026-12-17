@@ -3,7 +3,7 @@ import { useLayoutStore } from "../stores/layout.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useSplitDropDrag } from "./useSplitDropDrag.ts";
 import { resolveDropIndex } from "../utils/tab-nav.ts";
-import { DRAG_THRESHOLD, LONG_PRESS_MS } from "../utils/constants.ts";
+import { DRAG_THRESHOLD, TAB_LONG_PRESS_CLOSE_MS } from "../utils/constants.ts";
 import { isPastDragThreshold, createTouchTracker } from "../utils/gesture.ts";
 
 /** タブ1つ分のドラッグ操作（TabItem.vue から抽出）。PC: HTML5 D&D による並び替え + 分割ドロップ。
@@ -20,6 +20,7 @@ export function useTabDrag(options: {
   const { beginDrag, startTrackingDrag, updateHover, finishSplitDrop, cancelDrag } = useSplitDropDrag();
 
   const isDragging = ref(false);
+  const isLongPressing = ref(false);
   const dropSide = ref("");
   let lastInputWasTouch = false;
   let longPressTimer: ReturnType<typeof setTimeout> | null = null;
@@ -115,6 +116,7 @@ export function useTabDrag(options: {
   function cancelLongPress() {
     if (longPressTimer) clearTimeout(longPressTimer);
     longPressTimer = null;
+    isLongPressing.value = false;
   }
 
   /** 長押し発火直後の click（指を離した時に出る）を無視するため、フラグを返してリセットする。 */
@@ -130,13 +132,15 @@ export function useTabDrag(options: {
     isDragging.value = false;
     longPressFired = false;
     cancelLongPress();
+    isLongPressing.value = true;
     longPressTimer = setTimeout(() => {
       longPressTimer = null;
+      isLongPressing.value = false;
       if (isDragging.value) return;
       longPressFired = true;
       if (navigator.vibrate) navigator.vibrate(40);
       onLongPress();
-    }, LONG_PRESS_MS);
+    }, TAB_LONG_PRESS_CLOSE_MS);
   }
 
   function onTouchMove(e: TouchEvent) {
@@ -150,6 +154,7 @@ export function useTabDrag(options: {
       if (!isPastDragThreshold(dx, dy, DRAG_THRESHOLD)) return;
       // 横方向はネイティブスクロール（touch-action:pan-x）に委ねる。
       if (Math.abs(dx) >= Math.abs(dy)) return;
+      cancelLongPress();
       isDragging.value = true;
       beginDrag(tabId());
     }
@@ -200,6 +205,7 @@ export function useTabDrag(options: {
   return {
     canDrag,
     isDragging,
+    isLongPressing,
     effectiveDropSide,
     onDragStart,
     onDragEnd,
