@@ -199,6 +199,7 @@ async function deleteJob() {
   const { ok, data } = await apiDelete(url, { errorMessage: MSG_DELETE_FAILED });
   if (ok) {
     popView(true);
+    toast.info(`Deleted "${label}"`);
   } else if (data?.detail) {
     formError.value = data.detail;
   }
