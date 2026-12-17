@@ -98,6 +98,20 @@ describe("ScreenEmpty: phone pairing shortcut", () => {
     expect(item.find(".screen-empty-menu-item-done").exists()).toBe(false);
   });
 
+  it("does not list Preview Server HTTPS in the Setup items (it is configured in Settings > Preview Server)", async () => {
+    const layoutStore = useLayoutStore();
+    layoutStore.isTabBarAtBottom = false;
+    apiGetMock.mockImplementation(async (url) => {
+      if (url === "/settings/auth") return { ok: true, data: { auth_required: false } };
+      if (url === "/system/info") return { ok: true, data: { gh_authenticated: false, preview_https: false, preview_enabled: true, preview_https_enabled: true } };
+      return { ok: false, data: null };
+    });
+    wrapper = mount(ScreenEmpty, { attachTo: document.body });
+    await flushPromises();
+    expect(wrapper.text()).toContain("Log in to GitHub CLI");
+    expect(wrapper.text()).not.toContain("Preview Server");
+  });
+
   it("shows the Full Disk Access item only when the server reports it", async () => {
     const layoutStore = useLayoutStore();
     layoutStore.isTabBarAtBottom = false;

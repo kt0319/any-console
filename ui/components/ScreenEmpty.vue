@@ -106,7 +106,7 @@ const pinnedJobs = computed(() => recentJobs.value.filter((j) => j.pinned));
 const { apiGet } = useApi();
 const { confirm } = useConfirm();
 const layoutStore = useLayoutStore();
-const serverInfo = ref<{ hostname?: string, version?: string, gh_authenticated?: boolean, tailscale?: { https_cert?: { expires_at: number } }, full_disk_access?: boolean, server_binary?: string, preview_https?: boolean, preview_enabled?: boolean, preview_https_enabled?: boolean } | null>(null);
+const serverInfo = ref<{ hostname?: string, version?: string, gh_authenticated?: boolean, tailscale?: { https_cert?: { expires_at: number } }, full_disk_access?: boolean, server_binary?: string } | null>(null);
 
 // Setup 項目は完了後も消さず、チェックマークで完了を示す（設定済みの内容を見返せるように）。
 const authRequired = ref(false);
@@ -142,12 +142,6 @@ const certStatus = computed(() => {
 const eligibleCertExpiry = computed(() => certStatus.value !== null);
 const doneCertExpiry = computed(() => certStatus.value?.warn === false);
 
-// メインがHTTPSでproxyだけHTTPだとPWAのプレビューが mixed content でブロックされるため、HTTPS環境でのみ促す（意図的な無効化時は除く）
-const eligiblePreviewHttps = computed(() =>
-  !isLocalDev && location.protocol === "https:" && serverInfo.value?.preview_enabled !== false && serverInfo.value?.preview_https_enabled !== false,
-);
-const donePreviewHttps = computed(() => serverInfo.value?.preview_https === true);
-
 // macOS サーバのみ値が来る。未付与でも動くが、保護フォルダごとの許可ダイアログを避けるために促す。
 const eligibleFullDiskAccess = computed(() => serverInfo.value?.full_disk_access !== undefined);
 const doneFullDiskAccess = computed(() => serverInfo.value?.full_disk_access === true);
@@ -156,7 +150,6 @@ const doneFullDiskAccess = computed(() => serverInfo.value?.full_disk_access ===
 const setupItems = computed(() => [
   { eligible: eligibleHttpsSetup.value, done: doneHttpsSetup.value, icon: "mdi-lock-outline", label: "Set up HTTPS", onClick: showHttpsInstructions },
   { eligible: eligibleCertExpiry.value, done: doneCertExpiry.value, icon: "mdi-certificate-outline", label: "HTTPS certificate", onClick: showCertExpiry },
-  { eligible: eligiblePreviewHttps.value, done: donePreviewHttps.value, icon: "mdi-server", label: "Preview Server HTTPS", onClick: showPreviewHttpsInstructions },
   { eligible: eligiblePwaInstall.value, done: donePwaInstall.value, icon: "mdi-cellphone-arrow-down", label: "Install as app", onClick: installPwa },
   { eligible: eligiblePhonePairing.value, done: donePhonePairing.value, icon: "mdi-cellphone", label: "Open on your phone", onClick: openPhonePairing },
   { eligible: eligibleEnableNotifications.value, done: doneEnableNotifications.value, icon: "mdi-bell-outline", label: "Enable notifications", onClick: enableNotifications },
@@ -221,14 +214,6 @@ async function showCertExpiry() {
       + "Tailscale normally renews it automatically; if it does not, run \"tailscale cert\" on the server for this host."
     : "Tailscale renews it automatically before it expires.";
   await confirm(`HTTPS certificate: ${summary}. ${advice}`, { ok: { label: "Got it" } });
-}
-
-async function showPreviewHttpsInstructions() {
-  await confirm(
-    "Run \"./any-console https-setup\" on the server to issue a certificate for dev server previews, then restart any-console. "
-    + "Without it, previews are served over HTTP and may be blocked when this app is opened over HTTPS.",
-    { ok: { label: "Got it" } },
-  );
 }
 
 async function showGhAuthInstructions() {
