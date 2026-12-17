@@ -139,11 +139,22 @@ async fn editor_notifications_and_layout_roundtrip() {
         0
     );
 
-    assert_eq!(get_json(&front, "/settings/preview").await["https"], true);
+    let preview = get_json(&front, "/settings/preview").await;
+    assert_eq!(preview["https"], true);
+    assert_eq!(preview["enabled"], true);
     let resp = put_json(&front, "/settings/preview", &json!({"https": false})).await;
     assert_eq!(resp.status(), 200);
-    assert_eq!(get_json(&front, "/settings/preview").await["https"], false);
+    let preview = get_json(&front, "/settings/preview").await;
+    assert_eq!(preview["https"], false);
+    assert_eq!(preview["enabled"], true);
+    let resp = put_json(&front, "/settings/preview", &json!({"enabled": false})).await;
+    assert_eq!(resp.status(), 200);
+    let preview = get_json(&front, "/settings/preview").await;
+    assert_eq!(preview["enabled"], false);
+    assert_eq!(preview["https"], false);
     let resp = put_json(&front, "/settings/preview", &json!({"https": "no"})).await;
+    assert_eq!(resp.status(), 422);
+    let resp = put_json(&front, "/settings/preview", &json!({})).await;
     assert_eq!(resp.status(), 422);
 
     assert_eq!(

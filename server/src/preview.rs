@@ -128,6 +128,26 @@ pub fn touch_access(state: &PreviewState) {
     *state.last_access.lock().expect("last_access lock poisoned") = Some(Instant::now());
 }
 
+/// 無効化された時に、待受中のプロキシをすべて止め、検出結果を空にする。
+pub fn shutdown(state: &PreviewState) {
+    let handles: Vec<JoinHandle<()>> = state
+        .proxies
+        .lock()
+        .expect("proxies lock poisoned")
+        .drain()
+        .map(|(_, handle)| handle)
+        .collect();
+    for handle in &handles {
+        handle.abort();
+    }
+    state
+        .detected
+        .lock()
+        .expect("detected lock poisoned")
+        .clear();
+    tracing::info!("preview disabled: stopped {} proxies", handles.len());
+}
+
 fn should_scan_now(state: &PreviewState) -> bool {
     match *state.last_access.lock().expect("last_access lock poisoned") {
         Some(t) => t.elapsed() <= Duration::from_secs(PREVIEW_IDLE_SEC),
@@ -170,6 +190,9 @@ async fn match_workspace(config: &ConfigStore, cwd: Option<&str>) -> Option<Stri
 /// cwd 読み取り・workspace 照合は非同期 I/O のため、`detected` の Mutex を保持したまま `.await` しない
 /// （変化検出→非同期ルックアップ→書き込みの3段で行う）。
 async fn scan_once(state: &Arc<AppState>) {
+    if !crate::settings::preview_enabled(&state.config) {
+        return;
+    }
     let preview = &state.preview;
     let now = now_epoch();
     let proxy_ports: HashSet<u16> = preview
@@ -447,6 +470,10 @@ async fn start_proxy(state: &Arc<AppState>, target_port: u16, proxy_port: u16) {
 
 /// 検出ポートに合わせて proxy listener を増減する。probe スケジューリングも合わせて行う。
 async fn reconcile_proxies(state: &Arc<AppState>) {
+    // 無効化の直後に、実行中のプローブ完了から proxy が再び立つのを防ぐ。
+    if !crate::settings::preview_enabled(&state.config) {
+        return;
+    }
     schedule_probes(state);
     let needed: HashMap<u16, u16> = {
         let detected = state

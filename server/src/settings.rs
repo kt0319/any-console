@@ -189,7 +189,17 @@ pub async fn put_notifications(
 
 #[derive(Deserialize)]
 pub struct PreviewSettings {
-    https: bool,
+    enabled: Option<bool>,
+    https: Option<bool>,
+}
+
+/// 既定は有効。無効の間は dev server の検出もプロキシ待受もしない。
+pub(crate) fn preview_enabled(store: &ConfigStore) -> bool {
+    store
+        .load_global_object("preview")
+        .get("enabled")
+        .and_then(Value::as_bool)
+        .unwrap_or(true)
 }
 
 /// 既定は有効。無効でも証明書が無ければどのみち HTTP になる。
@@ -201,17 +211,43 @@ pub(crate) fn preview_https_enabled(store: &ConfigStore) -> bool {
         .unwrap_or(true)
 }
 
-pub async fn get_preview(State(state): State<Arc<AppState>>, _auth: RequireAuth) -> Json<Value> {
-    Json(json!({"https": preview_https_enabled(&state.config)}))
+fn preview_settings_json(store: &ConfigStore) -> Value {
+    json!({"enabled": preview_enabled(store), "https": preview_https_enabled(store)})
 }
 
+pub async fn get_preview(State(state): State<Arc<AppState>>, _auth: RequireAuth) -> Json<Value> {
+    Json(preview_settings_json(&state.config))
+}
+
+/// 送られた項目だけを更新する（片方を変えても、もう片方の保存値は保つ）。
 pub async fn put_preview(
     State(state): State<Arc<AppState>>,
     _auth: RequireAuth,
     JsonBody(body): JsonBody<PreviewSettings>,
 ) -> Result<Json<Value>, ApiError> {
-    save_global(&state.config, "preview", json!({"https": body.https}))?;
-    Ok(Json(json!({"status": "ok", "https": body.https})))
+    if body.enabled.is_none() && body.https.is_none() {
+        return Err(ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "enabled or https is required",
+        ));
+    }
+    let enabled = body
+        .enabled
+        .unwrap_or_else(|| preview_enabled(&state.config));
+    let https = body
+        .https
+        .unwrap_or_else(|| preview_https_enabled(&state.config));
+    save_global(
+        &state.config,
+        "preview",
+        json!({"enabled": enabled, "https": https}),
+    )?;
+    if !enabled {
+        crate::preview::shutdown(&state.preview);
+    }
+    let mut response = preview_settings_json(&state.config);
+    response["status"] = json!("ok");
+    Ok(Json(response))
 }
 
 const INFO_PILL_FIELDS: &[&str] = &[

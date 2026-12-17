@@ -78,3 +78,25 @@ async fn preview_ports_served_natively_and_triggers_scan() {
     any_console_server::preview::start_scanner(&front.state);
     tokio::time::sleep(std::time::Duration::from_millis(50)).await;
 }
+
+#[tokio::test]
+async fn preview_ports_is_empty_while_disabled() {
+    let front = spawn_front().await;
+    let resp = common::client()
+        .put(format!("http://{}/settings/preview", front.addr))
+        .bearer_auth(TOKEN)
+        .json(&json!({"enabled": false}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let resp = common::client()
+        .get(format!("http://{}/preview/ports", front.addr))
+        .bearer_auth(TOKEN)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let body: Value = resp.json().await.unwrap();
+    assert_eq!(body, json!([]));
+}
