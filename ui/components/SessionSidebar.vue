@@ -172,26 +172,6 @@ onBeforeUnmount(() => {
   background: var(--accent);
   width: 2px;
 }
-/* 指でつかめる幅にする。広げた分は内側を空け、行の操作ボタンに重ならないようにする。 */
-@media (pointer: coarse) {
-  .session-sidebar {
-    padding-right: 12px;
-  }
-  .sidebar-resize-handle {
-    width: 24px;
-  }
-  .sidebar-resize-handle::before {
-    content: "";
-    position: absolute;
-    top: calc(50% - 24px);
-    right: 4px;
-    width: 4px;
-    height: 48px;
-    border-radius: 999px;
-    background: var(--text-muted);
-    pointer-events: none;
-  }
-}
 @media (hover: hover) and (pointer: fine) {
   .sidebar-resize-handle:hover::after {
     background: var(--accent);
