@@ -106,7 +106,7 @@ const pinnedJobs = computed(() => recentJobs.value.filter((j) => j.pinned));
 const { apiGet } = useApi();
 const { confirm } = useConfirm();
 const layoutStore = useLayoutStore();
-const serverInfo = ref<{ hostname?: string, version?: string, gh_authenticated?: boolean, tailscale?: { https_cert?: { expires_at: number } }, full_disk_access?: boolean, server_binary?: string, preview_https?: boolean, preview_https_enabled?: boolean } | null>(null);
+const serverInfo = ref<{ hostname?: string, version?: string, gh_authenticated?: boolean, tailscale?: { https_cert?: { expires_at: number } }, full_disk_access?: boolean, server_binary?: string, preview_https?: boolean, preview_enabled?: boolean, preview_https_enabled?: boolean } | null>(null);
 
 // Setup 項目は完了後も消さず、チェックマークで完了を示す（設定済みの内容を見返せるように）。
 const authRequired = ref(false);
@@ -144,7 +144,7 @@ const doneCertExpiry = computed(() => certStatus.value?.warn === false);
 
 // メインがHTTPSでproxyだけHTTPだとPWAのプレビューが mixed content でブロックされるため、HTTPS環境でのみ促す（意図的な無効化時は除く）
 const eligiblePreviewHttps = computed(() =>
-  !isLocalDev && location.protocol === "https:" && serverInfo.value?.preview_https_enabled !== false,
+  !isLocalDev && location.protocol === "https:" && serverInfo.value?.preview_enabled !== false && serverInfo.value?.preview_https_enabled !== false,
 );
 const donePreviewHttps = computed(() => serverInfo.value?.preview_https === true);
 

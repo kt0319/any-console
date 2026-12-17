@@ -388,6 +388,10 @@ pub async fn info(State(state): State<Arc<AppState>>, _auth: RequireAuth) -> Jso
             }),
     );
     info.insert(
+        "preview_enabled".into(),
+        Value::Bool(crate::settings::preview_enabled(&state.config)),
+    );
+    info.insert(
         "preview_https_enabled".into(),
         Value::Bool(crate::settings::preview_https_enabled(&state.config)),
     );

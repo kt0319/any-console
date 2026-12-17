@@ -76,6 +76,7 @@ import { ref, reactive, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
 import { certExpiryStatus } from "../utils/cert-expiry.ts";
+import { previewServerStatus } from "../utils/preview-status.ts";
 import { useConfirm } from "../composables/useConfirm.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { EP_AUTH_CHECK, EP_SYSTEM_INFO, EP_SYSTEM_UPDATE_CHECK, EP_SYSTEM_UPDATE_APPLY, EP_SETTINGS_EXPORT, EP_SETTINGS_IMPORT } from "../utils/endpoints.ts";
@@ -177,11 +178,6 @@ function tailscaleRows(ts: Record<string, any> | null | undefined) {
   ];
 }
 
-function formatPreviewHttps(srv: Record<string, any>) {
-  if (srv.preview_https_enabled === false) return "Disabled in Settings";
-  return srv.preview_https ? "Enabled" : "Not set up (run ./any-console https-setup)";
-}
-
 async function load() {
   isLoading.value = true;
   const get = (ep: string) => getWithRetry(apiGet, ep).then((r) => r.ok ? r.data : null).catch(() => null);
@@ -200,7 +196,7 @@ async function load() {
         row("Auth", formatAuth(auth)),
         row("Install dir", srv.install_dir),
         row("User", srv.user),
-        row("Preview Server HTTPS", formatPreviewHttps(srv)),
+        row("Preview Server", previewServerStatus(srv)),
         row("GitHub CLI", srv.gh_authenticated ? `Logged in (${srv.gh_user})` : "Not logged in"),
       ].filter((r) => r.values[0]) : [],
     },
