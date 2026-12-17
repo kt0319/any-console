@@ -6,7 +6,7 @@
     <!-- 開いている間は✕になり、右に検索入力を出す。モバイルはタブ類を隠して入力だけ、PCはタブを入力の右へ続ける -->
     <button
       class="tab-menu-btn hover-bg"
-      :class="{ 'tab-panel-bottom': isTabBarAtBottom, 'tab-underline-top': isTabBarAtBottom }"
+      :class="{ active: isSidebarOverlayOpen, 'tab-panel-bottom': isTabBarAtBottom, 'tab-underline-active': isSidebarOverlayOpen, 'tab-underline-top': isTabBarAtBottom }"
       @click="onMenuClick"
       :aria-label="sidebarToggleLabel"
       :aria-expanded="isSidebarOpen ? 'true' : 'false'"
@@ -110,7 +110,8 @@ const isTabBarAtBottom = computed(() => layoutStore.isTabBarAtBottom);
 // サイドバーのインライン/全面オーバーレイ切替と同じ基準。TabItem.vue のラベル表示可否にも使う
 const isNarrowViewport = computed(() => layoutStore.isNarrowViewport);
 const isSidebarOpen = computed(() => layoutStore.isSessionSidebarOpen);
-const showTabs = computed(() => !(isSidebarOpen.value && isNarrowViewport.value));
+const isSidebarOverlayOpen = computed(() => isSidebarOpen.value && isNarrowViewport.value);
+const showTabs = computed(() => !isSidebarOverlayOpen.value);
 const sidebarToggleLabel = computed(() => (isSidebarOpen.value ? "Hide session list" : "Show session list"));
 const sortedItems = computed(() => {
   return props.tabs
@@ -356,7 +357,7 @@ function onSettingsClick() {
 }
 
 /* 先頭タブが非アクティブの時だけサイドバーボタンとの間に縦線を出す。隙間 margin-right(4px)+padding-left(8px)=12px のため -(12+1)/2 = -6px で中央 */
-.tab-bar-row:has(.tab-bar-tabs .tab-btn):not(:has(.tab-bar-tabs > .tab-group:first-child > .tab-btn.active:first-child)) > .tab-menu-btn:first-child::after {
+.tab-bar-row:has(.tab-bar-tabs .tab-btn):not(:has(.tab-bar-tabs > .tab-group:first-child > .tab-btn.active:first-child)) > .tab-menu-btn:first-child:not(.active)::after {
   content: "";
   position: absolute;
   right: -6px;

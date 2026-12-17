@@ -57,14 +57,14 @@ describe("TabBar: サイドバーを開いている間のコマンドパレッ�
     expect(wrapper.find(".tab-bar").attributes("style") ?? "").not.toContain("display: none");
   });
 
-  it.each([["PC", false], ["モバイル", true]])("%s の✕ボタンはハイライトしない（アクティブ背景・下線を付けない）", async (_label, narrow) => {
+  it.each([["PC", false, false], ["モバイル", true, true]])("%s の✕ボタンのハイライト（アクティブ背景・下線）", async (_label, narrow, highlighted) => {
     const layoutStore = mountTabBar({ narrow });
     layoutStore.isSessionSidebarOpen = true;
     await flushPromises();
 
     const button = wrapper.find(".tab-menu-btn");
-    expect(button.classes()).not.toContain("active");
-    expect(button.classes()).not.toContain("tab-underline-active");
+    expect(button.classes().includes("active")).toBe(highlighted);
+    expect(button.classes().includes("tab-underline-active")).toBe(highlighted);
   });
 
   it("モバイルで開くとタブ・＋・歯車を隠し、検索入力だけにする", async () => {
