@@ -542,32 +542,6 @@ prompt_tailscale_serve() {
   fi
 }
 
-prompt_https_setup() {
-  if ! command -v tailscale >/dev/null 2>&1; then
-    echo "  Tailscale not detected — HTTPS setup will be skipped."
-    echo "  HTTP works fine for trying any-console out from a browser."
-    echo "  Install Tailscale and use Tailscale Serve to enable PWA install."
-    return 0
-  fi
-
-  if [ -z "$(tailscale_hostname)" ]; then
-    echo "  Tailscale daemon not reachable — skipping HTTPS setup."
-    echo "  Run 'tailscale up' first, then configure Tailscale Serve."
-    return 0
-  fi
-
-  echo "  Tailscale Serve is the recommended way to expose any-console over HTTPS."
-  echo "  The local any-console server itself listens over HTTP."
-  echo "  './any-console https-setup' only prepares certificates for direct-port dev previews."
-  echo ""
-  read -rp "Set up preview HTTPS certificates via Tailscale now? [y/N] " answer
-  if [[ ! "$answer" =~ ^[Yy]$ ]]; then
-    info "  Skipped (run './any-console https-setup' anytime to enable preview HTTPS)"
-    return 0
-  fi
-  do_https_setup
-}
-
 is_service_active() {
   if is_macos; then
     # launchd サービス自体の稼働で判定する（sudo 不要の gui ドメイン）。
@@ -773,14 +747,6 @@ cmd_setup() {
     info "  Non-interactive: skipped (run 'tailscale serve --bg http://127.0.0.1:$(get_port)' later if needed)"
   else
     prompt_tailscale_serve
-  fi
-
-  echo ""
-  info "Optional: preview HTTPS certificates"
-  if [ "$non_interactive" -eq 1 ]; then
-    info "  Non-interactive: skipped (run './any-console https-setup' later if needed)"
-  else
-    prompt_https_setup
   fi
 
   echo ""

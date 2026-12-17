@@ -61,7 +61,7 @@ Then finish service registration interactively — this registers a systemd (Lin
 cd ~/.any-console && ./any-console setup
 ```
 
-The interactive `setup` asks about, in order: network bind, initial workspaces, AI agent CLIs found on `PATH` (registered as common jobs, plus which one is the **default job** — started when you tap a workspace in the UI), Claude Code hooks (only when `claude` is found), the service, HTTPS through Tailscale Serve (`tailscale serve --bg`, needed for PWA install and push notifications), and preview HTTPS certificates. Every question can be skipped and revisited later; `--non-interactive` (or `CI=true`) skips them all.
+The interactive `setup` asks about, in order: network bind, initial workspaces, AI agent CLIs found on `PATH` (registered as common jobs, plus which one is the **default job** — started when you tap a workspace in the UI), Claude Code hooks (only when `claude` is found), the service, and HTTPS through Tailscale Serve (`tailscale serve --bg`, needed for PWA install and push notifications). Preview HTTPS certificates are not part of `setup`; run `./any-console https-setup` when you want them (Settings > Preview Server shows whether one is installed). Every question can be skipped and revisited later; `--non-interactive` (or `CI=true`) skips them all.
 
 When the service is registered and Tailscale Serve is exposing any-console, the setup ends by printing a one-time pairing link (valid 90 seconds) — as a QR code if `qrencode` is installed — so you can sign in from your phone without typing the token.
 
