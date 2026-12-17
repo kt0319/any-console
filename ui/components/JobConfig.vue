@@ -69,6 +69,7 @@ import { ref, computed, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import { useConfirm } from "../composables/useConfirm.ts";
+import { useToast } from "../composables/useToast.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { confirmIrreversible } from "../utils/confirm-irreversible.ts";
 import { renderIconStr } from "../utils/render-icon.ts";
@@ -84,6 +85,7 @@ const pushView = modalView.pushView!;
 const popView = modalView.popView!;
 const { apiPost, apiPut, apiDelete } = useApi();
 const { confirm } = useConfirm();
+const toast = useToast();
 const workspaceStore = useWorkspaceStore();
 
 const jobEntry = viewState.value.jobEntry;
@@ -179,6 +181,7 @@ async function saveJob() {
       formError.value = data?.detail || MSG_SAVE_FAILED;
     } else {
       popView(true);
+      toast.success(`Saved "${f.label.trim() || jobEntry?.name || f.command.trim()}"`);
     }
   } catch (e) {
     formError.value = e.message || MSG_ERROR_OCCURRED;
