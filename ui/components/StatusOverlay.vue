@@ -38,25 +38,23 @@ defineProps({
   justify-content: center;
   padding: 10px 18px;
   border-radius: 8px;
-  color: var(--on-accent);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
   font-size: 13px;
   font-weight: 600;
   pointer-events: auto;
 }
 
 .status-overlay-pill.variant-error {
-  background: color-mix(in srgb, var(--error) 75%, transparent);
-  border: 1px solid color-mix(in srgb, var(--error) 75%, transparent);
+  color: var(--error);
 }
 
 .status-overlay-pill.variant-warning {
-  background: color-mix(in srgb, var(--warning) 75%, transparent);
-  border: 1px solid color-mix(in srgb, var(--warning) 75%, transparent);
+  color: var(--warning);
 }
 
 .status-overlay-pill.variant-info {
-  background: color-mix(in srgb, var(--accent) 75%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 75%, transparent);
+  color: var(--accent);
 }
 
 .status-overlay-fade-enter-active { transition: opacity 0.2s ease; }
