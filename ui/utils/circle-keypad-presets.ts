@@ -79,13 +79,13 @@ export const CIRCLE_KEYPAD_DIRECTION_LABELS = ["↑", "↗", "→", "↘", "↓"
 
 // デフォルトの 8 方向キー（N から時計回り）。modifier は CIRCLE_KEYPAD_MODIFIER_OPTIONS の id。
 export const DEFAULT_CIRCLE_KEYPAD_KEY_DEFS = [
-  { modifier: "none", key: "ArrowUp" },
+  { modifier: "none", key: "PageUp" },
   { modifier: "none", key: "Tab" },
-  { modifier: "none", key: "ArrowRight" },
+  { modifier: "none", key: "n" },
   { modifier: "none", key: "Enter" },
-  { modifier: "none", key: "ArrowDown" },
+  { modifier: "none", key: "PageDown" },
   { modifier: "none", key: "Escape" },
-  { modifier: "none", key: "ArrowLeft" },
+  { modifier: "none", key: "y" },
   { modifier: "ctrl", key: "c" },
 ];
 

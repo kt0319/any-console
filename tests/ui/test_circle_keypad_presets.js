@@ -176,3 +176,10 @@ describe("CIRCLE_KEYPAD_SPECIAL_PRESETS entries", () => {
     expect(findSpecialPreset("scrolldown")?.action).toBe("terminal:scrollDown");
   });
 });
+
+describe("DEFAULT_CIRCLE_KEYPAD_KEY_DEFS: 上下左右の割り当て", () => {
+  it("上は PageUp、下は PageDown、左は y、右は n", () => {
+    const keyAt = (i) => DEFAULT_CIRCLE_KEYPAD_KEY_DEFS[i].key;
+    expect([keyAt(0), keyAt(4), keyAt(6), keyAt(2)]).toEqual(["PageUp", "PageDown", "y", "n"]);
+  });
+});
