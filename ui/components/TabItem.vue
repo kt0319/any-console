@@ -84,10 +84,12 @@ const {
   onDropOnTab,
   onTouchStart,
   consumeLastInputWasTouch,
+  consumeLongPressFired,
 } = useTabDrag({
   tabId: () => props.tab.id,
   pillEl,
   isClosePending: () => closePending,
+  onLongPress: onClose,
 });
 
 // tab は markRaw のため tab.workspace の変更は追跡されない。tabWorkspaceVersion を読んで依存に含める。
@@ -158,7 +160,7 @@ const showJobIcon = computed(() => {
 
 
 function onClick(e: MouseEvent) {
-  if (isDragging.value) return;
+  if (isDragging.value || consumeLongPressFired()) return;
   (e.currentTarget as HTMLElement)?.blur();
   if (isActive.value) {
     // 既にアクティブだと select が発火せず switchTab() を通らないため、ここでバッジをクリアする

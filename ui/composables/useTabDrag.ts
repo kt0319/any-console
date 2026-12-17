@@ -3,7 +3,7 @@ import { useLayoutStore } from "../stores/layout.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useSplitDropDrag } from "./useSplitDropDrag.ts";
 import { resolveDropIndex } from "../utils/tab-nav.ts";
-import { DRAG_THRESHOLD } from "../utils/constants.ts";
+import { DRAG_THRESHOLD, LONG_PRESS_MS } from "../utils/constants.ts";
 import { isPastDragThreshold, createTouchTracker } from "../utils/gesture.ts";
 
 /** タブ1つ分のドラッグ操作（TabItem.vue から抽出）。PC: HTML5 D&D による並び替え + 分割ドロップ。
@@ -12,8 +12,9 @@ export function useTabDrag(options: {
   tabId: () => number,
   pillEl: Ref<HTMLElement | null>,
   isClosePending: () => boolean,
+  onLongPress: () => void,
 }) {
-  const { tabId, pillEl, isClosePending } = options;
+  const { tabId, pillEl, isClosePending, onLongPress } = options;
   const layoutStore = useLayoutStore();
   const terminalStore = useTerminalStore();
   const { beginDrag, startTrackingDrag, updateHover, finishSplitDrop, cancelDrag } = useSplitDropDrag();
@@ -21,6 +22,8 @@ export function useTabDrag(options: {
   const isDragging = ref(false);
   const dropSide = ref("");
   let lastInputWasTouch = false;
+  let longPressTimer: ReturnType<typeof setTimeout> | null = null;
+  let longPressFired = false;
 
   const canDrag = computed(() => !layoutStore.isTouchDevice && terminalStore.openTabs.length >= 1);
   const canTouchDrag = computed(() => terminalStore.openTabs.length >= 1);
@@ -109,13 +112,38 @@ export function useTabDrag(options: {
     layoutStore.dragOverSide = "";
   }
 
+  function cancelLongPress() {
+    if (longPressTimer) clearTimeout(longPressTimer);
+    longPressTimer = null;
+  }
+
+  /** 長押し発火直後の click（指を離した時に出る）を無視するため、フラグを返してリセットする。 */
+  function consumeLongPressFired() {
+    const value = longPressFired;
+    longPressFired = false;
+    return value;
+  }
+
   function onTouchStart(e: TouchEvent) {
     lastInputWasTouch = true;
     touchTracker.start(e);
     isDragging.value = false;
+    longPressFired = false;
+    cancelLongPress();
+    longPressTimer = setTimeout(() => {
+      longPressTimer = null;
+      if (isDragging.value) return;
+      longPressFired = true;
+      if (navigator.vibrate) navigator.vibrate(40);
+      onLongPress();
+    }, LONG_PRESS_MS);
   }
 
   function onTouchMove(e: TouchEvent) {
+    if (longPressTimer) {
+      const { dx, dy } = touchTracker.delta(e);
+      if (isPastDragThreshold(dx, dy, DRAG_THRESHOLD)) cancelLongPress();
+    }
     if (!canTouchDrag.value) return;
     if (!isDragging.value) {
       const { dx, dy } = touchTracker.delta(e);
@@ -131,6 +159,8 @@ export function useTabDrag(options: {
   }
 
   function onTouchEnd(e: TouchEvent) {
+    cancelLongPress();
+    if (longPressFired && e.cancelable) e.preventDefault();
     if (isDragging.value) {
       if (e.cancelable) e.preventDefault();
       const touch = e.changedTouches[0];
@@ -142,6 +172,7 @@ export function useTabDrag(options: {
   }
 
   function onTouchCancel() {
+    cancelLongPress();
     if (isDragging.value) {
       isDragging.value = false;
       clearDragOverIndicator();
@@ -163,6 +194,7 @@ export function useTabDrag(options: {
     el.removeEventListener("touchmove", onTouchMove);
     el.removeEventListener("touchend", onTouchEnd);
     el.removeEventListener("touchcancel", onTouchCancel);
+    cancelLongPress();
   });
 
   return {
@@ -176,5 +208,6 @@ export function useTabDrag(options: {
     onDropOnTab,
     onTouchStart,
     consumeLastInputWasTouch,
+    consumeLongPressFired,
   };
 }
