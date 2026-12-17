@@ -34,6 +34,6 @@ jobs:
       - name: Wait for artifact metadata
         run: sleep 10
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
