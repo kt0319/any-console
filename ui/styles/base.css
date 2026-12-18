@@ -123,7 +123,7 @@ body {
 /* notify_phrase 検知・blocked（承認/入力待ち）の通知点滅の共通アニメーション */
 @keyframes notify-blink {
   0%, 100% { background-color: transparent; }
-  50% { background-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+  50% { background-color: color-mix(in srgb, var(--ink) 20%, transparent); }
 }
 
 /* working（出力中）の流れるグラデーションと通知点滅（タブのみ）。アクティブなタブは既に強調色が
