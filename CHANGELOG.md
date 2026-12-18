@@ -5,6 +5,114 @@ All notable changes to this project will be documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.0](https://github.com/kt0319/any-console/compare/v0.24.0...v0.25.0) (2026-12-18)
+
+
+### Features
+
+* CircleKeypad の初期割り当てを上下 PageUp/PageDown、左右 y/n にする ([4edb0ad](https://github.com/kt0319/any-console/commit/4edb0ada7515e8a97e68ebe22e92867355d8e0b6))
+* CSV・TSVのプレビューを表で表示し、Rawに切り替えられるようにする ([e060ecc](https://github.com/kt0319/any-console/commit/e060ecc14cc2560ea9a9b60f2829d9ab02bc5702))
+* FilesとパスプレビューにNew folderを追加し、プレビューの一覧をFilesと同じ行表示にする ([f9b9f40](https://github.com/kt0319/any-console/commit/f9b9f408a3d6194257c99c295e726a605d695b25))
+* Preview Server の設定に証明書のホスト名・有効期限・再起動が必要な状態を表示する ([adefb27](https://github.com/kt0319/any-console/commit/adefb2717ff8370794eef5b2ed7f257f6a9a89d5))
+* Recentとピン留めの一覧はワークスペースアイコンだけを表示する ([04279d2](https://github.com/kt0319/any-console/commit/04279d23f2097f901271fe57a311e43bdf8b6159))
+* setup から preview 用 HTTPS 証明書の質問を外す ([9f9cb09](https://github.com/kt0319/any-console/commit/9f9cb091b24146ee697a81c7f6ce2dd2eb73d7a2))
+* System Info の Preview Server を現在の配信状態の要約表示にする ([7136033](https://github.com/kt0319/any-console/commit/7136033fe5a03f271899d7ef6fb32abf929511a2))
+* インフォピルの GitHub Actions のステータスに色を付ける ([68224f5](https://github.com/kt0319/any-console/commit/68224f5d804193421d8224aa5d780ebbe7d8e4b0))
+* エージェントのhook受信と状態の変化をログに記録する ([01a977e](https://github.com/kt0319/any-console/commit/01a977e677da4a50f6feffa7b11ee8626ba67510))
+* サイドバーの開いていない worktree の行に削除ボタンを付ける ([ac594f4](https://github.com/kt0319/any-console/commit/ac594f448c4a2d3e62fe3970121fc6642f195f1c))
+* ジョブの保存後にトーストを出す ([88e6ccf](https://github.com/kt0319/any-console/commit/88e6ccf8ecf7b1cecc322ae40307dfb5764d71f9))
+* ジョブの削除後にトーストを出す ([4b6dcb8](https://github.com/kt0319/any-console/commit/4b6dcb81d502c1ab4191a700d3e5bd2a852ca5ee))
+* スタートページのSetupにFull Disk Accessの項目を追加する ([541288c](https://github.com/kt0319/any-console/commit/541288c315edebf8286789d7da5333b02321e72e))
+* スマホでタブを長押しすると閉じる確認を出す ([400b4b5](https://github.com/kt0319/any-console/commit/400b4b5f21778c1ff1c2bcb1ec97e9b61eea5c5e))
+* スマホ幅でサイドバーを開いている間の✕ボタンをアクティブ表示にする ([e3b2825](https://github.com/kt0319/any-console/commit/e3b2825cb0c710cbe083c3634abdfe23affb3e92))
+* セッション一覧のワークツリー開閉ボタンを件数、アイコンの順にする ([55df0e4](https://github.com/kt0319/any-console/commit/55df0e4913867bee9008064b0c6e769fd0854d43))
+* セットアップ完了時にスマホ用のペアリングQRを表示する ([94cf3bd](https://github.com/kt0319/any-console/commit/94cf3bd0b3ec97b6df1026f0aded14eb14a36f63))
+* ダークテーマを黒と無彩色の配色にする ([b5cc117](https://github.com/kt0319/any-console/commit/b5cc117e64b59c1df27d60c71aac7d2fa2be6dfe))
+* ターミナルのURL・パスのダイアログで画面内の候補を切り替えられるようにする ([8118500](https://github.com/kt0319/any-console/commit/8118500e08fd59067579a82c25e4e5abf336db85))
+* タイトルバー・タブバー・キーボードバーを操作したらファイルプレビューを閉じる ([c4145cf](https://github.com/kt0319/any-console/commit/c4145cf71a7cd27ad4c9117490398086e5c4a295))
+* タブとセッション一覧でデフォルトジョブのアイコンを省く ([c636c1a](https://github.com/kt0319/any-console/commit/c636c1a862ed2630f748b1838bf02b59898f1f11))
+* タブのworkingアニメーションを戻し、worktreeアイコンは状態アイコンに差し替えない ([7313658](https://github.com/kt0319/any-console/commit/7313658a7494970b5ac7c6f4ce70b57c5351d3d6))
+* タブの状態をセッション一覧と同じアイコンで表示し、スマホ幅でもワークスペース名を出す ([3920990](https://github.com/kt0319/any-console/commit/392099063001268c6ff8b66b2a3d611d75dd3938))
+* タブの状態取得とキー送信ができるremoteスコープのトークンを追加する ([fd67f36](https://github.com/kt0319/any-console/commit/fd67f36a2486bdc5f88b99ccbf7e7f65379b9012))
+* タブの長押しで閉じる操作に押し込みの動きと 800ms の待ち時間を付ける ([04fcf21](https://github.com/kt0319/any-console/commit/04fcf21386543c44ad8476e22ac77a98f7f9fb1b))
+* パスのプレビューダイアログでタイトルをタップして閉じられるようにする ([a7c927a](https://github.com/kt0319/any-console/commit/a7c927aa8838383e8f45dfb95e424777f846e7a0))
+* プレビューサーバの有効化チェックと HTTP/HTTPS の選択を追加し、証明書が無いと HTTPS を選べないようにする ([7d2fa7a](https://github.com/kt0319/any-console/commit/7d2fa7abff18e13a1a88388fffe5840d78761e02))
+* プレビューの操作ボタンを小さくして1行に収め、URL行がパスに連結される問題を直す ([1eb6e21](https://github.com/kt0319/any-console/commit/1eb6e219f569442938e2a1876fad0c29ffea975a))
+* モバイルのタブはアイコンだけを同じ幅で表示する ([643b3bc](https://github.com/kt0319/any-console/commit/643b3bc5f218af6413aaefd1c7dcc5169ff5556d))
+* ワークスペースで開いたTerminalもRecentに追加し、読み込み前の保存で一覧が消える問題を直す ([dc0e104](https://github.com/kt0319/any-console/commit/dc0e104f10c5ab24a45b01bf80a82b6186955a0a))
+* ワークスペース編集の保存後にトーストを出して前の画面へ戻る ([f037098](https://github.com/kt0319/any-console/commit/f0370980a9472786ade5ade93ed485d2454d2679))
+
+
+### Bug Fixes
+
+* Auth 画面の Configured の文字色を青にする ([42c7305](https://github.com/kt0319/any-console/commit/42c7305cf88d53960d9d31c79a4373a88d0dc210))
+* remoteのタブ状態取得で前回の画面を引き継ぎ、取り残しのworkingを破棄できるようにする ([6a9d411](https://github.com/kt0319/any-console/commit/6a9d411583f7796c8cb6d5cab1891726cc6cab57))
+* アプリ切り替えで幅が変わるとタブバーのスクロール位置が失われるのを直す ([d3eee17](https://github.com/kt0319/any-console/commit/d3eee17fe1d66a4c963cc3346f38b6484cfe8c0c))
+* サイドバーの幅を変える持ち手を元の幅に戻す ([e954f05](https://github.com/kt0319/any-console/commit/e954f0520d344688e55492c7c42880ac320c944e))
+* サイドバーの開いていない worktree の開閉ボタンを、背景なしの四角いボタンにする ([6124a52](https://github.com/kt0319/any-console/commit/6124a5263a92ce65e58e80e2fe030fbaff37d658))
+* セッションサイドバーの行1・行2の最小高さを46pxにそろえる ([25b23b1](https://github.com/kt0319/any-console/commit/25b23b1a04c6426e8a63c07d763ca0e6b77e6b6c))
+* タッチ端末でサイドバーの幅を変える持ち手を広げる ([fd28c71](https://github.com/kt0319/any-console/commit/fd28c71c5234d74b4ffc15c3729e81dac6ed2672))
+* タブバーのサイドバーと設定のボタンが iOS で縦長になるのを直す ([7ae28da](https://github.com/kt0319/any-console/commit/7ae28da4b97f7fc62c7c5316af9a168cac475f64))
+* バックグラウンドのClaudeジョブのhookが無関係なタブをworkingにする問題を修正 ([849ab20](https://github.com/kt0319/any-console/commit/849ab20d2de9649b29a687f54e46b2ad8e2aef61))
+* ファイルプレビューがタイトルバー・タブバー・キーボードバーに重ならないようにする ([d0ae10f](https://github.com/kt0319/any-console/commit/d0ae10fe98561176ef6861a98eb830436426d605))
+* 中断後などにhookのworkingが残って何もしていないのにworking表示になる問題を修正 ([b759b6e](https://github.com/kt0319/any-console/commit/b759b6e07c95c92ca662ad9c4308fc0e7769df29))
+* 再接続中の表示の文字色を青にする ([9915965](https://github.com/kt0319/any-console/commit/9915965b6b55c589e5dbb17e63168735fbaafb0f))
+* 受信が途絶えた接続を、入力を送り続けていても古い接続として再接続する ([0783fdf](https://github.com/kt0319/any-console/commit/0783fdf7d2a978e2db6f4881875d67fb13c37e6f))
+* 広い画面ではタブバーが下でも設定などを開いた時にサイドバーを閉じない ([f110237](https://github.com/kt0319/any-console/commit/f1102377b063065e3a27edf76d9a62d323d9a935))
+* 復帰後にエージェントの実行中表示が消えたままになるのを直す ([4ecd3c7](https://github.com/kt0319/any-console/commit/4ecd3c7c8b20584e7abd2936ec6573385d67e6a3))
+* 折り返し行の結合時に行末の余白が途中に残るのを修正 ([874797a](https://github.com/kt0319/any-console/commit/874797ac8848988f0b9668c2ce23049b2e0ccd36))
+* 接続状況と読み込みの表示を、ダイアログと同じ背景と枠にして文字色で状態を区別する ([c44ac16](https://github.com/kt0319/any-console/commit/c44ac1613f9e4bbee243979c7557a50e8fb55f5f))
+* 画面幅いっぱいで折り返された行を繋ぐとき、語の途中にスペースを入れない ([d972992](https://github.com/kt0319/any-console/commit/d9729926c3dfd1780675fc22dc3fcc3ea66298a6))
+* 画面高さの値が壊れた時にファイルプレビューのダイアログが潰れる問題を修正 ([28b24c9](https://github.com/kt0319/any-console/commit/28b24c945808f7ba0450bc06440a43a27e40af57))
+* 監視の再開中に削除されたworktreeが一覧に残るのを直す ([e8bdfcc](https://github.com/kt0319/any-console/commit/e8bdfcc310a480d33aa04fcd55ae42ab753997f3))
+* 空画面の Setup 一覧から Preview Server HTTPS の項目を外す ([4b495ef](https://github.com/kt0319/any-console/commit/4b495efdb5e316a9fa63b7985e1c80ad05695725))
+* 設定メニューの Preview Server の On/Off を有効化の設定に合わせる ([c6f584c](https://github.com/kt0319/any-console/commit/c6f584cc801375c3678e0c3fe1d04de31d7b836b))
+* 読み直し後にタブバーのスクロール位置を復元する ([fb8103d](https://github.com/kt0319/any-console/commit/fb8103d3bc04ad249a157ceeea5fd5a01488a468))
+* 開発用証明書があれば使ってサーバに署名し、ビルドし直しても macOS のアクセス許可が残るようにする ([fe16681](https://github.com/kt0319/any-console/commit/fe1668102133178dd379cda5d2458b27947d91e8))
+
+
+### Refactor
+
+* UIの直書きの色を変数にまとめる ([394b283](https://github.com/kt0319/any-console/commit/394b283c5db398fbff1ee5404c58d810f9435ed9))
+* エージェントの完了（done）表示と未読の保持を削除する ([64833ff](https://github.com/kt0319/any-console/commit/64833ff9b19344e491a46e49973bef81f195a2af))
+* サイドバーのブランチアイコンとタブのアイコンをエージェント状態で変えない ([49005d2](https://github.com/kt0319/any-console/commit/49005d209af63b9741813c2c15fc249010034fbc))
+
+
+### Documentation
+
+* AGENTS.md に業務情報をコミット・ドキュメントへ入れない旨を追記 ([bf694e8](https://github.com/kt0319/any-console/commit/bf694e836d1bb89c78269640be011176464b448a))
+* AGENTS.md をルートと ui・server・tests に分割し、E2E スペック一覧を docs に移す ([7cc9dde](https://github.com/kt0319/any-console/commit/7cc9dde10e559dc8fb3b98cc91f77963f6aa7e9f))
+* AIエージェントとの共同開発を訴求しメイン画像を改善 ([adf709c](https://github.com/kt0319/any-console/commit/adf709cae45e5709c665f6eba2b00926cbb2bf4f))
+* Claude Codeの実行デモ画面を追加 ([15d3897](https://github.com/kt0319/any-console/commit/15d38978c2b41c1a88d5269c5a4c9225c560aef4))
+* インフォピルの実動作アニメーションと一時停止操作を追加 ([7c64e7c](https://github.com/kt0319/any-console/commit/7c64e7c93b740048d2fa2005b6972d9e141fe5ca))
+* 公式サイトにClaude Codeの実行キャプチャを反映 ([d49b8a8](https://github.com/kt0319/any-console/commit/d49b8a838bfd09ea2624ef2eddd9642c8055252d))
+* 公式サイトに実サイドバー画像を追加 ([7c290d3](https://github.com/kt0319/any-console/commit/7c290d3b7ff37c7aef1d31992eb7c8d0d741941a))
+* 公式サイトのOS対応・機能一覧を更新し、スクリーンショットを撮り直す ([03033dd](https://github.com/kt0319/any-console/commit/03033ddf0cdecb6b3e486015d6c097ef0c283eb7))
+* 公式サイトのスクリーンショット拡大表示を追加 ([a2dc444](https://github.com/kt0319/any-console/commit/a2dc4444133cdaa27ceaaf37fe6f1edd2b6caa33))
+* 公式サイトのタイポグラフィをDM Sansに変更 ([8383ad3](https://github.com/kt0319/any-console/commit/8383ad35d103d0ee872afc567e4f8e30392031c7))
+* 公式サイトのデザインとメインビジュアルを刷新 ([61258e5](https://github.com/kt0319/any-console/commit/61258e5e788a9475373e86acfe3db5909a06fd24))
+* 公式サイトのメイン画像のスマホ側をエージェント承認待ちの画面に差し替える ([f8a8fc8](https://github.com/kt0319/any-console/commit/f8a8fc8a1e52dbb745a7bbcf45cae64c211b04fd))
+* 公式サイトのメイン画像を実画面の構成に変更 ([2c0ebb8](https://github.com/kt0319/any-console/commit/2c0ebb8e111c9018c7773899c528bd8c8ee4eae6))
+* 公式サイトの訴求をWeb開発者向けに変更 ([72f80af](https://github.com/kt0319/any-console/commit/72f80afb7a472865e02c6f4a56ed965c73055d2f))
+* 公式サイトをsite/に取り込み、GitHub Actionsで公開するワークフローを追加する ([6ad7b64](https://github.com/kt0319/any-console/commit/6ad7b644109798fb7d9cd677c4c65d6e3c8853d7))
+
+
+### CI
+
+* actions/configure-pages を 5 から 6 に上げる ([59e933c](https://github.com/kt0319/any-console/commit/59e933c8f6342319d27233c4aea5f22727df7a94))
+* bump actions/checkout from 4 to 7 ([#212](https://github.com/kt0319/any-console/issues/212)) ([fd16ff0](https://github.com/kt0319/any-console/commit/fd16ff0f1f67e14934ffdd8658cf8bb59bb9d0e5))
+* bump actions/deploy-pages from 4 to 5 ([#211](https://github.com/kt0319/any-console/issues/211)) ([ad00467](https://github.com/kt0319/any-console/commit/ad0046721138f7391d531e1b9ef084fa65628a59))
+* bump actions/upload-pages-artifact from 3 to 4 ([#210](https://github.com/kt0319/any-console/issues/210)) ([f82c31e](https://github.com/kt0319/any-console/commit/f82c31e416d08e12f66dc21ffdaafb234d94884b))
+* Pagesデプロイのアーティファクト名を実行試行ごとに分離 ([6a27b60](https://github.com/kt0319/any-console/commit/6a27b6019dc5771fa75d0a2bc3995dea3801e035))
+
+
+### Dependencies
+
+* bump the cargo-minor-patch group in /server with 2 updates ([#214](https://github.com/kt0319/any-console/issues/214)) ([fb1c5ba](https://github.com/kt0319/any-console/commit/fb1c5bacbbeb4d6ed024726dc1250c27f38a6821))
+* bump the npm-minor-patch group with 2 updates ([#215](https://github.com/kt0319/any-console/issues/215)) ([3a0a7b4](https://github.com/kt0319/any-console/commit/3a0a7b4c675a24f7491145b8abd49ac6550a7137))
+* npm audit fix で ws・semver・glob を更新する ([6c0e108](https://github.com/kt0319/any-console/commit/6c0e108aabd594b0dcb1ff140b68ac476a3641e0))
+* rustls を 0.23.43 から 0.23.49 に上げ、非推奨の ServerConfig::builder を置き換える ([7390a98](https://github.com/kt0319/any-console/commit/7390a98ca017e007ba18dbc3fe24ec6d35e38b48))
+
 ## [0.24.0](https://github.com/kt0319/any-console/compare/v0.23.0...v0.24.0) (2026-12-11)
 
 
