@@ -13,6 +13,10 @@ import { useAgentStateStore } from "../../../ui/stores/agent-state.ts";
 import { useWorkspaceStore } from "../../../ui/stores/workspace.ts";
 import { applyDispatchQueue } from "../../../ui/composables/useDispatchQueue.ts";
 
+const confirmAndRemoveWorktreeMock = vi.fn();
+vi.mock("../../../ui/composables/useWorktreeRemoveConfirm.ts", () => ({
+  useWorktreeRemoveConfirm: () => ({ confirmAndRemoveWorktree: confirmAndRemoveWorktreeMock }),
+}));
 
 describe("SessionSidebar: セッション選択とモバイル全面表示", () => {
   /** @type {import('@vue/test-utils').VueWrapper|null} */
@@ -214,6 +218,26 @@ describe("SessionSidebar: セッション選択とモバイル全面表示", () 
     off();
     expect(launched).toHaveLength(1);
     expect(launched[0].workspace).toBe("app:feat-x");
+    expect(terminalStore.openTabs).toHaveLength(2);
+  });
+
+  it("タブの無いworktreeの行に削除ボタンを出し、押すと行は開かず worktree の削除確認へ進む", async () => {
+    const { terminalStore } = seedSidebar({ panelBottom: true });
+    const worktree = {
+      name: "app:feat-x", worktree: true, worktree_base: "app", worktree_branch: "feat-x", branch: "feat-x", clean: true,
+    };
+    useWorkspaceStore().allWorkspaces.push(worktree);
+    await flushPromises();
+    await wrapper.find(".session-inactive-wt-toggle").trigger("click");
+    const button = wrapper.find(".session-sidebar-li-tabless .pill-tab-close-btn");
+    expect(button.attributes("aria-label")).toBe("Remove worktree");
+    confirmAndRemoveWorktreeMock.mockClear();
+    const launched = [];
+    const off = on("terminal:launch", (detail) => launched.push(detail));
+    await button.trigger("click");
+    off();
+    expect(confirmAndRemoveWorktreeMock).toHaveBeenCalledWith("app", worktree);
+    expect(launched).toHaveLength(0);
     expect(terminalStore.openTabs).toHaveLength(2);
   });
 });

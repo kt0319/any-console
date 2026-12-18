@@ -27,7 +27,9 @@
             :key="wt.workspace"
             :item="wt"
             compact
+            removable
             @open="onOpenInactiveWorktree(wt.workspace)"
+            @remove="onRemoveInactiveWorktree(wt.workspace)"
             @pill-open="onTablessPillOpen(wt, $event)"
           />
         </template>
@@ -75,6 +77,7 @@ import { useSplitDropDrag } from "../composables/useSplitDropDrag.ts";
 import SessionTablessRow from "./SessionTablessRow.vue";
 import SessionSidebarRow from "./SessionSidebarRow.vue";
 import { useLaunchWorkspace } from "../composables/useLaunchWorkspace.ts";
+import { useWorktreeRemoveConfirm } from "../composables/useWorktreeRemoveConfirm.ts";
 import { baseWorkspaceName } from "../utils/worktree.ts";
 import { emit } from "../app-bridge.ts";
 
@@ -257,6 +260,14 @@ function inactiveWorktreesAfter(idx: number): TablessItem[] {
 }
 
 const { launchWorkspace, loadDefaultJob } = useLaunchWorkspace();
+
+const { confirmAndRemoveWorktree } = useWorktreeRemoveConfirm();
+
+function onRemoveInactiveWorktree(workspace: string) {
+  const ws = workspaceStore.allWorkspaces.find((w) => w.name === workspace);
+  if (!ws?.worktree_base) return;
+  return confirmAndRemoveWorktree(ws.worktree_base, ws);
+}
 
 async function onOpenInactiveWorktree(workspace: string) {
   const ws = workspaceStore.allWorkspaces.find((w) => w.name === workspace);

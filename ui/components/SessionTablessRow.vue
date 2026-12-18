@@ -18,6 +18,14 @@
           v-bind="buildInfoPillRowProps(item as unknown as PillFields, item.isWorktree)"
           @open="emit('pillOpen', $event)"
         />
+        <button
+          v-if="removable"
+          type="button"
+          class="pill-close-btn pill-tab-close-btn"
+          aria-label="Remove worktree"
+          data-tooltip="Remove worktree"
+          @click.stop="emit('remove')"
+        ><span class="mdi mdi-close"></span></button>
       </span>
     </span>
   </li>
@@ -36,9 +44,11 @@ defineProps({
   item: { type: Object as PropType<ReturnType<typeof tablessSidebarItem>>, required: true },
   // ベースの下に出す worktree は、開いた後の行（名前の行を省いた1行）と高さを揃える。
   compact: { type: Boolean, default: false },
+  // 開いていない worktree の行だけに削除ボタンを出す（承認待ち dispatch の行は削除対象ではない）。
+  removable: { type: Boolean, default: false },
 });
 
-const emit = defineEmits<{ open: []; pillOpen: [key: string] }>();
+const emit = defineEmits<{ open: []; pillOpen: [key: string]; remove: [] }>();
 </script>
 
 <style scoped>
