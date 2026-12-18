@@ -11,7 +11,7 @@
       <button
         v-if="inactiveCount > 0"
         type="button"
-        class="pill-chip session-inactive-wt-toggle"
+        class="session-inactive-wt-toggle"
         :aria-expanded="inactiveExpanded"
         :aria-label="inactiveExpanded ? 'Hide inactive worktrees' : 'Show inactive worktrees'"
         :data-tooltip="inactiveExpanded ? 'Hide inactive worktrees' : 'Show inactive worktrees'"
@@ -87,12 +87,25 @@ const peek = usePeekPills({
 </script>
 
 <style scoped>
+/* ピル（丸）ではなく角の丸い四角のボタン。背景は行のまま変えず、文字色はブランチ名（SessionRowMeta.vue）に揃える。 */
 .session-inactive-wt-toggle {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
   flex-shrink: 0;
+  min-height: 32px;
   padding: 0 10px;
-  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
   font-size: 13px;
   cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .session-inactive-wt-toggle:hover {
+    border-color: var(--accent);
+  }
 }
 </style>
