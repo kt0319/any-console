@@ -60,7 +60,18 @@ pub fn load_tls_server_config(
             return None;
         }
     };
-    match rustls::ServerConfig::builder()
+    let builder = match rustls::ServerConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    {
+        Ok(builder) => builder,
+        Err(e) => {
+            tracing::warn!("TLS disabled: protocol versions rejected: {e}");
+            return None;
+        }
+    };
+    match builder
         .with_no_client_auth()
         .with_single_cert(certs, private_key)
     {
@@ -322,9 +333,8 @@ mod tests {
 
     #[test]
     fn load_tls_server_config_accepts_valid_self_signed_cert() {
-        // rustls 0.23 は複数 crypto backend が同居しうるため、`ServerConfig::builder()`
-        // より前に一度だけ明示的にプロセス既定の provider を選ぶ必要がある
-        // （本番は main.rs の起動直後に一度だけ実行 — ここではテスト用に模する）。
+        // rustls 0.23 は複数 crypto backend が同居しうるため、provider は明示的に選ぶ
+        // （本番は main.rs の起動直後にプロセス既定を一度だけ設定する — ここではテスト用に模する）。
         static INIT: std::sync::Once = std::sync::Once::new();
         INIT.call_once(|| {
             let _ = tokio_rustls::rustls::crypto::aws_lc_rs::default_provider().install_default();
