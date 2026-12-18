@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // @ts-nocheck
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { setActivePinia, createPinia } from "pinia";
 import { useWorkspaceStore } from "../../ui/stores/workspace.ts";
 
@@ -59,5 +59,46 @@ describe("workspace store: applyStatuses", () => {
     store.applyStatuses([{ name: "ws1", branch: "main", last_commit_message: "feat: x" }]);
     const cached = JSON.parse(localStorage.getItem("ws_meta_status_cache"));
     expect(cached.ws1).toEqual({ branch: "main", last_commit_message: "feat: x" });
+  });
+});
+
+describe("workspace store: fetchWorkspaces の worktree 追加検知", () => {
+  const base = { name: "proj", path: "/repos/proj" };
+  const wt = { name: "proj@feat", worktree: true, worktree_base: "proj", worktree_branch: "feat" };
+
+  async function setup(initial, fetched) {
+    vi.resetModules();
+    const emitted = [];
+    vi.doMock("../../ui/app-bridge.ts", () => ({ emit: (name, payload) => emitted.push([name, payload]) }));
+    vi.doMock("../../ui/composables/useApi.ts", () => ({ useApi: () => ({ apiGet: async () => ({ ok: true, data: fetched }) }) }));
+    localStorage.clear();
+    const { setActivePinia, createPinia } = await import("pinia");
+    setActivePinia(createPinia());
+    const { useWorkspaceStore } = await import("../../ui/stores/workspace.ts");
+    const store = useWorkspaceStore();
+    store.allWorkspaces = initial;
+    return { store, emitted };
+  }
+
+  it("取得で worktree が増えたら作成元に Worktree created を1回出す", async () => {
+    const { store, emitted } = await setup([base], [base, wt]);
+    await store.fetchWorkspaces();
+    await store.fetchWorkspaces();
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0][0]).toBe("git:actionResult");
+    expect(emitted[0][1].wsName).toBe("proj");
+    expect(emitted[0][1].result.headline ?? JSON.stringify(emitted[0][1].result)).toContain("Worktree created");
+  });
+
+  it("初回取得（前回が空）では出さない", async () => {
+    const { store, emitted } = await setup([], [base, wt]);
+    await store.fetchWorkspaces();
+    expect(emitted).toHaveLength(0);
+  });
+
+  it("worktree が増えていなければ出さない", async () => {
+    const { store, emitted } = await setup([base, wt], [base, wt]);
+    await store.fetchWorkspaces();
+    expect(emitted).toHaveLength(0);
   });
 });

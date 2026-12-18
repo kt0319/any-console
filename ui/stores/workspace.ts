@@ -4,6 +4,9 @@ import { useApi } from "../composables/useApi.ts";
 import { EP_GROUPS, EP_WORKSPACES, EP_WORKSPACES_STATUSES } from "../utils/endpoints.ts";
 import { LS_PREFIX_WS_META } from "../utils/constants.ts";
 import { safeJsonLoad, safeJsonSave } from "../utils/storage.ts";
+import { emit } from "../app-bridge.ts";
+import { buildActionResult } from "../utils/git-remote.ts";
+import { findAddedWorktrees, worktreeBranchLabel } from "../utils/worktree.ts";
 
 const STATUS_CACHE_KEY = LS_PREFIX_WS_META + "status_cache";
 const STATUS_CACHE_FIELDS = ["last_commit_message", "branch"];
@@ -40,6 +43,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     if (!ok || !Array.isArray(data)) return;
     const existingByName = new Map(allWorkspaces.value.map((w) => [w.name, w]));
     const cache = loadStatusCache();
+    const previous = allWorkspaces.value;
     allWorkspaces.value = data.map((newWs) => {
       const existing = existingByName.get(newWs.name);
       const cached = cache[newWs.name] || {};
@@ -47,6 +51,13 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       // ステータス系フィールドは /workspaces レスポンスに無く、既存値が保持される。
       return { ...cached, ...(existing || {}), ...newWs };
     });
+    // UI 操作・エージェントのどちらで作られても、取得時の差分から同じ peek を1回だけ出す。
+    for (const added of findAddedWorktrees(previous, data)) {
+      emit("git:actionResult", {
+        wsName: added.worktree_base,
+        result: buildActionResult("Worktree created", worktreeBranchLabel(added.worktree_branch || added.branch)),
+      });
+    }
   }
 
   async function fetchGroups() {

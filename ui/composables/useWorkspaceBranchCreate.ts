@@ -1,8 +1,6 @@
 import { useApi } from "./useApi.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { emit } from "../app-bridge.ts";
-import { buildActionResult } from "../utils/git-remote.ts";
-import { worktreeBranchLabel } from "../utils/worktree.ts";
 
 /** 指定ワークスペースでのブランチ / worktree 作成。成功したかどうかを返す。 */
 export function useWorkspaceBranchCreate() {
@@ -29,7 +27,6 @@ export function useWorkspaceBranchCreate() {
     const created = data?.workspace;
     await workspaceStore.fetchWorkspaces();
     if (created?.name) {
-      emit("git:actionResult", { wsName: workspace, result: buildActionResult("Worktree created", worktreeBranchLabel(created.branch)) });
       emit("worktree:open", { name: created.name });
     }
     return true;

@@ -145,3 +145,15 @@ export function findWorkspaceByName(name: string | null | undefined, workspaces:
     icon_color: base.icon_color,
   };
 }
+
+/**
+ * 前回の一覧に無かった worktree を返す。前回が空（初回取得）なら比較できないので空を返す。
+ */
+export function findAddedWorktrees<T extends { name?: string; worktree?: boolean; worktree_base?: string }>(
+  previous: T[],
+  next: T[],
+): T[] {
+  if (previous.length === 0) return [];
+  const previousNames = new Set(previous.map((w) => w.name));
+  return next.filter((w) => w.worktree && w.worktree_base && !previousNames.has(w.name));
+}
