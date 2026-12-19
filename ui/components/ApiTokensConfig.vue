@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="modal-scroll-body">
     <div class="settings-category-head">
       <span class="settings-category-title">API Tokens</span>
     </div>
@@ -102,9 +102,12 @@ import { formatClockDateTime, formatRelativeTime } from "../utils/format.ts";
 import { useCopyFeedback } from "../composables/useCopyFeedback.ts";
 import { runUnlessComposing } from "../utils/keyboard-event.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
+import { useModalView } from "../composables/useModalView.ts";
 import { useOrchestratorWorkspaces } from "../composables/useOrchestratorWorkspaces.ts";
 
-// API Tokens セクション（作成・一覧・失効）。AuthConfig から分離。
+// API Tokens 画面（作成・一覧・失効）。設定モーダル配下でのみ使われるため provide 値は常に入っている（useModalView.ts 参照）。
+
+useModalView().modalTitle!.value = "API Tokens";
 
 const { apiGet, apiPost, apiDelete } = useApi();
 const { setTokens: setOrchestratorTokens } = useOrchestratorWorkspaces();

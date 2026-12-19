@@ -51,6 +51,9 @@
             <span class="settings-menu-warn-text">No token</span>
           </span>
         </button>
+        <button type="button" class="settings-menu-item" @click="pushView('ApiTokensConfig')">
+          <span class="mdi mdi-key-chain-variant"></span> API Tokens
+        </button>
         <button type="button" class="settings-menu-item" @click="pushView('ServerProcesses')">
           <span class="mdi mdi-server"></span> Server Processes
         </button>

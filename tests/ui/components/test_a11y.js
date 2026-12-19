@@ -23,7 +23,7 @@ import UrlActionDialog from "../../../ui/components/UrlActionDialog.vue";
 import PathPreviewDialog from "../../../ui/components/PathPreviewDialog.vue";
 import TerminalSplitDropZones from "../../../ui/components/TerminalSplitDropZones.vue";
 import SplitEmptyPane from "../../../ui/components/SplitEmptyPane.vue";
-import AuthConfig from "../../../ui/components/AuthConfig.vue";
+import ApiTokensConfig from "../../../ui/components/ApiTokensConfig.vue";
 import InfoPillRow from "../../../ui/components/InfoPillRow.vue";
 import PillPeek from "../../../ui/components/PillPeek.vue";
 import FileBrowser from "../../../ui/components/FileBrowser.vue";
@@ -371,7 +371,7 @@ describe("a11y: SplitEmptyPane", () => {
   });
 });
 
-describe("a11y: AuthConfig (API Tokens section)", () => {
+describe("a11y: ApiTokensConfig", () => {
   function jsonResponse(data) {
     return Promise.resolve({ ok: true, status: 200, json: async () => data });
   }
@@ -395,7 +395,7 @@ describe("a11y: AuthConfig (API Tokens section)", () => {
       return jsonResponse({});
     }));
 
-    const wrapper = mount(AuthConfig, {
+    const wrapper = mount(ApiTokensConfig, {
       global: { provide: { modalTitle: ref("") } },
       attachTo: document.body,
     });
@@ -425,7 +425,7 @@ describe("a11y: AuthConfig (API Tokens section)", () => {
       return jsonResponse({});
     }));
 
-    const wrapper = mount(AuthConfig, {
+    const wrapper = mount(ApiTokensConfig, {
       global: { provide: { modalTitle: ref("") } },
       attachTo: document.body,
     });

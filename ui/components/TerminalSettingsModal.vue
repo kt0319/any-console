@@ -24,6 +24,7 @@ import ServerProcessesView from "./ServerProcessesView.vue";
 import TerminalConfig from "./TerminalConfig.vue";
 import EditorConfig from "./EditorConfig.vue";
 import AuthConfig from "./AuthConfig.vue";
+import ApiTokensConfig from "./ApiTokensConfig.vue";
 import PairDeviceConfig from "./PairDeviceConfig.vue";
 import ServerInfo from "./ServerInfo.vue";
 import DisplayConfig from "./DisplayConfig.vue";
@@ -58,6 +59,7 @@ const VIEWS: Record<string, unknown> = {
   TerminalConfig,
   EditorConfig,
   AuthConfig,
+  ApiTokensConfig,
   PairDeviceConfig,
   ServerInfo,
   DisplayConfig,

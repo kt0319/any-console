@@ -1,16 +1,16 @@
 // @vitest-environment happy-dom
 // @ts-check
-/** 統合テスト: AuthConfig（API トークン） */
+/** 統合テスト: ApiTokensConfig（API トークン） */
 import { ref } from "vue";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { useConfirm } from "../../../ui/composables/useConfirm.ts";
-import AuthConfig from "../../../ui/components/AuthConfig.vue";
+import ApiTokensConfig from "../../../ui/components/ApiTokensConfig.vue";
 import { EP_API_TOKENS, EP_SETTINGS_AUTH } from "../../../ui/utils/endpoints.ts";
 
 
-describe("AuthConfig: API Tokens", () => {
+describe("ApiTokensConfig", () => {
   /** @type {import("vitest").Mock} */
   let fetchMock;
 
@@ -47,7 +47,7 @@ describe("AuthConfig: API Tokens", () => {
       ])],
     ]);
 
-    const wrapper = mount(AuthConfig, { global: { provide: { modalTitle: ref("") } } });
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
 
     expect(wrapper.text()).toContain("github-actions");
@@ -71,7 +71,7 @@ describe("AuthConfig: API Tokens", () => {
       })],
     ]);
 
-    const wrapper = mount(AuthConfig, { global: { provide: { modalTitle: ref("") } } });
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
 
     await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
@@ -100,7 +100,7 @@ describe("AuthConfig: API Tokens", () => {
       })],
     ]);
 
-    const wrapper = mount(AuthConfig, { global: { provide: { modalTitle: ref("") } } });
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
     await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
@@ -129,7 +129,7 @@ describe("AuthConfig: API Tokens", () => {
       }],
     ]);
 
-    const wrapper = mount(AuthConfig, { global: { provide: { modalTitle: ref("") } } });
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     expect(wrapper.text()).toContain("ci");
 
@@ -154,7 +154,7 @@ describe("AuthConfig: API Tokens", () => {
       [EP_API_TOKENS, "GET", () => jsonResponse([])],
       ["/workspaces", "GET", () => jsonResponse([{ name: "proj" }, { name: "other" }])],
     ]);
-    const wrapper = mount(AuthConfig, { global: { provide: { modalTitle: ref("") } } });
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
 
     const radios = wrapper.findAll('input[type="radio"]');
@@ -183,7 +183,7 @@ describe("AuthConfig: API Tokens", () => {
       [EP_API_TOKENS, "GET", () => jsonResponse([])],
       [EP_API_TOKENS, "POST", () => jsonResponse({ id: "tok_5", name: "ci", scope: "dispatch", token: "t" })],
     ]);
-    const wrapper = mount(AuthConfig, { global: { provide: { modalTitle: ref("") } } });
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
     await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
@@ -202,7 +202,7 @@ describe("AuthConfig: API Tokens", () => {
       ["/workspaces", "GET", () => jsonResponse([{ name: "proj" }, { name: "other" }])],
       [EP_API_TOKENS, "POST", () => jsonResponse({ id: "tok_6", name: "cron", scope: "direct", token: "t" })],
     ]);
-    const wrapper = mount(AuthConfig, { global: { provide: { modalTitle: ref("") } } });
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     await wrapper.find('input[placeholder^="Token name"]').setValue("cron");
     await wrapper.findAll('input[type="radio"]')[1].setValue(true);
@@ -231,7 +231,7 @@ describe("AuthConfig: API Tokens", () => {
       ["/workspaces", "GET", () => jsonResponse([{ name: "proj" }])],
       [EP_API_TOKENS, "POST", () => jsonResponse({ id: "tok_10", name: "cron", scope: "direct", token: "t" })],
     ]);
-    const wrapper = mount(AuthConfig, { global: { provide: { modalTitle: ref("") } } });
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     await wrapper.find('input[placeholder^="Token name"]').setValue("cron");
     await wrapper.findAll('input[type="radio"]')[1].setValue(true);
@@ -250,7 +250,7 @@ describe("AuthConfig: API Tokens", () => {
       [EP_API_TOKENS, "GET", () => jsonResponse([])],
       [EP_API_TOKENS, "POST", () => jsonResponse({ id: "tok_11", name: "ci", scope: "dispatch", token: "t" })],
     ]);
-    const wrapper = mount(AuthConfig, { global: { provide: { modalTitle: ref("") } } });
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
     const createBtn = () => wrapper.findAll("button").find((b) => b.text() === "Create");
@@ -277,7 +277,7 @@ describe("AuthConfig: API Tokens", () => {
       ["/devices", "GET", () => jsonResponse([])],
       [EP_API_TOKENS, "GET", () => jsonResponse([])],
     ]);
-    const wrapper = mount(AuthConfig, { global: { provide: { modalTitle: ref("") } } });
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     await wrapper.find('input[placeholder^="Token name"]').setValue("cron");
     await wrapper.findAll('input[type="radio"]')[1].setValue(true);
@@ -307,7 +307,7 @@ describe("AuthConfig: API Tokens", () => {
         { id: "tok_11", name: "free", scope: "direct", max_per_day: 0, last_used: null },
       ])],
     ]);
-    const wrapper = mount(AuthConfig, { global: { provide: { modalTitle: ref("") } } });
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
 
     const rows = wrapper.findAll(".device-row");

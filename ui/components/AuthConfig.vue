@@ -71,7 +71,6 @@
       <div v-if="authSaveMessage" class="form-message" :class="authSaveMessageType">{{ authSaveMessage }}</div>
 
       <AuthDevicesSection :token-configured="tokenConfigured" @add-device="pushView('PairDeviceConfig')" />
-      <AuthApiTokensSection />
     </template>
   </div>
 </template>
@@ -79,7 +78,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import AuthDevicesSection from "./AuthDevicesSection.vue";
-import AuthApiTokensSection from "./AuthApiTokensSection.vue";
 import { useApi } from "../composables/useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
 import { useConfirm } from "../composables/useConfirm.ts";

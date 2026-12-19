@@ -9,6 +9,7 @@ export const SETTINGS_VIEW_ENTRIES = [
   { view: "NotificationConfig", label: "Notifications", icon: "mdi-bell-outline" },
   { view: "PreviewConfig", label: "Preview Server", icon: "mdi-server" },
   { view: "AuthConfig", label: "Auth", icon: "mdi-shield-lock-outline" },
+  { view: "ApiTokensConfig", label: "API Tokens", icon: "mdi-key-chain-variant" },
   { view: "ServerProcesses", label: "Server Processes", icon: "mdi-server" },
   { view: "ServerInfo", label: "System Info", icon: "mdi-information-outline" },
 ] as const;
