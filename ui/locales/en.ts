@@ -910,6 +910,7 @@ const en = {
   "terminal.reconnectResume": "resume",
   "terminal.reconnectRetry": "retry {count}",
   "terminal.reconnectStale": "stale",
+  "workspaceRow.managedBy": "Managed by token: {tokens}",
   "error.workspace.directoryNotFound": "Directory does not exist: {path}",
   "error.workspace.nameTaken": "'{name}' is already registered",
   "error.workspace.pathRequired": "Path is required",

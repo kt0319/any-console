@@ -26,6 +26,7 @@
           <button type="button" class="settings-menu-item edit-workspace-row" @click="editWorkspace(item.ws)">
             <span v-html="renderIconStr(item.ws.icon || 'mdi-console', item.ws.icon_color, 18)"></span>
             <span class="edit-workspace-name">{{ item.ws.name }}</span>
+            <WorkspaceManagedKey :workspace="item.ws.name" />
           </button>
         </div>
       </template>
@@ -35,6 +36,8 @@
 </template>
 
 <script setup lang="ts">
+import WorkspaceManagedKey from "./WorkspaceManagedKey.vue";
+import { useOrchestratorWorkspaces } from "../composables/useOrchestratorWorkspaces.ts";
 import { t } from "../utils/i18n.ts";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
@@ -76,7 +79,10 @@ function editWorkspace(ws: Record<string, any>) {
   pushView("WorkspaceEdit", { workspace: ws });
 }
 
+const { load: loadOrchestratorTokens } = useOrchestratorWorkspaces();
+
 onMounted(async () => {
+  void loadOrchestratorTokens();
   await workspaceStore.fetchGroups();
   await workspaceStore.fetchWorkspaces();
 });

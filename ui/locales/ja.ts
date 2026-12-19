@@ -913,6 +913,7 @@ const ja: Record<MessageKey, string> = {
   "terminal.reconnectResume": "復帰",
   "terminal.reconnectRetry": "{count} 回目の再試行",
   "terminal.reconnectStale": "応答なし",
+  "workspaceRow.managedBy": "トークンが管理: {tokens}",
   "error.workspace.directoryNotFound": "ディレクトリが存在しません: {path}",
   "error.workspace.nameTaken": "「{name}」は登録済みです",
   "error.workspace.pathRequired": "パスを入力してください",
