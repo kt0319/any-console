@@ -52,7 +52,7 @@
           </span>
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('ApiTokensConfig')">
-          <span class="mdi mdi-key-chain-variant"></span> API Tokens
+          <span class="mdi mdi-key-chain-variant"></span> Tokens
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('ServerProcesses')">
           <span class="mdi mdi-server"></span> Server Processes

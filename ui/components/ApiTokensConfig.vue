@@ -1,7 +1,7 @@
 <template>
   <div class="modal-scroll-body">
     <div class="settings-category-head">
-      <span class="settings-category-title">API Tokens</span>
+      <span class="settings-category-title">Tokens</span>
     </div>
     <div class="settings-note" style="margin-bottom: 8px;">
       Scoped tokens for external integrations.
@@ -105,9 +105,9 @@ import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import { useOrchestratorWorkspaces } from "../composables/useOrchestratorWorkspaces.ts";
 
-// API Tokens 画面（作成・一覧・失効）。設定モーダル配下でのみ使われるため provide 値は常に入っている（useModalView.ts 参照）。
+// Tokens 画面（作成・一覧・失効）。設定モーダル配下でのみ使われるため provide 値は常に入っている（useModalView.ts 参照）。
 
-useModalView().modalTitle!.value = "API Tokens";
+useModalView().modalTitle!.value = "Tokens";
 
 const { apiGet, apiPost, apiDelete } = useApi();
 const { setTokens: setOrchestratorTokens } = useOrchestratorWorkspaces();

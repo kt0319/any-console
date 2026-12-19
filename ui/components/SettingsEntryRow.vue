@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-// 設定画面の「名前 + 補足 + 右端アクション」1行（Trusted Devices / API Tokens で共用）。
+// 設定画面の「名前 + 補足 + 右端アクション」1行（Trusted Devices / Tokens で共用）。
 // name スロット内のタグ等の装飾は呼び出し側の scoped CSS が持つ。
 defineProps({
   sub: { type: String, default: "" },

@@ -168,7 +168,7 @@ Key fields on the request body (`server/src/dispatch.rs`):
 
 ### API token scopes
 
-**Never put your main token in a crontab, CI secret or script.** Create a scoped token from Settings > API Tokens (or `POST /api-tokens`). Scoped tokens only work on `POST /dispatch` — every other API, the status-stream WebSocket and `POST /dispatch/{id}/decision` reject them — and can be issued and revoked independently. Both scopes accept an optional `expires_at` (UNIX seconds, must be in the future); once it has passed the token is rejected with 401. Set one on tokens you place in CI secrets or other places outside your machines.
+**Never put your main token in a crontab, CI secret or script.** Create a scoped token from Settings > Tokens (or `POST /api-tokens`). Scoped tokens only work on `POST /dispatch` — every other API, the status-stream WebSocket and `POST /dispatch/{id}/decision` reject them — and can be issued and revoked independently. Both scopes accept an optional `expires_at` (UNIX seconds, must be in the future); once it has passed the token is rejected with 401. Set one on tokens you place in CI secrets or other places outside your machines.
 
 | Credential | `direct` omitted / `false` | `"direct": true` |
 |---|---|---|
@@ -215,7 +215,7 @@ Keep the token in a file readable only by you. Be especially careful before plac
 
 ## Orchestrator API
 
-`orchestrator`-scope tokens (Settings > API Tokens) let an agent **on the same machine** drive other workspaces: start agent jobs (same rules and limits as `direct`, via `POST /dispatch`), see the open tabs and type into them. Everything is limited to the token's `allowed_workspaces`.
+`orchestrator`-scope tokens (Settings > Tokens) let an agent **on the same machine** drive other workspaces: start agent jobs (same rules and limits as `direct`, via `POST /dispatch`), see the open tabs and type into them. Everything is limited to the token's `allowed_workspaces`.
 
 | Endpoint | Description |
 |---|---|
