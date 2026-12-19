@@ -1,5 +1,5 @@
 // 用語の方針: Dispatch / worktree / workspace / token などの製品語は、原語（カタカナ・英字）のまま使う。
-// 「default job」は「デフォルトジョブ」と訳す（「既定のジョブ」にしない）。
+// 「default」は「デフォルト」と訳す（「既定」にしない）。「default job」は「デフォルトジョブ」。
 // Git の用語（pull / push / fetch / stash / commit / merge / rebase / reset / checkout / branch / stage / upstream / remote / conflict / worktree など）と、GitHub の状態（Open / Closed / Draft）は、日本語の文の中でも英語のまま使う。
 import type { MessageKey } from "../utils/i18n.ts";
 
@@ -49,7 +49,7 @@ const ja: Record<MessageKey, string> = {
   "workspaceAdd.addedFallbackName": "ディレクトリ",
   "workspaceAdd.adding": "追加しています...",
   "workspaceAdd.createdDirectory": "ディレクトリを作成しました: {path}",
-  "workspaceAdd.defaultIcon": "既定",
+  "workspaceAdd.defaultIcon": "デフォルト",
   "workspaceAdd.hint": "— 候補から選ぶか、パスを入力します（ホーム配下の存在しないディレクトリは、作成されます）",
   "workspaceAdd.icon": "アイコン",
   "workspaceAdd.pathRequired": "パスを入力してください",
@@ -160,7 +160,7 @@ const ja: Record<MessageKey, string> = {
   "branch.addBranchOrWorktree": "branch または worktree を追加",
   "branch.addDialogLabel": "branch または worktree の追加",
   "branch.create": "作成",
-  "branch.default": "既定",
+  "branch.default": "デフォルト",
   "branch.defaultTooltip": "リポジトリの default branch",
   "branch.delete": "branch を削除",
   "branch.deleteConfirmLocal": "local branch「{name}」を削除しますか？",
@@ -621,7 +621,7 @@ const ja: Record<MessageKey, string> = {
   "terminalSettings.cursorUnderline": "下線",
   "terminalSettings.fontSize": "文字の大きさ",
   "terminalSettings.lines": "行",
-  "terminalSettings.reset": "既定に戻す",
+  "terminalSettings.reset": "デフォルトに戻す",
   "terminalSettings.scrollOnOutput": "出力でスクロール",
   "terminalSettings.scrollback": "スクロールバック",
   "terminalSettings.scrollbackNote": "残しておく履歴の行数です。新しいターミナルに適用されます。",
@@ -642,7 +642,7 @@ const ja: Record<MessageKey, string> = {
   "display.narrowAppliesTo": "画面の幅が {width}px 以下のときに使われます。",
   "display.narrowScreen": "狭い画面（折りたたみ・縦向きのスマホなど）",
   "display.pills": "ピル",
-  "display.reset": "既定に戻す",
+  "display.reset": "デフォルトに戻す",
   "display.tabBar": "タブバー",
   "display.titleBar": "タイトルバー",
   "display.top": "上",
@@ -697,7 +697,7 @@ const ja: Record<MessageKey, string> = {
   "circleKeypad.enable": "サークルキーパッドを有効にする",
   "circleKeypad.preview": "プレビュー",
   "circleKeypad.previewNote": "ボタンをタップすると、その設定が見つかります。",
-  "circleKeypad.reset": "既定に戻す",
+  "circleKeypad.reset": "デフォルトに戻す",
   "processes.devServerNone": "開発サーバは、まだ検出されていません。ターミナルで、開発サーバ（例: <code>npm run dev</code>）を起動すると、ここに自動で出ます。",
   "processes.killConfirm": "プロセス {pid} を終了しますか？ SIGTERM を送ります。",
   "processes.killConfirmNamed": "プロセス {pid}（{name}、ポート {port}）を終了しますか？ SIGTERM を送ります。",
