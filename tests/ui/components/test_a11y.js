@@ -18,6 +18,7 @@ import AppToast from "../../../ui/components/AppToast.vue";
 import FileItem from "../../../ui/components/FileItem.vue";
 import SplitModeSelector from "../../../ui/components/SplitModeSelector.vue";
 import WorkspaceGroupDialog from "../../../ui/components/WorkspaceGroupDialog.vue";
+import TokenWorkspacesDialog from "../../../ui/components/TokenWorkspacesDialog.vue";
 import WorkspaceJobDialog from "../../../ui/components/WorkspaceJobDialog.vue";
 import UrlActionDialog from "../../../ui/components/UrlActionDialog.vue";
 import PathPreviewDialog from "../../../ui/components/PathPreviewDialog.vue";
@@ -167,6 +168,21 @@ describe("a11y: WorkspaceGroupDialog", () => {
     await nextTick();
     await expectNoA11yViolations(wrapper.find(".ws-group-dialog").element);
     wrapper.unmount();
+  });
+});
+
+describe("a11y: TokenWorkspacesDialog", () => {
+  it("ワークスペースの複数選択ダイアログ（絞り込み欄あり・なし）に a11y 違反が無い", async () => {
+    const many = Array.from({ length: 12 }, (_, i) => `ws-${i}`);
+    for (const names of [["proj", "other"], many]) {
+      const wrapper = mount(TokenWorkspacesDialog, {
+        props: { names, open: true, modelValue: [names[0]] },
+        attachTo: document.body,
+      });
+      await nextTick();
+      await expectNoA11yViolations(wrapper.find(".token-workspaces-dialog").element);
+      wrapper.unmount();
+    }
   });
 });
 
@@ -372,6 +388,10 @@ describe("a11y: SplitEmptyPane", () => {
 });
 
 describe("a11y: ApiTokensConfig", () => {
+  const openPurpose = async (wrapper, scope) => {
+    await wrapper.find(`.api-token-purpose[data-scope="${scope}"] input`).setValue(true);
+  };
+
   function jsonResponse(data) {
     return Promise.resolve({ ok: true, status: 200, json: async () => data });
   }
@@ -403,6 +423,7 @@ describe("a11y: ApiTokensConfig", () => {
     await expectNoA11yViolations(wrapper.element);
 
     // Create 直後（raw トークン表示 + Copy ボタン）も検査する。
+    await openPurpose(wrapper, "dispatch");
     await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
     await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
     await flushPromises();
@@ -430,7 +451,7 @@ describe("a11y: ApiTokensConfig", () => {
       attachTo: document.body,
     });
     await flushPromises();
-    await wrapper.findAll('input[type="radio"]')[1].setValue(true);
+    await openPurpose(wrapper, "direct");
     await flushPromises();
     await expectNoA11yViolations(wrapper.element);
 

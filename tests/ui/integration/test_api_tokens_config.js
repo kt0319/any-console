@@ -11,6 +11,16 @@ import { EP_API_TOKENS, EP_SETTINGS_AUTH } from "../../../ui/utils/endpoints.ts"
 
 
 describe("ApiTokensConfig", () => {
+  const pickWorkspaces = async (wrapper, indexes) => {
+    await wrapper.find(".api-token-workspaces-btn").trigger("click");
+    const boxes = wrapper.findAll('.token-workspaces-dialog input[type="checkbox"]');
+    for (const i of indexes) await boxes[i].setValue(true);
+    await wrapper.find(".token-workspaces-dialog .dialog-btn-ok").trigger("click");
+  };
+  const openPurpose = async (wrapper, scope) => {
+    await wrapper.find(`.api-token-purpose[data-scope="${scope}"] input`).setValue(true);
+  };
+
   /** @type {import("vitest").Mock} */
   let fetchMock;
 
@@ -51,7 +61,7 @@ describe("ApiTokensConfig", () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain("github-actions");
-    expect(wrapper.text()).toContain("dispatch");
+    expect(wrapper.text()).toContain("Ask me before running");
     expect(wrapper.text()).toContain("Never");
     wrapper.unmount();
   });
@@ -73,6 +83,8 @@ describe("ApiTokensConfig", () => {
 
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
+
+    await openPurpose(wrapper, "dispatch");
 
     await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
     const createBtn = wrapper.findAll("button").find((b) => b.text() === "Create");
@@ -102,6 +114,7 @@ describe("ApiTokensConfig", () => {
 
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
+    await openPurpose(wrapper, "dispatch");
     await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
     await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
     await flushPromises();
@@ -147,7 +160,7 @@ describe("ApiTokensConfig", () => {
     wrapper.unmount();
   });
 
-  it("scope の既定は dispatch で、direct を選ぶと回数・ワークスペース、orchestrator を選ぶとワークスペースだけが出る（期限は orchestrator 以外）", async () => {
+  it("先頭の用途が選択済みで、全ての入力を出したまま、用途に効かないものだけ非活性になる", async () => {
     stubFetch([
       [EP_SETTINGS_AUTH, "GET", () => jsonResponse({ auth_required: true })],
       ["/devices", "GET", () => jsonResponse([])],
@@ -157,24 +170,37 @@ describe("ApiTokensConfig", () => {
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
 
-    const radios = wrapper.findAll('input[type="radio"]');
-    expect(radios.map((r) => r.element.value)).toEqual(["dispatch", "direct", "orchestrator"]);
-    expect(radios[0].element.checked).toBe(true);
-    expect(wrapper.find('input[type="datetime-local"]').exists()).toBe(true);
-    expect(wrapper.find('input[type="number"]').exists()).toBe(false);
-    expect(wrapper.find(".api-token-limits select").exists()).toBe(false);
+    const purposes = wrapper.findAll(".api-token-purpose");
+    expect(purposes.map((b) => b.attributes("data-scope"))).toEqual(["dispatch", "direct", "orchestrator"]);
+    expect(purposes.map((b) => b.text())).toEqual([
+      expect.stringContaining("Ask me before running"),
+      expect.stringContaining("Run automatically"),
+      expect.stringContaining("Manage workspaces"),
+    ]);
+    // 最初は先頭の用途が選ばれ、そのフォームが開いている。
+    expect(purposes.map((b) => b.find("input").element.checked)).toEqual([true, false, false]);
+    expect(wrapper.find('input[placeholder^="Token name"]').exists()).toBe(true);
+    // 入力は常に出し、その用途で効かないものだけ非活性にする。
+    const enabled = () => ({
+      expires: !wrapper.find('input[type="datetime-local"]').element.disabled,
+      max: !wrapper.find('input[type="number"]').element.disabled,
+      workspaces: !wrapper.find(".api-token-workspaces-btn").element.disabled,
+    });
+    expect(enabled()).toEqual({ expires: true, max: false, workspaces: false });
 
-    await radios[1].setValue(true);
-    expect(wrapper.find('input[type="number"]').exists()).toBe(true);
-    const options = wrapper.findAll(".api-token-limits select option");
-    expect(options.map((o) => o.text())).toEqual(["All workspaces", "proj", "other"]);
-    expect(wrapper.findAll('.api-token-limits input[type="checkbox"]')).toHaveLength(0);
+    await openPurpose(wrapper, "direct");
+    expect(enabled()).toEqual({ expires: true, max: true, workspaces: true });
+    expect(wrapper.find(".api-token-workspaces-summary").text()).toBe("All workspaces");
+    await wrapper.find(".api-token-workspaces-btn").trigger("click");
+    const boxes = wrapper.findAll('.token-workspaces-dialog input[type="checkbox"]');
+    expect(boxes.map((b) => b.element.value)).toEqual(["proj", "other"]);
+    expect(boxes.some((b) => b.element.checked)).toBe(false);
+    await wrapper.find(".token-workspaces-dialog .dialog-btn-ok").trigger("click");
+    expect(wrapper.find(".token-workspaces-dialog").exists()).toBe(false);
 
-    // orchestrator は回数の上限を持たない（ワークスペースの範囲だけ選べる）。
-    await radios[2].setValue(true);
-    expect(wrapper.find('input[type="number"]').exists()).toBe(false);
-    expect(wrapper.find('input[type="datetime-local"]').exists()).toBe(false);
-    expect(wrapper.find(".api-token-limits select").exists()).toBe(true);
+    // orchestrator は回数の上限と期限を持たない（ワークスペースの範囲だけ選べる）。
+    await openPurpose(wrapper, "orchestrator");
+    expect(enabled()).toEqual({ expires: false, max: false, workspaces: true });
     wrapper.unmount();
   });
 
@@ -187,6 +213,7 @@ describe("ApiTokensConfig", () => {
     ]);
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
+    await openPurpose(wrapper, "dispatch");
     await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
     await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
     await flushPromises();
@@ -206,11 +233,11 @@ describe("ApiTokensConfig", () => {
     ]);
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
+    await openPurpose(wrapper, "direct");
     await wrapper.find('input[placeholder^="Token name"]').setValue("cron");
-    await wrapper.findAll('input[type="radio"]')[1].setValue(true);
     await wrapper.find('input[type="number"]').setValue(3);
     await wrapper.find('input[type="datetime-local"]').setValue("2099-01-02T03:04");
-    await wrapper.find(".api-token-limits select").setValue("proj");
+    await pickWorkspaces(wrapper, [0]);
     await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
     await flushPromises();
 
@@ -235,8 +262,8 @@ describe("ApiTokensConfig", () => {
     ]);
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
+    await openPurpose(wrapper, "direct");
     await wrapper.find('input[placeholder^="Token name"]').setValue("cron");
-    await wrapper.findAll('input[type="radio"]')[1].setValue(true);
     await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
     await flushPromises();
 
@@ -254,6 +281,7 @@ describe("ApiTokensConfig", () => {
     ]);
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
+    await openPurpose(wrapper, "dispatch");
     await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
     const createBtn = () => wrapper.findAll("button").find((b) => b.text() === "Create");
 
@@ -281,8 +309,8 @@ describe("ApiTokensConfig", () => {
     ]);
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
+    await openPurpose(wrapper, "direct");
     await wrapper.find('input[placeholder^="Token name"]').setValue("cron");
-    await wrapper.findAll('input[type="radio"]')[1].setValue(true);
     const createBtn = () => wrapper.findAll("button").find((b) => b.text() === "Create");
     expect(createBtn().element.disabled).toBe(false);
 
@@ -313,7 +341,7 @@ describe("ApiTokensConfig", () => {
     await flushPromises();
 
     const rows = wrapper.findAll(".device-row");
-    expect(rows[0].find(".device-tag").text()).toBe("direct");
+    expect(rows[0].find(".device-tag").text()).toBe("Run automatically");
     expect(rows[0].text()).toContain("Max 5/day");
     expect(rows[0].text()).toContain("Workspaces: proj, other");
     expect(rows[0].text()).toContain("Expires");
@@ -322,12 +350,54 @@ describe("ApiTokensConfig", () => {
     expect(rows[1].text()).toContain("Expired");
     expect(rows[4].text()).toContain("Unlimited runs");
     expect(rows[4].text()).not.toContain("Max");
-    expect(rows[2].find(".device-tag").text()).toBe("dispatch");
+    expect(rows[2].find(".device-tag").text()).toBe("Ask me before running");
     expect(rows[2].text()).not.toContain("Max");
     expect(rows[2].text()).not.toContain("Expire");
-    expect(rows[3].find(".device-tag").text()).toBe("dispatch");
+    expect(rows[3].find(".device-tag").text()).toBe("Ask me before running");
     expect(rows[3].text()).toContain("Expires");
     expect(rows[3].text()).not.toContain("Max");
+    wrapper.unmount();
+  });
+});
+
+describe("ApiTokensConfig: 複数のワークスペース", () => {
+  const pickWorkspaces = async (wrapper, indexes) => {
+    await wrapper.find(".api-token-workspaces-btn").trigger("click");
+    const boxes = wrapper.findAll('.token-workspaces-dialog input[type="checkbox"]');
+    for (const i of indexes) await boxes[i].setValue(true);
+    await wrapper.find(".token-workspaces-dialog .dialog-btn-ok").trigger("click");
+  };
+  const openPurpose = async (wrapper, scope) => {
+    await wrapper.find(`.api-token-purpose[data-scope="${scope}"] input`).setValue(true);
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.innerHTML = "";
+  });
+
+  it("orchestrator は複数のワークスペースを allowed_workspaces に送る", async () => {
+    setActivePinia(createPinia());
+    const fetchMock = vi.fn((url, opts = {}) => {
+      const method = opts.method || "GET";
+      const json = (data) => Promise.resolve({ ok: true, status: 200, json: async () => data });
+      if (url === EP_API_TOKENS && method === "POST") return json({ id: "tok_9", name: "boss", scope: "orchestrator", token: "t" });
+      if (url === EP_API_TOKENS) return json([]);
+      if (url === "/workspaces") return json([{ name: "proj" }, { name: "other" }, { name: "third" }]);
+      return json({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
+    await flushPromises();
+    await openPurpose(wrapper, "orchestrator");
+    await wrapper.find('input[placeholder^="Token name"]').setValue("boss");
+    await pickWorkspaces(wrapper, [0, 2]);
+    expect(wrapper.find(".api-token-workspaces-summary").text()).toBe("proj, third");
+    await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
+    await flushPromises();
+
+    const post = fetchMock.mock.calls.find(([url, opts]) => url === EP_API_TOKENS && opts?.method === "POST");
+    expect(JSON.parse(post[1].body)).toEqual({ name: "boss", scope: "orchestrator", allowed_workspaces: ["proj", "third"] });
     wrapper.unmount();
   });
 });

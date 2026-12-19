@@ -3,42 +3,53 @@
     <div class="settings-category-head">
       <span class="settings-category-title">Tokens</span>
     </div>
+    <div class="api-token-purposes" role="radiogroup" aria-label="What should this token do?">
+      <label
+        v-for="scope in TOKEN_SCOPES"
+        :key="scope"
+        class="api-token-purpose"
+        :class="{ active: openScope === scope }"
+        :data-scope="scope"
+      >
+        <input v-model="openScope" type="radio" :value="scope" />
+        <span class="api-token-purpose-text">
+          <span class="api-token-purpose-label">{{ TOKEN_PURPOSES[scope].label }}</span>
+          <span class="api-token-purpose-description">{{ TOKEN_PURPOSES[scope].description }}</span>
+        </span>
+      </label>
+    </div>
     <div class="api-token-form">
-      <div class="api-token-scope" role="radiogroup" aria-label="Scope">
-        <label v-for="scope in TOKEN_SCOPES" :key="scope" class="form-check-label"><input v-model="newTokenScope" type="radio" :value="scope" /> {{ scope }}</label>
-      </div>
-      <div class="settings-note">{{ SCOPE_DESCRIPTIONS[newTokenScope] }}</div>
       <input
         v-model="newTokenName"
         type="text"
         class="form-input"
-        placeholder="Token name (e.g. github-actions)"
+        :placeholder="`Token name (e.g. ${TOKEN_PURPOSES[openScope].exampleName})`"
         maxlength="80"
         @keydown.enter="(e) => runUnlessComposing(e, createApiToken)"
       />
       <div class="api-token-limits">
-        <label v-if="newTokenScope !== 'orchestrator'" class="api-token-limit-row">
+        <label class="api-token-limit-row" :class="{ 'is-disabled': !expiresEnabled }">
           <span class="ws-settings-label">Expires at (optional)</span>
-          <input v-model="newTokenExpiresAt" type="datetime-local" class="form-input" />
+          <input v-model="newTokenExpiresAt" type="datetime-local" class="form-input" :disabled="!expiresEnabled" />
         </label>
-        <template v-if="hasRunLimits">
-          <label v-if="newTokenScope === 'direct'" class="api-token-limit-row">
-            <span class="ws-settings-label">Max runs per day (0 = unlimited)</span>
-            <input v-model.number="newTokenMaxPerDay" type="number" min="0" step="1" class="form-input api-token-number" />
-          </label>
-          <label class="api-token-limit-row">
-            <span class="ws-settings-label">Workspace</span>
-            <select v-model="newTokenWorkspace" class="form-input">
-              <option value="">All workspaces</option>
-              <option v-for="w in workspaceNames" :key="w" :value="w">{{ w }}</option>
-            </select>
-          </label>
-        </template>
+        <label class="api-token-limit-row" :class="{ 'is-disabled': !maxPerDayEnabled }">
+          <span class="ws-settings-label">Max runs per day (0 = unlimited)</span>
+          <input v-model.number="newTokenMaxPerDay" type="number" min="0" step="1" class="form-input api-token-number" :disabled="!maxPerDayEnabled" />
+        </label>
+        <div class="api-token-limit-row" :class="{ 'is-disabled': !workspacesEnabled }">
+          <span class="ws-settings-label">Workspaces</span>
+          <button type="button" class="form-input api-token-workspaces-btn" :disabled="!workspacesEnabled" @click="workspaceDialogOpen = true">
+            <span class="api-token-workspaces-summary">{{ workspacesSummary }}</span>
+            <span class="mdi mdi-chevron-right" aria-hidden="true"></span>
+          </button>
+        </div>
       </div>
       <button type="button" class="primary api-token-create" :disabled="creatingToken || !newTokenName.trim() || !limitsValid" @click="createApiToken">
         {{ creatingToken ? "Creating..." : "Create" }}
       </button>
     </div>
+
+    <TokenWorkspacesDialog v-model="newTokenWorkspaces" v-model:open="workspaceDialogOpen" :names="workspaceNames" />
 
     <div v-if="createdToken" class="api-token-created">
       <div class="settings-note">Copy this token now — it will not be shown again.</div>
@@ -66,7 +77,7 @@
       >
         <template #name>
           {{ t.name }}
-          <span class="device-tag">{{ t.scope }}</span>
+          <span class="device-tag">{{ tokenPurposeLabel(t.scope) }}</span>
         </template>
         <template #action>
           <button
@@ -85,7 +96,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import SettingsEntryRow from "./SettingsEntryRow.vue";
 import { useApi } from "../composables/useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
@@ -95,6 +106,7 @@ import { formatClockDateTime, formatRelativeTime } from "../utils/format.ts";
 import { useCopyFeedback } from "../composables/useCopyFeedback.ts";
 import { runUnlessComposing } from "../utils/keyboard-event.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
+import TokenWorkspacesDialog from "./TokenWorkspacesDialog.vue";
 import { useModalView } from "../composables/useModalView.ts";
 import { useOrchestratorWorkspaces } from "../composables/useOrchestratorWorkspaces.ts";
 
@@ -122,16 +134,44 @@ const workspaceNames = computed<string[]>(() => workspaceStore.allWorkspaces.map
 const DEFAULT_MAX_PER_DAY = 10;
 type TokenScope = "dispatch" | "direct" | "orchestrator";
 const TOKEN_SCOPES: TokenScope[] = ["dispatch", "direct", "orchestrator"];
-const SCOPE_DESCRIPTIONS: Record<TokenScope, string> = {
-  dispatch: "Can only queue a request for approval on POST /dispatch.",
-  direct: "Runs an agent job immediately on POST /dispatch, in a new session on a worktree, within the limits below. Every run sends a push notification.",
-  orchestrator: "Does the same runs as direct, and also reads the open tabs and types anything into them, within the workspace below. No daily run limit or expiry; works only from this machine. Revoke it when you no longer need it.",
+// 画面には用途の言葉だけを出し、API の scope 名（dispatch / direct / orchestrator）は内部に留める。
+const TOKEN_PURPOSES: Record<TokenScope, { label: string, description: string, exampleName: string }> = {
+  dispatch: {
+    label: "Ask me before running",
+    description: "For CI and scripts. They can only add a request to the Dispatch queue; nothing runs until you approve it there.",
+    exampleName: "github-actions",
+  },
+  direct: {
+    label: "Run automatically",
+    description: "For cron jobs and scripts. Starts an agent job right away in a new worktree session, skipping the Dispatch queue, within the limits below. Every run sends a push notification.",
+    exampleName: "nightly-cron",
+  },
+  orchestrator: {
+    label: "Manage workspaces",
+    description: "For an agent running on this machine. It can start agent jobs without the Dispatch queue, read the open tabs and type into them, only in the workspaces below. No daily limit or expiry; revoke it when you no longer need it.",
+    exampleName: "workspace-manager",
+  },
 };
-const newTokenScope = ref<TokenScope>("dispatch");
-const hasRunLimits = computed(() => newTokenScope.value === "direct" || newTokenScope.value === "orchestrator");
+
+function tokenPurposeLabel(scope: string): string {
+  return TOKEN_PURPOSES[scope as TokenScope]?.label ?? scope;
+}
+
+const openScope = ref<TokenScope>("dispatch");
+// どの入力が効く用途かは、ここで一括して決める（効かない入力は非活性にして、送信にも含めない）。
+const expiresEnabled = computed(() => openScope.value !== "orchestrator");
+const maxPerDayEnabled = computed(() => openScope.value === "direct");
+const workspacesEnabled = computed(() => openScope.value === "direct" || openScope.value === "orchestrator");
 const newTokenMaxPerDay = ref<number>(DEFAULT_MAX_PER_DAY);
 const newTokenExpiresAt = ref("");
-const newTokenWorkspace = ref("");
+const newTokenWorkspaces = ref<string[]>([]);
+const workspaceDialogOpen = ref(false);
+const SUMMARY_NAMES_MAX = 2;
+const workspacesSummary = computed(() => {
+  const names = newTokenWorkspaces.value;
+  if (!names.length) return "All workspaces";
+  return names.length <= SUMMARY_NAMES_MAX ? names.join(", ") : `${names.length} workspaces`;
+});
 
 const expiresAtEpoch = computed(() => {
   if (!newTokenExpiresAt.value) return null;
@@ -140,8 +180,8 @@ const expiresAtEpoch = computed(() => {
 });
 const limitsValid = computed(() => {
   const expires = expiresAtEpoch.value;
-  const expiresOk = newTokenScope.value === "orchestrator" || expires === null || (!Number.isNaN(expires) && expires * 1000 > Date.now());
-  const maxOk = newTokenScope.value !== "direct"
+  const expiresOk = !expiresEnabled.value || expires === null || (!Number.isNaN(expires) && expires * 1000 > Date.now());
+  const maxOk = !maxPerDayEnabled.value
     || (Number.isInteger(newTokenMaxPerDay.value) && newTokenMaxPerDay.value >= 0);
   return maxOk && expiresOk;
 });
@@ -176,26 +216,31 @@ async function loadApiTokens() {
 
 async function createApiToken() {
   const name = newTokenName.value.trim();
+  const scope = openScope.value;
   if (!name || creatingToken.value || !limitsValid.value) return;
   creatingToken.value = true;
-  const body: Record<string, unknown> = { name, scope: newTokenScope.value };
-  if (newTokenScope.value !== "orchestrator" && expiresAtEpoch.value !== null) body.expires_at = expiresAtEpoch.value;
-  if (hasRunLimits.value) {
-    if (newTokenScope.value === "direct") body.max_per_day = newTokenMaxPerDay.value;
-    if (newTokenWorkspace.value) body.allowed_workspaces = [newTokenWorkspace.value];
-  }
+  const body: Record<string, unknown> = { name, scope };
+  if (expiresEnabled.value && expiresAtEpoch.value !== null) body.expires_at = expiresAtEpoch.value;
+  if (maxPerDayEnabled.value) body.max_per_day = newTokenMaxPerDay.value;
+  if (workspacesEnabled.value && newTokenWorkspaces.value.length) body.allowed_workspaces = newTokenWorkspaces.value;
   const { ok, data } = await apiPost(EP_API_TOKENS, body, { errorMessage: "Failed to create token" });
   creatingToken.value = false;
   if (!ok) return;
   createdToken.value = { id: data.id, name: data.name, token: data.token };
   tokenCopied.value = false;
-  newTokenName.value = "";
-  newTokenScope.value = "dispatch";
-  newTokenMaxPerDay.value = DEFAULT_MAX_PER_DAY;
-  newTokenExpiresAt.value = "";
-  newTokenWorkspace.value = "";
+  resetForm();
   await loadApiTokens();
 }
+
+function resetForm() {
+  newTokenName.value = "";
+  newTokenMaxPerDay.value = DEFAULT_MAX_PER_DAY;
+  newTokenExpiresAt.value = "";
+  newTokenWorkspaces.value = [];
+}
+
+// 用途を切り替えたら、前の用途の入力を持ち越さない。
+watch(openScope, resetForm);
 
 async function copyCreatedToken() {
   if (!createdToken.value) return;
@@ -229,10 +274,43 @@ onMounted(() => {
   color: var(--bg-primary);
 }
 
-.api-token-scope {
+.api-token-purposes {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.api-token-purpose {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.api-token-purpose input[type="radio"] {
+  margin-top: 3px;
+}
+
+.api-token-purpose.active {
+  background: var(--bg-secondary);
+}
+
+.api-token-purpose-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.api-token-purpose-label {
+  font-weight: 600;
+}
+
+.api-token-purpose-description {
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .api-token-form {
@@ -257,6 +335,27 @@ onMounted(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.api-token-workspaces-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 10em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.api-token-workspaces-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.is-disabled {
+  opacity: 0.5;
 }
 
 .api-token-number {
