@@ -5,7 +5,7 @@ import {
   CIRCLE_KEYPAD_BASE_KEYS,
   CIRCLE_KEYPAD_SPECIAL_PRESETS,
   CIRCLE_KEYPAD_DIRECTION_LABELS,
-  CIRCLE_KEYPAD_CORNER_LABELS,
+  circleKeypadCornerLabels,
   DEFAULT_CIRCLE_KEYPAD_KEY_DEFS,
   DEFAULT_CIRCLE_KEYPAD_SPECIALS,
   findModifierOption,
@@ -24,7 +24,7 @@ describe("CIRCLE_KEYPAD_* metadata", () => {
   });
 
   it("has 4 corner labels", () => {
-    expect(CIRCLE_KEYPAD_CORNER_LABELS).toHaveLength(4);
+    expect(circleKeypadCornerLabels()).toEqual(["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"]);
   });
 
   it("default key def list matches direction count", () => {

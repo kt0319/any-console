@@ -8,32 +8,32 @@
         @change="onToggle"
       />
       <div class="settings-toggle-copy">
-        <span class="settings-item-label">Push notifications</span>
+        <span class="settings-item-label">{{ t("notifications.push") }}</span>
         <span class="settings-note">
-          <template v-if="!isSupported">Not supported in this browser (requires HTTPS).</template>
-          <template v-else-if="permission === 'denied'">Blocked in browser settings. Allow and reload to enable.</template>
-          <template v-else>Notify in the background. Requires PWA install.</template>
+          <template v-if="!isSupported">{{ t("notifications.unsupported") }}</template>
+          <template v-else-if="permission === 'denied'">{{ t("notifications.blocked") }}</template>
+          <template v-else>{{ t("notifications.pushNote") }}</template>
         </span>
       </div>
     </label>
 
-    <div class="notif-section-title">Notify on</div>
+    <div class="notif-section-title">{{ t("notifications.notifyOn") }}</div>
     <label class="settings-item settings-toggle" :class="{ 'notif-disabled': !isSubscribed }">
       <input type="checkbox" v-model="prefs.dispatch" :disabled="!isSubscribed" @change="savePrefs" />
       <div class="settings-toggle-copy">
-        <span class="settings-item-label">Dispatch</span>
-        <span class="settings-note">When a dispatch needs your approval, or a direct run starts, fails or cannot deliver its input.</span>
+        <span class="settings-item-label">{{ t("notifications.dispatch") }}</span>
+        <span class="settings-note">{{ t("notifications.dispatchNote") }}</span>
       </div>
     </label>
     <label class="settings-item settings-toggle" :class="{ 'notif-disabled': !isSubscribed }">
       <input type="checkbox" v-model="prefs.phrase" :disabled="!isSubscribed" @change="savePrefs" />
       <div class="settings-toggle-copy">
-        <span class="settings-item-label">Phrase detected</span>
-        <span class="settings-note">When a "Notify phrase" appears in job output.</span>
+        <span class="settings-item-label">{{ t("notifications.phraseDetected") }}</span>
+        <span class="settings-note">{{ t("notifications.phraseDetectedNote") }}</span>
       </div>
     </label>
     <label class="settings-item" :class="{ 'notif-disabled': !isSubscribed || !prefs.phrase }">
-      <span class="settings-item-label">Phrase notify delay</span>
+      <span class="settings-item-label">{{ t("notifications.phraseDelay") }}</span>
       <input
         type="number"
         min="0"
@@ -43,15 +43,14 @@
         v-model.number="graceSec"
       />
       <span class="settings-note">
-        Seconds to wait after the phrase appears before sending a push
-        (avoids notifying while you're already watching).
+        {{ t("notifications.phraseDelayNote") }}
       </span>
     </label>
     <label class="settings-item settings-toggle" :class="{ 'notif-disabled': !isSubscribed }">
       <input type="checkbox" v-model="prefs.blocked" :disabled="!isSubscribed" @change="savePrefs" />
       <div class="settings-toggle-copy">
-        <span class="settings-item-label">Agent blocked</span>
-        <span class="settings-note">When an agent needs your input to continue.</span>
+        <span class="settings-item-label">{{ t("notifications.agentBlocked") }}</span>
+        <span class="settings-note">{{ t("notifications.agentBlockedNote") }}</span>
       </div>
     </label>
   </div>

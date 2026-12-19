@@ -15,6 +15,7 @@ import { confirmDeleteBranch } from "../../../ui/utils/branch-delete-confirm.ts"
 import { tp } from "../../../ui/utils/i18n.ts";
 import { TERMINAL_SETTINGS_META } from "../../../ui/utils/terminal-settings.ts";
 import { buildReconnectLabel } from "../../../ui/utils/terminal-ws.ts";
+import { circleKeypadCornerLabels } from "../../../ui/utils/circle-keypad-presets.ts";
 import { useAuthStore } from "../../../ui/stores/auth.ts";
 
 describe("共通の部品の多言語表示", () => {
@@ -130,5 +131,11 @@ describe("共通の部品の多言語表示", () => {
     expect(TERMINAL_SETTINGS_META.fontSize.label).toBe("文字の大きさ");
     expect(TERMINAL_SETTINGS_META.cursorStyle.options[0].label).toBe("ブロック");
     expect(buildReconnectLabel("retry 2")).toBe("再接続しています（retry 2）");
+  });
+
+  it("サークルキーパッドの四隅の名前が、言語に従う", () => {
+    expect(circleKeypadCornerLabels()[0]).toBe("Top-Left");
+    setLocalePreference("ja");
+    expect(circleKeypadCornerLabels()).toEqual(["左上", "右上", "左下", "右下"]);
   });
 });

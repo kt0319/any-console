@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { ref, computed } from "vue";
 import { useAuthStore } from "../stores/auth.ts";
 import { EP_PUSH_VAPID_KEY, EP_PUSH_SUBSCRIBE } from "../utils/endpoints.ts";
@@ -37,13 +38,13 @@ export function usePushNotification() {
 
   async function _fetchVapidKey() {
     const res = await auth.apiFetch(EP_PUSH_VAPID_KEY);
-    if (!res?.ok) throw new Error("Failed to fetch VAPID key");
+    if (!res?.ok) throw new Error(t("push.vapidFailed"));
     const data = await res.json();
     return data.publicKey;
   }
 
   async function subscribe(): Promise<SubscribeResult> {
-    if (!_supported) return { ok: false, message: "Push notifications aren't supported in this browser." };
+    if (!_supported) return { ok: false, message: t("push.unsupported") };
     try {
       const perm = await Notification.requestPermission();
       permission.value = perm;
@@ -51,13 +52,13 @@ export function usePushNotification() {
         return {
           ok: false,
           message: perm === "denied"
-            ? "Notification permission was denied. Allow it in your browser/OS settings and try again."
-            : "Notification permission wasn't granted.",
+            ? t("push.denied")
+            : t("push.notGranted"),
         };
       }
 
       const reg = await _getRegistration();
-      if (!reg) return { ok: false, message: "Service worker isn't ready yet. Try again in a moment." };
+      if (!reg) return { ok: false, message: t("push.serviceWorkerNotReady") };
 
       const vapidKey = await _fetchVapidKey();
       const sub = await reg.pushManager.subscribe({
@@ -77,14 +78,14 @@ export function usePushNotification() {
         // ブラウザ側の購読だけ残ると「Setup完了」表示のまま実際には通知が
         // 届かない状態になる。サーバ登録に失敗したら購読自体を戻す。
         await sub.unsubscribe().catch(() => {});
-        return { ok: false, message: "Failed to register with the server. Please try again." };
+        return { ok: false, message: t("push.registerFailed") };
       }
       subscription.value = sub;
       return { ok: true };
     } catch (e) {
       console.error("Push subscribe failed:", e);
       const detail = e instanceof Error ? e.message : String(e);
-      return { ok: false, message: `Failed to enable push notifications: ${detail}` };
+      return { ok: false, message: t("push.enableFailed", { detail }) };
     }
   }
 

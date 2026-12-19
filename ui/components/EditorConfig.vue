@@ -1,6 +1,6 @@
 <template>
   <div class="modal-scroll-body">
-    <div class="settings-section-label">Preset</div>
+    <div class="settings-section-label">{{ t("editor.preset") }}</div>
     <div class="editor-preset-row">
       <button
         v-for="preset in EDITOR_PRESETS"
@@ -15,10 +15,10 @@
         class="editor-preset-btn editor-preset-clear"
         :class="{ active: urlTemplate === '' }"
         @click="urlTemplate = ''"
-      >None</button>
+      >{{ t("editor.none") }}</button>
     </div>
 
-    <div class="settings-section-label">URL Template</div>
+    <div class="settings-section-label">{{ t("editor.urlTemplate") }}</div>
     <textarea
       ref="textareaRef"
       v-model="urlTemplate"
@@ -37,7 +37,7 @@
       >{{ v }}</button>
     </div>
 
-    <div class="settings-section-label">Preview</div>
+    <div class="settings-section-label">{{ t("editor.preview") }}</div>
     <div class="editor-url-preview">{{ previewUrl }}</div>
   </div>
 </template>

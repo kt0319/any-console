@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { devServerUrl } from "../utils/preview-url.ts";
 import { emit } from "../app-bridge.ts";
 
@@ -6,7 +7,7 @@ export function useDevServerOpen() {
   function confirmOpenDevServer(p: Record<string, any>) {
     const url = devServerUrl(p, location.hostname);
     if (!url) return;
-    emit("terminal:url", { uri: url, title: "Open preview server" });
+    emit("terminal:url", { uri: url, title: t("terminal.openPreviewServer") });
   }
 
   return { confirmOpenDevServer };

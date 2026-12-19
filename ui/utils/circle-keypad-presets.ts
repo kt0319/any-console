@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 // 各キーは「モディファイア」+「ベースキー」の直積で組み立てる（固定プリセットより網羅できる）。
 
 // symbol はドラッグ中のリング表示用の短縮表記。設定画面のドロップダウンは label を使う。
@@ -89,7 +90,9 @@ export const DEFAULT_CIRCLE_KEYPAD_KEY_DEFS = [
   { modifier: "ctrl", key: "c" },
 ];
 
-export const CIRCLE_KEYPAD_CORNER_LABELS = ["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"];
+export function circleKeypadCornerLabels(): string[] {
+  return [t("circleKeypad.cornerTopLeft"), t("circleKeypad.cornerTopRight"), t("circleKeypad.cornerBottomLeft"), t("circleKeypad.cornerBottomRight")];
+}
 export const DEFAULT_CIRCLE_KEYPAD_SPECIALS = ["workspace", "files", "selcopy", "settings"];
 
 type CircleKeypadKeyDef = {

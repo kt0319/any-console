@@ -1,17 +1,17 @@
 <template>
   <div class="server-processes-view">
     <div class="settings-card-head">
-      <span class="settings-card-title">Processes on <code>{{ hostname }}</code></span>
+      <span class="settings-card-title" v-html="tHtml('processes.on', { host: hostname })"></span>
       <span class="proc-col-heads">
         <span>CPU</span>
         <span>MEM</span>
       </span>
-      <button type="button" class="settings-card-refresh" :disabled="isRefreshing" aria-label="Refresh processes" data-tooltip="Refresh processes" @click="refreshAll">
+      <button type="button" class="settings-card-refresh" :disabled="isRefreshing" :aria-label="t('processes.refresh')" :data-tooltip="t('processes.refresh')" @click="refreshAll">
         <span class="mdi mdi-refresh" :class="{ spinning: isRefreshing }"></span>
       </button>
     </div>
     <div v-if="!hasDevServer" class="settings-item-desc">
-      No dev servers detected yet. Start one (e.g. <code>npm run dev</code>) in a terminal — it'll show up here automatically.
+      <span v-html="tHtml('processes.devServerNone')"></span>
     </div>
     <div v-if="processError" class="status-message error">{{ processError }}</div>
     <template v-else>
@@ -25,8 +25,8 @@
           v-if="row.isDevServer && !row.isSelf"
           type="button"
           class="proc-open"
-          aria-label="Open"
-          data-tooltip="Open"
+          :aria-label="t('processes.open')"
+          :data-tooltip="t('processes.open')"
           @click="openPreview(row)"
         >
           <span class="mdi mdi-server"></span>
@@ -34,7 +34,7 @@
         <span class="proc-main">
           <span class="proc-name">
             {{ row.name }}<span v-if="row.pid" class="proc-pid"> ({{ row.pid }})</span>
-            <span v-if="row.isSelf" class="proc-self">this console</span>
+            <span v-if="row.isSelf" class="proc-self">{{ t("processes.thisConsole") }}</span>
           </span>
           <template v-if="row.isDevServer">
             <span v-if="row.workspace" class="proc-sub">{{ row.workspace }}</span>
@@ -51,8 +51,8 @@
           class="proc-kill-btn commit-action-danger"
           :class="{ running: !!row.pid && killingPids.has(row.pid), 'proc-btn-hidden': !(row.pid && !row.isSelf) }"
           :disabled="!row.pid || (!!row.pid && killingPids.has(row.pid))"
-          aria-label="Kill process"
-          data-tooltip="Kill process"
+          :aria-label="t('processes.kill')"
+          :data-tooltip="t('processes.kill')"
           @click="row.pid && (row.isDevServer ? killDevServer(row) : killProcessRow(row.pid))"
         >
           <span class="mdi mdi-close"></span>
@@ -63,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { t } from "../utils/i18n.ts";
+import { t, tHtml } from "../utils/i18n.ts";
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
@@ -101,7 +101,7 @@ async function openPreview(row: CombinedRow) {
 
 function killDevServer(row: CombinedRow) {
   return killProcess(row.pid!, {
-    confirmMessage: `Kill process ${row.pid} (${row.name}, port ${row.port})? This sends SIGTERM.`,
+    confirmMessage: t("processes.killConfirmNamed", { pid: row.pid ?? "", name: row.name, port: row.port ?? "" }),
     refetch: refreshAll,
     isGone: () => !ports.value.some((port) => port.pid === row.pid),
   });
@@ -115,14 +115,14 @@ const processError = ref("");
 const isRefreshing = ref(false);
 
 async function loadProcesses() {
-  const { ok, data } = await apiGet(EP_SYSTEM_PROCESSES, { errorMessage: "Failed to load processes" });
+  const { ok, data } = await apiGet(EP_SYSTEM_PROCESSES, { errorMessage: t("processes.loadProcessesFailed") });
   if (ok) { processes.value = data; processError.value = ""; }
-  else processError.value = "Failed to load";
+  else processError.value = t("processes.loadFailed");
 }
 
 // job_name 付きセッションの pane_pid を拾い、ジョブをプロセス一覧で判別できるようにする
 async function loadJobs() {
-  const { ok, data } = await apiGet(EP_TERMINAL_SESSIONS, { errorMessage: "Failed to load jobs" });
+  const { ok, data } = await apiGet(EP_TERMINAL_SESSIONS, { errorMessage: t("dispatch.loadJobsFailed") });
   if (!ok || !Array.isArray(data)) return;
   jobs.value = data
     .filter((s: Record<string, any>) => s.job_name && s.pid)
@@ -147,7 +147,7 @@ async function refreshAll() {
 
 function killProcessRow(pid: number) {
   return killProcess(pid, {
-    confirmMessage: `Kill process ${pid}? This sends SIGTERM.`,
+    confirmMessage: t("processes.killConfirm", { pid }),
     refetch: refreshAll,
     isGone: () => !processes.value.some((p) => p.pid === pid),
   });

@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { reactive } from "vue";
 import { useApi } from "./useApi.ts";
 import { useConfirm } from "./useConfirm.ts";
@@ -27,7 +28,7 @@ export function useProcessKill() {
     if (!await confirm(confirmMessage)) return;
     killingPids.add(pid);
     try {
-      const { ok } = await apiPost(EP_SYSTEM_PROCESS_KILL, { pid }, { errorMessage: "Failed to kill process" });
+      const { ok } = await apiPost(EP_SYSTEM_PROCESS_KILL, { pid }, { errorMessage: t("processes.killFailed") });
       if (!ok || !refetch) return;
       const deadline = Date.now() + DEV_SERVER_KILL_POLL_TIMEOUT_MS;
       while (Date.now() < deadline) {

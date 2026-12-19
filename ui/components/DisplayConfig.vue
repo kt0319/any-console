@@ -2,45 +2,45 @@
   <div class="modal-scroll-body">
     <div class="settings-note display-settings-device-note">
       <span class="mdi mdi-cellphone-cog" aria-hidden="true"></span>
-      These settings are saved on this device only and are not synced across your other devices.
+      {{ t("display.deviceOnly") }}
     </div>
     <div class="settings-item">
-      <span class="settings-item-label">Wide screen (unfolded / PC, etc.)</span>
-      <span class="settings-note">Applies when the screen width is greater than {{ MOBILE_BREAKPOINT_PX }}px.</span>
+      <span class="settings-item-label">{{ t("display.wideScreen") }}</span>
+      <span class="settings-note">{{ t("display.wideAppliesTo", { width: MOBILE_BREAKPOINT_PX }) }}</span>
       <div class="display-settings-field">
-        <span class="display-settings-field-label">Tab bar</span>
+        <span class="display-settings-field-label">{{ t("display.tabBar") }}</span>
         <div class="display-settings-radio-row">
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideTabPosition" value="top" /> Top</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideTabPosition" value="bottom" /> Bottom</label>
+          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideTabPosition" value="top" /> {{ t("display.top") }}</label>
+          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideTabPosition" value="bottom" /> {{ t("display.bottom") }}</label>
         </div>
       </div>
-      <DisplayToggleChoice v-model="layoutPrefs.wideTitleBarPosition" label="Title bar" :groups="TITLE_BAR_GROUPS" default-on="top" />
-      <DisplayToggleChoice v-model="layoutPrefs.wideKeyboardBarMode" label="Keyboard bar" :groups="KEYBOARD_BAR_GROUPS" default-on="sidebar" />
-      <DisplayToggleChoice v-model="layoutPrefs.wideInfoPillMode" label="Info Pills" :groups="INFO_PILL_GROUPS" default-on="float-top" />
+      <DisplayToggleChoice v-model="layoutPrefs.wideTitleBarPosition" :label="t('display.titleBar')" :groups="TITLE_BAR_GROUPS" default-on="top" />
+      <DisplayToggleChoice v-model="layoutPrefs.wideKeyboardBarMode" :label="t('display.keyboardBar')" :groups="KEYBOARD_BAR_GROUPS" default-on="sidebar" />
+      <DisplayToggleChoice v-model="layoutPrefs.wideInfoPillMode" :label="t('display.infoPills')" :groups="INFO_PILL_GROUPS" default-on="float-top" />
     </div>
     <div class="settings-item">
-      <span class="settings-item-label">Narrow screen (folded / portrait phone, etc.)</span>
-      <span class="settings-note">Applies when the screen width is {{ MOBILE_BREAKPOINT_PX }}px or less.</span>
+      <span class="settings-item-label">{{ t("display.narrowScreen") }}</span>
+      <span class="settings-note">{{ t("display.narrowAppliesTo", { width: MOBILE_BREAKPOINT_PX }) }}</span>
       <div class="display-settings-field">
-        <span class="display-settings-field-label">Tab bar</span>
+        <span class="display-settings-field-label">{{ t("display.tabBar") }}</span>
         <div class="display-settings-radio-row">
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowTabPosition" value="top" /> Top</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowTabPosition" value="bottom" /> Bottom</label>
+          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowTabPosition" value="top" /> {{ t("display.top") }}</label>
+          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowTabPosition" value="bottom" /> {{ t("display.bottom") }}</label>
         </div>
       </div>
-      <DisplayToggleChoice v-model="layoutPrefs.narrowTitleBarPosition" label="Title bar" :groups="TITLE_BAR_GROUPS" default-on="bottom" />
+      <DisplayToggleChoice v-model="layoutPrefs.narrowTitleBarPosition" :label="t('display.titleBar')" :groups="TITLE_BAR_GROUPS" default-on="bottom" />
       <div class="display-settings-field">
         <label class="form-check-label display-settings-field-label">
           <input type="checkbox" v-model="layoutPrefs.narrowKeyboardBar" />
-          Keyboard bar
+          {{ t("display.keyboardBar") }}
         </label>
       </div>
-      <DisplayToggleChoice v-model="layoutPrefs.narrowInfoPillMode" label="Info Pills" :groups="INFO_PILL_GROUPS" default-on="float-bottom" />
+      <DisplayToggleChoice v-model="layoutPrefs.narrowInfoPillMode" :label="t('display.infoPills')" :groups="INFO_PILL_GROUPS" default-on="float-bottom" />
     </div>
-    <div v-if="!infoPillConfig.loaded" class="text-muted-center loading-dots">Loading</div>
+    <div v-if="!infoPillConfig.loaded" class="text-muted-center loading-dots">{{ t("common.loadingDots") }}</div>
     <template v-else>
       <div class="settings-item">
-        <span class="settings-item-label">Pills</span>
+        <span class="settings-item-label">{{ t("display.pills") }}</span>
         <div class="display-settings-radio-row">
           <label
             v-for="item in orderedPillToggles"
@@ -62,12 +62,12 @@
     <label class="settings-item settings-toggle">
       <input type="checkbox" v-model="debugMode" />
       <div class="settings-toggle-copy">
-        <span class="settings-item-label">Debug mode</span>
-        <span class="settings-note">Show real-time logs (WS / API / events) in the title bar instead of the tab title. Requires the title bar to be enabled above.</span>
+        <span class="settings-item-label">{{ t("display.debugMode") }}</span>
+        <span class="settings-note">{{ t("display.debugModeNote") }}</span>
       </div>
     </label>
     <div class="settings-item" :class="{ 'display-settings-disabled': !debugMode }">
-      <span class="settings-item-label">Log levels</span>
+      <span class="settings-item-label">{{ t("display.logLevels") }}</span>
       <div class="display-settings-level-list">
         <label v-for="level in DEBUG_LEVELS" :key="level" class="display-settings-level-item">
           <input type="checkbox" :checked="debugLevels.has(level)" :disabled="!debugMode" @change="toggleLevel(level)" />
@@ -76,7 +76,7 @@
       </div>
     </div>
     <div class="display-settings-actions">
-      <button type="button" class="display-settings-reset-btn" @click="resetAll">Reset to defaults</button>
+      <button type="button" class="display-settings-reset-btn" @click="resetAll">{{ t("display.reset") }}</button>
     </div>
   </div>
 </template>
@@ -93,10 +93,10 @@ import { useModalView } from "../composables/useModalView.ts";
 import { useInfoPillConfigStore } from "../stores/info-pill-config.ts";
 import { INFO_PILLS } from "../utils/info-pills.ts";
 
-const POSITION_GROUP = { name: "position", options: [{ value: "top", label: "Top" }, { value: "bottom", label: "Bottom" }] };
+const POSITION_GROUP = { name: "position", options: [{ value: "top", get label() { return t("display.top"); } }, { value: "bottom", get label() { return t("display.bottom"); } }] };
 const TITLE_BAR_GROUPS = [POSITION_GROUP];
-const KEYBOARD_BAR_GROUPS = [{ name: "width", checkbox: { label: "Full width (below the sidebar)", checked: "full", unchecked: "sidebar" } }];
-const INFO_PILL_GROUPS = [{ name: "style", checkbox: { label: "Float", checked: "float", unchecked: "bar" } }, POSITION_GROUP];
+const KEYBOARD_BAR_GROUPS = [{ name: "width", checkbox: { get label() { return t("display.fullWidth"); }, checked: "full", unchecked: "sidebar" } }];
+const INFO_PILL_GROUPS = [{ name: "style", checkbox: { get label() { return t("display.float"); }, checked: "float", unchecked: "bar" } }, POSITION_GROUP];
 
 const { modalTitle } = useModalView();
 const debugMode = useDebugMode();

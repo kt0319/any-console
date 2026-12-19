@@ -8,16 +8,15 @@
         @change="onToggleEnabled"
       />
       <div class="settings-toggle-copy">
-        <span class="settings-item-label">Enable preview server</span>
+        <span class="settings-item-label">{{ t("preview.enable") }}</span>
         <span class="settings-note">
-          Detects dev servers listening on ports 1024–9999 and opens a proxy for each on the port + 20000, on all interfaces.
-          Turning it off closes every proxy and stops detection, so dev servers also disappear from the Server pills and process list.
+          {{ t("preview.enableNote") }}
         </span>
       </div>
     </label>
     <div class="settings-item" :class="{ 'preview-disabled': !loaded || !enabled }">
-      <span class="settings-item-label">Protocol</span>
-      <div class="display-settings-radio-row" role="radiogroup" aria-label="Preview protocol" :key="resyncKey">
+      <span class="settings-item-label">{{ t("preview.protocol") }}</span>
+      <div class="display-settings-radio-row" role="radiogroup" :aria-label="t('preview.protocolLabel')" :key="resyncKey">
         <label class="form-check-label">
           <input type="radio" name="preview-protocol" value="http" :checked="protocol === 'http'" :disabled="!loaded || !enabled" @change="onSelect(false)" /> HTTP
         </label>
@@ -26,16 +25,16 @@
         </label>
       </div>
       <span class="settings-note">
-        Applies to proxies started after the change.
+        {{ t("preview.appliesToNew") }}
       </span>
       <span v-if="loaded && certificate" class="settings-note preview-cert">
-        Certificate: {{ certificate.hostname }} · {{ certificateExpiry }}
+        {{ t("preview.certificate", { hostname: certificate.hostname, expiry: certificateExpiry }) }}
       </span>
       <span v-if="loaded && certificate?.restart_required" class="settings-note preview-cert-restart">
-        The server has not loaded this certificate yet. Restart it to serve HTTPS.
+        {{ t("preview.certNeedsRestart") }}
       </span>
       <span v-if="loaded && !hasCertificate" class="settings-note">
-        HTTPS needs a Tailscale certificate. Run "./any-console https-setup" on the server, then restart it (the certificate is read once at startup).
+        {{ t("preview.httpsNeedsCertificate") }}
       </span>
     </div>
   </div>
@@ -78,19 +77,19 @@ const certificateExpiry = computed(() => {
   if (!certificate.value) return "";
   const expiresAt = new Date(certificate.value.expires_at * 1000);
   const date = `${expiresAt.getFullYear()}-${String(expiresAt.getMonth() + 1).padStart(2, "0")}-${String(expiresAt.getDate()).padStart(2, "0")}`;
-  return expiresAt.getTime() < Date.now() ? `expired ${date}` : `expires ${date}`;
+  return expiresAt.getTime() < Date.now() ? t("preview.certExpired", { date }) : t("preview.certExpires", { date });
 });
 
 async function onToggleEnabled(event: Event) {
   const next = (event.target as HTMLInputElement).checked;
-  const { ok } = await apiPut(EP_SETTINGS_PREVIEW, { enabled: next }, { errorMessage: "Failed to save preview settings" });
+  const { ok } = await apiPut(EP_SETTINGS_PREVIEW, { enabled: next }, { errorMessage: t("preview.saveFailed") });
   if (ok) enabled.value = next;
   else (event.target as HTMLInputElement).checked = enabled.value;
 }
 
 async function onSelect(next: boolean) {
   if (next === httpsEnabled.value) return;
-  const { ok } = await apiPut(EP_SETTINGS_PREVIEW, { https: next }, { errorMessage: "Failed to save preview settings" });
+  const { ok } = await apiPut(EP_SETTINGS_PREVIEW, { https: next }, { errorMessage: t("preview.saveFailed") });
   if (ok) httpsEnabled.value = next;
   else resyncKey.value++;
 }

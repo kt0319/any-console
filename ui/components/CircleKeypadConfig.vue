@@ -1,49 +1,49 @@
 <template>
   <div class="modal-scroll-body ckpad-cfg">
-    <div v-if="!circleKeypad.loaded" class="text-muted-center loading-dots">Loading</div>
+    <div v-if="!circleKeypad.loaded" class="text-muted-center loading-dots">{{ t("common.loadingDots") }}</div>
     <template v-else>
       <div class="ckpad-cfg-section">
         <label class="ckpad-cfg-enable">
           <input type="checkbox" :checked="circleKeypad.enabled" @change="setEnabled(($event.target as HTMLInputElement).checked)">
-          Enable Circle Keypad
+          {{ t("circleKeypad.enable") }}
         </label>
       </div>
 
       <div v-if="circleKeypad.enabled" class="ckpad-cfg-section">
-        <div class="ckpad-cfg-section-title">Preview</div>
-        <p class="ckpad-cfg-desc">Tap a button to find its setting.</p>
+        <div class="ckpad-cfg-section-title">{{ t("circleKeypad.preview") }}</div>
+        <p class="ckpad-cfg-desc">{{ t("circleKeypad.previewNote") }}</p>
         <div class="ckpad-cfg-preview" :style="previewStyle">
           <CircleKeypad :state="previewState" :keys="keypad.keys.value" :specials="keypad.specials.value" inline @select="toggleSelected" />
         </div>
       </div>
 
       <div class="ckpad-cfg-section">
-        <div class="ckpad-cfg-section-title">Directional keys</div>
-        <p class="ckpad-cfg-desc">8 keys around the ring, clockwise from north.</p>
+        <div class="ckpad-cfg-section-title">{{ t("circleKeypad.directionalKeys") }}</div>
+        <p class="ckpad-cfg-desc">{{ t("circleKeypad.directionalKeysNote") }}</p>
         <div v-for="(k, i) in circleKeypad.keys" :id="rowId(`key:${i}`)" :key="i" class="ckpad-cfg-row" :class="{ selected: selectedId === `key:${i}` }">
           <span class="ckpad-cfg-dir">{{ directions[i] }}</span>
-          <select class="form-input ckpad-cfg-select ckpad-cfg-select-modifier" :aria-label="`${directions[i]} modifier`" :value="modifierIdOf(k)" @change="setModifier(i, ($event.target as HTMLSelectElement).value)">
+          <select class="form-input ckpad-cfg-select ckpad-cfg-select-modifier" :aria-label="t('circleKeypad.directionModifier', { direction: directions[i] })" :value="modifierIdOf(k)" @change="setModifier(i, ($event.target as HTMLSelectElement).value)">
             <option v-for="m in modifierOptions" :key="m.id" :value="m.id">{{ m.label }}</option>
           </select>
-          <select class="form-input ckpad-cfg-select" :aria-label="`${directions[i]} key`" :value="baseKeyIdOf(k)" @change="setBaseKey(i, ($event.target as HTMLSelectElement).value)">
+          <select class="form-input ckpad-cfg-select" :aria-label="t('circleKeypad.directionKey', { direction: directions[i] })" :value="baseKeyIdOf(k)" @change="setBaseKey(i, ($event.target as HTMLSelectElement).value)">
             <option v-for="bk in baseKeys" :key="bk.id" :value="bk.id">{{ bk.label }}</option>
           </select>
         </div>
       </div>
 
       <div class="ckpad-cfg-section">
-        <div class="ckpad-cfg-section-title">Corner actions</div>
-        <p class="ckpad-cfg-desc">Special buttons outside the ring.</p>
+        <div class="ckpad-cfg-section-title">{{ t("circleKeypad.cornerActions") }}</div>
+        <p class="ckpad-cfg-desc">{{ t("circleKeypad.cornerActionsNote") }}</p>
         <div v-for="(s, i) in circleKeypad.specials" :id="rowId(`special:${i}`)" :key="i" class="ckpad-cfg-row" :class="{ selected: selectedId === `special:${i}` }">
           <span class="ckpad-cfg-dir">{{ corners[i] }}</span>
-          <select class="form-input ckpad-cfg-select" :aria-label="`${corners[i]} action`" :value="specialId(s)" @change="setSpecial(i, ($event.target as HTMLSelectElement).value)">
+          <select class="form-input ckpad-cfg-select" :aria-label="t('circleKeypad.corner', { corner: corners[i] })" :value="specialId(s)" @change="setSpecial(i, ($event.target as HTMLSelectElement).value)">
             <option v-for="p in specialPresets" :key="p.id" :value="p.id">{{ p.label }}</option>
           </select>
         </div>
       </div>
 
       <div class="ckpad-cfg-actions">
-        <button type="button" class="ckpad-cfg-reset-btn" @click="reset">Reset to defaults</button>
+        <button type="button" class="ckpad-cfg-reset-btn" @click="reset">{{ t("circleKeypad.reset") }}</button>
       </div>
     </template>
   </div>
@@ -62,7 +62,7 @@ import {
   CIRCLE_KEYPAD_BASE_KEYS,
   CIRCLE_KEYPAD_SPECIAL_PRESETS,
   CIRCLE_KEYPAD_DIRECTION_LABELS,
-  CIRCLE_KEYPAD_CORNER_LABELS,
+  circleKeypadCornerLabels,
   findModifierOption,
   findSpecialPreset,
   modifierIdOf,
@@ -92,7 +92,7 @@ const modifierOptions = CIRCLE_KEYPAD_MODIFIER_OPTIONS;
 const baseKeys = CIRCLE_KEYPAD_BASE_KEYS;
 const specialPresets = CIRCLE_KEYPAD_SPECIAL_PRESETS;
 const directions = CIRCLE_KEYPAD_DIRECTION_LABELS;
-const corners = CIRCLE_KEYPAD_CORNER_LABELS;
+const corners = computed(() => circleKeypadCornerLabels());
 
 if (!circleKeypad.loaded) circleKeypad.load();
 
