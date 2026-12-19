@@ -228,7 +228,7 @@ describe("ApiTokensConfig", () => {
     await wrapper.find('input.api-token-name').setValue("keep-me");
     await openPurpose(wrapper, "orchestrator");
     expect(wrapper.find('input.api-token-name').element.value).toBe("keep-me");
-    expect(submitLabel()).toBe("Set up manage workspaces");
+    expect(submitLabel()).toBe("Add managed workspace");
     expect(enabled()).toEqual({ expires: false, max: false, workspaces: true });
     wrapper.unmount();
   });
@@ -543,7 +543,7 @@ describe("ApiTokensConfig: 司令塔の Set up", () => {
   }
 
   const calls = (fetchMock, method, url) => fetchMock.mock.calls.filter(([u, o]) => u === url && (o?.method || "GET") === method);
-  const setupButton = (wrapper) => wrapper.findAll("button").find((b) => b.text() === "Set up manage workspaces");
+  const setupButton = (wrapper) => wrapper.findAll("button").find((b) => b.text() === "Add managed workspace");
 
   it("トークン名がディレクトリ名になることを示し、パスになる名前では押せない", async () => {
     const { mountIt } = setup();
