@@ -385,7 +385,7 @@ const ja: Record<MessageKey, string> = {
   "tokens.createFailed": "トークンを作成できませんでした",
   "tokens.creating": "作成しています...",
   "tokens.current": "現在のトークン",
-  "tokens.directoryNote": "名前は、ディレクトリ名にもなります: <code>{path}</code>。「管理ワークスペースを追加」を押すと、Add Workspace が開いて確認でき、その後、トークンを、このディレクトリの <code>.env</code> に保存します（画面には出ません）。",
+  "tokens.directoryNote": "名前は、ディレクトリ名にもなります: <code>{path}</code>。「管理ワークスペースを追加」を押すと、Add Workspace が開いて確認でき、その後、トークンを、このディレクトリの <code>.env</code> に保存します（画面には出ません）。<code>AGENTS.md</code> が無ければ、追加します。",
   "tokens.editWorkspaces": "ワークスペースを編集",
   "tokens.envSaved": "トークンを <code>{file}</code> に保存しました。画面には表示しません。",
   "tokens.expired": "{when} に失効",

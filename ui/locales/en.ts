@@ -382,7 +382,7 @@ const en = {
   "tokens.createFailed": "Failed to create token",
   "tokens.creating": "Creating...",
   "tokens.current": "Current tokens",
-  "tokens.directoryNote": "The name is also the directory name: <code>{path}</code>. \"Add managed workspace\" opens Add Workspace to confirm it, then saves the token to its <code>.env</code> (it is not shown).",
+  "tokens.directoryNote": "The name is also the directory name: <code>{path}</code>. \"Add managed workspace\" opens Add Workspace to confirm it, then saves the token to its <code>.env</code> (it is not shown) and adds an <code>AGENTS.md</code> if there is none.",
   "tokens.editWorkspaces": "Edit workspaces",
   "tokens.envSaved": "The token was saved to <code>{file}</code> and is not shown here.",
   "tokens.expired": "Expired {when}",
