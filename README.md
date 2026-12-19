@@ -215,7 +215,7 @@ Keep the token in a file readable only by you. Be especially careful before plac
 
 ## Orchestrator API
 
-`orchestrator`-scope tokens (Settings > Tokens) let an agent **on the same machine** drive other workspaces: start agent jobs (same rules and limits as `direct`, via `POST /dispatch`), see the open tabs and type into them. Everything is limited to the token's `allowed_workspaces`.
+`orchestrator`-scope tokens (Settings > Tokens) let an agent **on the same machine** drive other workspaces: start agent jobs (same rules as `direct`, via `POST /dispatch`, but with no daily run limit), see the open tabs and type into them. Everything is limited to the token's `allowed_workspaces`.
 
 | Endpoint | Description |
 |---|---|
@@ -226,7 +226,7 @@ Keep the token in a file readable only by you. Be especially careful before plac
 curl -s http://127.0.0.1:8888/orchestrator/sessions -H "Authorization: Bearer $(cat ~/.config/any-console/orchestrator.token)"
 ```
 
-Inside its workspaces an `orchestrator` token can type any command, so treat it like a shell. Requests are rejected unless they come straight from this machine (loopback peer, loopback `Host`, no forwarding headers), the token always expires (90 days by default), and everything it types is written to the server log. Use `https://` if the server itself serves TLS.
+Inside its workspaces an `orchestrator` token can type any command, so treat it like a shell. Requests are rejected unless they come straight from this machine (loopback peer, loopback `Host`, no forwarding headers), the token has no expiry (revoke it when you no longer need it), and everything it types is written to the server log. Use `https://` if the server itself serves TLS.
 
 ## HTTPS
 

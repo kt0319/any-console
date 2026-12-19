@@ -10,7 +10,6 @@ use axum::routing::{get, post};
 use axum::Router;
 use serde_json::{json, Value};
 
-use any_console_server::auth::DirectTokenLimits;
 use any_console_server::json_store::save_json_file;
 use any_console_server::state::AppState;
 use any_console_server::{orchestrator, subprocess};
@@ -63,30 +62,19 @@ async fn spawn_front() -> Front {
     }
 }
 
-fn far_future() -> i64 {
-    i64::from(u32::MAX)
-}
-
-fn issue(front: &Front, name: &str, expires_at: i64) -> String {
-    let limits = DirectTokenLimits::default();
-    front
-        .state
-        .auth
-        .create_orchestrator_api_token(name, &limits, expires_at)
-        .1
+fn issue(front: &Front, name: &str) -> String {
+    front.state.auth.create_orchestrator_api_token(name, None).1
 }
 
 #[tokio::test]
-async fn only_unexpired_orchestrator_tokens_from_this_machine_are_accepted() {
+async fn orchestrator_tokens_are_accepted_only_from_this_machine() {
     let front = spawn_front().await;
     let auth = &front.state.auth;
-    let remote_token = issue(&front, "esp", far_future());
-    let expired = issue(&front, "old", 1);
+    let remote_token = issue(&front, "esp");
     let (_, dispatch) = auth.create_dispatch_api_token("ci", None);
 
     let get = |token: &str| common::client().get(&front.base).bearer_auth(token);
     assert_eq!(get(&remote_token).send().await.unwrap().status(), 200);
-    assert_eq!(get(&expired).send().await.unwrap().status(), 401);
     assert_eq!(get(&dispatch).send().await.unwrap().status(), 401);
     // orchestrator の鍵は、ほかの API を開けられない。
     assert!(auth.authenticate("main-token", None).is_some());
@@ -101,7 +89,7 @@ async fn lists_tabs_and_types_into_them() {
         return;
     }
     let front = spawn_front().await;
-    let token = issue(&front, "esp", far_future());
+    let token = issue(&front, "esp");
     let full_name = format!("{}tab1", front.state.paths.tmux_prefix);
     subprocess::run_subprocess_safe(
         &["tmux", "new-session", "-d", "-s", &full_name, "cat"],
@@ -167,15 +155,11 @@ async fn tokens_only_see_and_type_into_allowed_workspaces() {
         return;
     }
     let front = spawn_front().await;
-    let limits = DirectTokenLimits {
-        allowed_workspaces: Some(vec!["not-this-workspace".to_string()]),
-        ..Default::default()
-    };
-    let (_, token) =
-        front
-            .state
-            .auth
-            .create_orchestrator_api_token("scoped", &limits, far_future());
+    let workspaces = vec!["not-this-workspace".to_string()];
+    let (_, token) = front
+        .state
+        .auth
+        .create_orchestrator_api_token("scoped", Some(&workspaces));
     let full_name = format!("{}tab1", front.state.paths.tmux_prefix);
     subprocess::run_subprocess_safe(
         &["tmux", "new-session", "-d", "-s", &full_name, "cat"],

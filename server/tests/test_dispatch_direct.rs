@@ -436,19 +436,11 @@ async fn orchestrator_token_starts_jobs_like_direct_but_only_from_this_machine()
     }
     let front = spawn_front().await;
     front.add_worktree("auto/ci-fix", "proj-wt");
-    let expires_at = now_epoch() + 3600;
     let token_for = |workspaces: Vec<String>| {
         front
             .state
             .auth
-            .create_orchestrator_api_token(
-                "boss",
-                &DirectTokenLimits {
-                    allowed_workspaces: Some(workspaces),
-                    ..Default::default()
-                },
-                expires_at,
-            )
+            .create_orchestrator_api_token("boss", Some(&workspaces))
             .1
     };
 
@@ -660,7 +652,20 @@ async fn issuing_direct_tokens_validates_scope_and_limits() {
         .unwrap();
     assert_eq!(unlimited["max_per_day"], 0);
 
+    let orchestrator: Value = post(json!({
+        "name": "boss", "scope": "orchestrator", "allowed_workspaces": ["proj"],
+    }))
+    .await
+    .json()
+    .await
+    .unwrap();
+    assert_eq!(orchestrator["scope"], "orchestrator");
+    assert_eq!(orchestrator["max_per_day"], 0);
+    assert!(orchestrator.get("expires_at").is_none());
+
     for bad in [
+        json!({"name": "x", "scope": "orchestrator", "max_per_day": 5}),
+        json!({"name": "x", "scope": "orchestrator", "expires_at": now_epoch() + 3600}),
         json!({"name": "x", "scope": "direct", "expires_at": now_epoch() - 1}),
         json!({"name": "x", "scope": "direct", "allowed_workspaces": []}),
         json!({"name": "x", "scope": "admin"}),

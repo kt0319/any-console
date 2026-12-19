@@ -25,8 +25,6 @@ pub const COOKIE_DEVICE_SECRET: &str = "any_console_secret";
 pub const API_TOKEN_SCOPE_DISPATCH: &str = "dispatch";
 pub const API_TOKEN_SCOPE_DIRECT: &str = "direct";
 pub const API_TOKEN_SCOPE_ORCHESTRATOR: &str = "orchestrator";
-/// orchestrator スコープは権限が大きいため、期限の指定が無くても必ず失効させる。
-pub const ORCHESTRATOR_TOKEN_DEFAULT_TTL_SEC: i64 = 90 * 24 * 60 * 60;
 pub const DIRECT_TOKEN_DEFAULT_MAX_PER_DAY: u32 = 10;
 /// `max_per_day` がこの値のトークンは1日の実行回数に上限を設けない。
 pub const DIRECT_TOKEN_UNLIMITED_PER_DAY: u32 = 0;
@@ -106,7 +104,7 @@ struct TokenCache {
     loaded: bool,
 }
 
-/// direct / orchestrator スコープのトークンの制限。未指定フィールドの既定値は `Default`。
+/// direct スコープのトークンの制限（orchestrator は `allowed_workspaces` だけが効く）。未指定フィールドの既定値は `Default`。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DirectTokenLimits {
     pub max_per_day: u32,
@@ -354,20 +352,21 @@ impl Auth {
         self.insert_api_token(name, API_TOKEN_SCOPE_DIRECT, extra)
     }
 
-    /// orchestrator スコープのトークンを発行する。制限は direct と同じ形で保存し、
-    /// `expires_at` は必須（過ぎると認証できない）。
+    /// orchestrator スコープのトークンを発行する。1日の回数は制限しない（司令塔が複数の
+    /// エージェントを起動するため。範囲は `allowed_workspaces` で絞る）。期限も持たず、止めるときは失効させる）。
     pub fn create_orchestrator_api_token(
         &self,
         name: &str,
-        limits: &DirectTokenLimits,
-        expires_at: i64,
+        allowed_workspaces: Option<&[String]>,
     ) -> (Value, String) {
         let mut extra = Map::new();
-        extra.insert("max_per_day".to_string(), json!(limits.max_per_day));
-        if let Some(workspaces) = &limits.allowed_workspaces {
+        extra.insert(
+            "max_per_day".to_string(),
+            json!(DIRECT_TOKEN_UNLIMITED_PER_DAY),
+        );
+        if let Some(workspaces) = allowed_workspaces {
             extra.insert("allowed_workspaces".to_string(), json!(workspaces));
         }
-        extra.insert("expires_at".to_string(), json!(expires_at));
         self.insert_api_token(name, API_TOKEN_SCOPE_ORCHESTRATOR, extra)
     }
 
@@ -490,12 +489,12 @@ pub struct CreateApiTokenBody {
     /// "dispatch"（既定）、"direct"、"orchestrator" のいずれか。
     #[serde(default)]
     pub scope: Option<String>,
-    /// direct / orchestrator スコープのときだけ指定できる制限。
+    /// `max_per_day` は direct のみ、`allowed_workspaces` は direct / orchestrator で指定できる。
     #[serde(default)]
     pub max_per_day: Option<u32>,
     #[serde(default)]
     pub allowed_workspaces: Option<Vec<String>>,
-    /// 有効期限（UNIX 秒）。どのスコープでも指定できる。orchestrator は省略すると 90 日後。
+    /// 有効期限（UNIX 秒）。どのスコープでも指定でき、省略すると無期限。
     #[serde(default)]
     pub expires_at: Option<i64>,
 }
@@ -552,7 +551,7 @@ pub async fn create_api_token(
     let (mut meta, raw_token) = match body.scope.as_deref().unwrap_or(API_TOKEN_SCOPE_DISPATCH) {
         API_TOKEN_SCOPE_DISPATCH if has_direct_limits => {
             return Err(crate::errors::bad_request(
-                "max_per_day / allowed_workspaces are only valid for scope \"direct\" or \"orchestrator\"",
+                "max_per_day / allowed_workspaces are only valid for scope \"direct\"",
             ));
         }
         API_TOKEN_SCOPE_DISPATCH => {
@@ -560,13 +559,15 @@ pub async fn create_api_token(
             state.auth.create_dispatch_api_token(name, body.expires_at)
         }
         API_TOKEN_SCOPE_ORCHESTRATOR => {
+            if body.max_per_day.is_some() || body.expires_at.is_some() {
+                return Err(crate::errors::bad_request(
+                    "max_per_day / expires_at are not valid for scope \"orchestrator\"",
+                ));
+            }
             let limits = direct_limits_from_body(&body)?;
-            let expires_at = body
-                .expires_at
-                .unwrap_or_else(|| now_epoch() + ORCHESTRATOR_TOKEN_DEFAULT_TTL_SEC);
             state
                 .auth
-                .create_orchestrator_api_token(name, &limits, expires_at)
+                .create_orchestrator_api_token(name, limits.allowed_workspaces.as_deref())
         }
         API_TOKEN_SCOPE_DIRECT => state
             .auth
@@ -1025,23 +1026,18 @@ mod tests {
     }
 
     #[test]
-    fn orchestrator_token_stores_limits_and_always_expires() {
+    fn orchestrator_token_has_no_daily_limit_and_no_expiry() {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "main-token");
-        let limits = DirectTokenLimits {
-            max_per_day: 3,
-            allowed_workspaces: Some(vec!["proj".to_string()]),
-            expires_at: None,
-        };
-        let expires_at = now_epoch() + 3600;
-        let (meta, raw) = auth.create_orchestrator_api_token("boss", &limits, expires_at);
+        let workspaces = vec!["proj".to_string()];
+        let (meta, raw) = auth.create_orchestrator_api_token("boss", Some(&workspaces));
         assert_eq!(meta["scope"], API_TOKEN_SCOPE_ORCHESTRATOR);
-        assert_eq!(meta["expires_at"], expires_at);
+        assert!(meta.get("expires_at").is_none());
         let entry = auth.verify_and_touch_api_token(&raw).unwrap();
         let stored = DirectTokenLimits::from_entry(&entry);
-        assert_eq!(stored.max_per_day, 3);
-        assert_eq!(stored.allowed_workspaces, limits.allowed_workspaces);
-        assert_eq!(stored.expires_at, Some(expires_at));
+        assert_eq!(stored.max_per_day, DIRECT_TOKEN_UNLIMITED_PER_DAY);
+        assert_eq!(stored.allowed_workspaces, Some(workspaces));
+        assert_eq!(stored.expires_at, None);
     }
 
     #[test]

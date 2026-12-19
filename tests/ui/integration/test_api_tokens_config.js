@@ -147,7 +147,7 @@ describe("ApiTokensConfig", () => {
     wrapper.unmount();
   });
 
-  it("scope の既定は dispatch で、direct / orchestrator を選んだときだけ回数・ワークスペースの入力が出る（期限は全スコープ）", async () => {
+  it("scope の既定は dispatch で、direct を選ぶと回数・ワークスペース、orchestrator を選ぶとワークスペースだけが出る（期限は orchestrator 以外）", async () => {
     stubFetch([
       [EP_SETTINGS_AUTH, "GET", () => jsonResponse({ auth_required: true })],
       ["/devices", "GET", () => jsonResponse([])],
@@ -170,8 +170,10 @@ describe("ApiTokensConfig", () => {
     expect(options.map((o) => o.text())).toEqual(["All workspaces", "proj", "other"]);
     expect(wrapper.findAll('.api-token-limits input[type="checkbox"]')).toHaveLength(0);
 
+    // orchestrator は回数の上限を持たない（ワークスペースの範囲だけ選べる）。
     await radios[2].setValue(true);
-    expect(wrapper.find('input[type="number"]').exists()).toBe(true);
+    expect(wrapper.find('input[type="number"]').exists()).toBe(false);
+    expect(wrapper.find('input[type="datetime-local"]').exists()).toBe(false);
     expect(wrapper.find(".api-token-limits select").exists()).toBe(true);
     wrapper.unmount();
   });
