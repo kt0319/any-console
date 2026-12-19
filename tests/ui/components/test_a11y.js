@@ -424,7 +424,7 @@ describe("a11y: ApiTokensConfig", () => {
 
     // Create 直後（raw トークン表示 + Copy ボタン）も検査する。
     await openPurpose(wrapper, "dispatch");
-    await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
+    await wrapper.find('input.api-token-name').setValue("ci");
     await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
     await flushPromises();
     await expectNoA11yViolations(wrapper.element);

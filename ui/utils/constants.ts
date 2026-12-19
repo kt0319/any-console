@@ -186,3 +186,6 @@ export const DIALOG_Z_INDEX_RAISED = 210;
 export const DIALOG_Z_INDEX_TOP = 1000;
 // 最前面のダイアログから開く入力ダイアログ用。
 export const DIALOG_Z_INDEX_PROMPT = 1010;
+
+/** 司令塔（Manage workspaces）の作業ディレクトリを置く親。トークン名がそのままディレクトリ名になる。 */
+export const ORCHESTRATOR_DIRECTORY_BASE = "~/work";

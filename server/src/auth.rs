@@ -26,6 +26,9 @@ pub const API_TOKEN_SCOPE_DISPATCH: &str = "dispatch";
 pub const API_TOKEN_SCOPE_DIRECT: &str = "direct";
 pub const API_TOKEN_SCOPE_ORCHESTRATOR: &str = "orchestrator";
 pub const DIRECT_TOKEN_DEFAULT_MAX_PER_DAY: u32 = 10;
+/// orchestrator のトークンを `.env` へ書くときのキー（司令塔のエージェントが読む）。
+const ORCHESTRATOR_ENV_URL_KEY: &str = "ANY_CONSOLE_URL";
+const ORCHESTRATOR_ENV_TOKEN_KEY: &str = "ANY_CONSOLE_TOKEN";
 /// `max_per_day` がこの値のトークンは1日の実行回数に上限を設けない。
 pub const DIRECT_TOKEN_UNLIMITED_PER_DAY: u32 = 0;
 const DIRECT_TOKEN_MAX_ALLOWED_WORKSPACES: usize = 100;
@@ -533,6 +536,9 @@ pub struct CreateApiTokenBody {
     /// 有効期限（UNIX 秒）。どのスコープでも指定でき、省略すると無期限。
     #[serde(default)]
     pub expires_at: Option<i64>,
+    /// orchestrator のみ。指定したワークスペースの `.env` へトークンを書き込み、応答にはトークンを含めない。
+    #[serde(default)]
+    pub env_workspace: Option<String>,
 }
 
 fn validate_expires_at(expires_at: Option<i64>) -> Result<(), crate::errors::ApiError> {
@@ -586,7 +592,25 @@ pub async fn create_api_token(
         trimmed
     };
     let has_direct_limits = body.max_per_day.is_some() || body.allowed_workspaces.is_some();
-    let (mut meta, raw_token) = match body.scope.as_deref().unwrap_or(API_TOKEN_SCOPE_DISPATCH) {
+    let scope = body.scope.as_deref().unwrap_or(API_TOKEN_SCOPE_DISPATCH);
+    // 発行の前に書き込み先を解決する（解決できないのにトークンだけ作らない）。
+    let env_dir = match body
+        .env_workspace
+        .as_deref()
+        .map(str::trim)
+        .filter(|w| !w.is_empty())
+    {
+        None => None,
+        Some(_) if scope != API_TOKEN_SCOPE_ORCHESTRATOR => {
+            return Err(crate::errors::bad_request(
+                "env_workspace is only valid for scope \"orchestrator\"",
+            ));
+        }
+        Some(workspace) => {
+            Some(crate::git_utils::resolve_workspace_path(&state.config, workspace).await?)
+        }
+    };
+    let (mut meta, raw_token) = match scope {
         API_TOKEN_SCOPE_DISPATCH if has_direct_limits => {
             return Err(crate::errors::bad_request(
                 "max_per_day / allowed_workspaces are only valid for scope \"direct\"",
@@ -616,10 +640,44 @@ pub async fn create_api_token(
             )));
         }
     };
-    if let Value::Object(ref mut map) = meta {
-        map.insert("token".to_string(), json!(raw_token));
+    let Some(dir) = env_dir else {
+        if let Value::Object(ref mut map) = meta {
+            map.insert("token".to_string(), json!(raw_token));
+        }
+        return Ok(Json(meta));
+    };
+    // トークンは画面に出さず、`.env` にだけ置く。書けなかったら、使えないトークンを残さない。
+    let (_, port) = state.config.resolve_bind();
+    let url = format!("http://127.0.0.1:{port}");
+    let entries = [
+        (ORCHESTRATOR_ENV_URL_KEY, url.as_str()),
+        (ORCHESTRATOR_ENV_TOKEN_KEY, raw_token.as_str()),
+    ];
+    match crate::env_file::write_env_file(&dir, &entries).await {
+        Ok(path) => {
+            // 案内ファイルは補助。無くても使えるので、書けなくてもトークンは失効させない。
+            if let Err(detail) = crate::env_file::write_file_if_missing(
+                &dir,
+                crate::orchestrator::WORKSPACE_GUIDE_FILE_NAME,
+                crate::orchestrator::WORKSPACE_GUIDE,
+            ) {
+                tracing::warn!("orchestrator guide not written: {detail}");
+            }
+            if let Value::Object(ref mut map) = meta {
+                map.insert(
+                    "env_file".to_string(),
+                    json!(crate::paths::collapse_user_path(&path)),
+                );
+            }
+            Ok(Json(meta))
+        }
+        Err(detail) => {
+            if let Some(id) = meta["id"].as_str() {
+                state.auth.revoke_api_token(id);
+            }
+            Err(crate::errors::server_error(detail))
+        }
     }
-    Ok(Json(meta))
 }
 
 #[derive(serde::Deserialize)]

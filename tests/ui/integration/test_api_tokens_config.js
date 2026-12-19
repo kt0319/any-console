@@ -86,7 +86,7 @@ describe("ApiTokensConfig", () => {
 
     await openPurpose(wrapper, "dispatch");
 
-    await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
+    await wrapper.find('input.api-token-name').setValue("ci");
     const createBtn = wrapper.findAll("button").find((b) => b.text() === "Create");
     await createBtn.trigger("click");
     await flushPromises();
@@ -115,7 +115,7 @@ describe("ApiTokensConfig", () => {
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     await openPurpose(wrapper, "dispatch");
-    await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
+    await wrapper.find('input.api-token-name').setValue("ci");
     await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
     await flushPromises();
 
@@ -179,12 +179,12 @@ describe("ApiTokensConfig", () => {
     ]);
     // 最初は先頭の用途が選ばれ、そのフォームが開いている。
     expect(purposes.map((b) => b.find("input").element.checked)).toEqual([true, false, false]);
-    expect(wrapper.find('input[placeholder^="Token name"]').exists()).toBe(true);
-    // 入力は常に出し、その用途で効かないものだけ非活性にする。
+    expect(wrapper.find('input.api-token-name').exists()).toBe(true);
+    // その用途で効かない入力は出さない。
     const enabled = () => ({
-      expires: !wrapper.find('input[type="datetime-local"]').element.disabled,
-      max: !wrapper.find('input[type="number"]').element.disabled,
-      workspaces: !wrapper.find(".api-token-workspaces-btn").element.disabled,
+      expires: wrapper.find('input[type="datetime-local"]').exists(),
+      max: wrapper.find('input[type="number"]').exists(),
+      workspaces: wrapper.find(".api-token-workspaces-btn").exists(),
     });
     expect(enabled()).toEqual({ expires: true, max: false, workspaces: false });
 
@@ -198,9 +198,27 @@ describe("ApiTokensConfig", () => {
     await wrapper.find(".token-workspaces-dialog .dialog-btn-ok").trigger("click");
     expect(wrapper.find(".token-workspaces-dialog").exists()).toBe(false);
 
-    // orchestrator は回数の上限と期限を持たない（ワークスペースの範囲だけ選べる）。
+    const submitLabel = () => wrapper.find(".api-token-create").text();
+    expect(submitLabel()).toBe("Create");
+
+    // orchestrator は回数の上限と期限を持たない（ワークスペースの範囲だけ選べる）。ボタンも Set up になる。
+    await wrapper.find('input.api-token-name').setValue("keep-me");
     await openPurpose(wrapper, "orchestrator");
+    expect(wrapper.find('input.api-token-name').element.value).toBe("keep-me");
+    expect(submitLabel()).toBe("Set up manage workspaces");
     expect(enabled()).toEqual({ expires: false, max: false, workspaces: true });
+    wrapper.unmount();
+  });
+
+  it("作成フォームと発行済み一覧を別のセクションに分ける", async () => {
+    stubFetch([
+      [EP_SETTINGS_AUTH, "GET", () => jsonResponse({ auth_required: true })],
+      ["/devices", "GET", () => jsonResponse([])],
+      [EP_API_TOKENS, "GET", () => jsonResponse([])],
+    ]);
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
+    await flushPromises();
+    expect(wrapper.findAll(".settings-category-title").map((t) => t.text())).toEqual(["New token", "Current tokens"]);
     wrapper.unmount();
   });
 
@@ -214,7 +232,7 @@ describe("ApiTokensConfig", () => {
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     await openPurpose(wrapper, "dispatch");
-    await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
+    await wrapper.find('input.api-token-name').setValue("ci");
     await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
     await flushPromises();
 
@@ -234,7 +252,7 @@ describe("ApiTokensConfig", () => {
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     await openPurpose(wrapper, "direct");
-    await wrapper.find('input[placeholder^="Token name"]').setValue("cron");
+    await wrapper.find('input.api-token-name').setValue("cron");
     await wrapper.find('input[type="number"]').setValue(3);
     await wrapper.find('input[type="datetime-local"]').setValue("2099-01-02T03:04");
     await pickWorkspaces(wrapper, [0]);
@@ -263,7 +281,7 @@ describe("ApiTokensConfig", () => {
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     await openPurpose(wrapper, "direct");
-    await wrapper.find('input[placeholder^="Token name"]').setValue("cron");
+    await wrapper.find('input.api-token-name').setValue("cron");
     await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
     await flushPromises();
 
@@ -282,7 +300,7 @@ describe("ApiTokensConfig", () => {
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     await openPurpose(wrapper, "dispatch");
-    await wrapper.find('input[placeholder^="Token name"]').setValue("ci");
+    await wrapper.find('input.api-token-name').setValue("ci");
     const createBtn = () => wrapper.findAll("button").find((b) => b.text() === "Create");
 
     await wrapper.find('input[type="datetime-local"]').setValue("2000-01-01T00:00");
@@ -310,7 +328,7 @@ describe("ApiTokensConfig", () => {
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
     await openPurpose(wrapper, "direct");
-    await wrapper.find('input[placeholder^="Token name"]').setValue("cron");
+    await wrapper.find('input.api-token-name').setValue("cron");
     const createBtn = () => wrapper.findAll("button").find((b) => b.text() === "Create");
     expect(createBtn().element.disabled).toBe(false);
 
@@ -376,12 +394,12 @@ describe("ApiTokensConfig: 複数のワークスペース", () => {
     document.body.innerHTML = "";
   });
 
-  it("orchestrator は複数のワークスペースを allowed_workspaces に送る", async () => {
+  it("複数のワークスペースを allowed_workspaces に送る", async () => {
     setActivePinia(createPinia());
     const fetchMock = vi.fn((url, opts = {}) => {
       const method = opts.method || "GET";
       const json = (data) => Promise.resolve({ ok: true, status: 200, json: async () => data });
-      if (url === EP_API_TOKENS && method === "POST") return json({ id: "tok_9", name: "boss", scope: "orchestrator", token: "t" });
+      if (url === EP_API_TOKENS && method === "POST") return json({ id: "tok_9", name: "boss", scope: "direct", token: "t" });
       if (url === EP_API_TOKENS) return json([]);
       if (url === "/workspaces") return json([{ name: "proj" }, { name: "other" }, { name: "third" }]);
       return json({});
@@ -389,15 +407,15 @@ describe("ApiTokensConfig: 複数のワークスペース", () => {
     vi.stubGlobal("fetch", fetchMock);
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
-    await openPurpose(wrapper, "orchestrator");
-    await wrapper.find('input[placeholder^="Token name"]').setValue("boss");
+    await openPurpose(wrapper, "direct");
+    await wrapper.find('input.api-token-name').setValue("boss");
     await pickWorkspaces(wrapper, [0, 2]);
     expect(wrapper.find(".api-token-workspaces-summary").text()).toBe("proj, third");
     await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
     await flushPromises();
 
     const post = fetchMock.mock.calls.find(([url, opts]) => url === EP_API_TOKENS && opts?.method === "POST");
-    expect(JSON.parse(post[1].body)).toEqual({ name: "boss", scope: "orchestrator", allowed_workspaces: ["proj", "third"] });
+    expect(JSON.parse(post[1].body)).toMatchObject({ name: "boss", scope: "direct", allowed_workspaces: ["proj", "third"] });
     wrapper.unmount();
   });
 });
@@ -468,6 +486,140 @@ describe("ApiTokensConfig: 発行済みトークンのワークスペース編�
     const calls = patchCalls(fetchMock);
     expect(calls).toHaveLength(1);
     expect(JSON.parse(calls[0][1].body)).toEqual({ allowed_workspaces: null });
+    wrapper.unmount();
+  });
+});
+
+describe("ApiTokensConfig: 司令塔の Set up", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.innerHTML = "";
+  });
+
+  const openPurpose = async (wrapper, scope) => {
+    await wrapper.find(`.api-token-purpose[data-scope="${scope}"] input`).setValue(true);
+  };
+
+  function setup({ tokenOk = true } = {}) {
+    setActivePinia(createPinia());
+    const pushView = vi.fn();
+    const json = (data, status = 200) => Promise.resolve({ ok: status < 400, status, json: async () => data });
+    const fetchMock = vi.fn((url, opts = {}) => {
+      const method = opts.method || "GET";
+      if (url === EP_API_TOKENS && method === "POST") {
+        return tokenOk ? json({ id: "tok_1", name: "boss", scope: "orchestrator", env_file: "~/work/boss/.env" }) : json({ detail: "boom" }, 500);
+      }
+      if (url === EP_API_TOKENS) return json([]);
+      if (url.startsWith("/workspaces/") && method === "DELETE") return json({ status: "ok" });
+      if (url === "/workspaces") return json([{ name: "proj" }, { name: "other" }, { name: "third" }]);
+      return json({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const mountIt = () => mount(ApiTokensConfig, { global: { provide: { modalTitle: ref(""), pushView } } });
+    return { fetchMock, pushView, mountIt };
+  }
+
+  const calls = (fetchMock, method, url) => fetchMock.mock.calls.filter(([u, o]) => u === url && (o?.method || "GET") === method);
+  const setupButton = (wrapper) => wrapper.findAll("button").find((b) => b.text() === "Set up manage workspaces");
+
+  it("トークン名がディレクトリ名になることを示し、パスになる名前では押せない", async () => {
+    const { mountIt } = setup();
+    const wrapper = mountIt();
+    await flushPromises();
+    await openPurpose(wrapper, "orchestrator");
+    const name = () => wrapper.find('input.api-token-name');
+    await name().setValue("boss");
+    expect(wrapper.text()).toContain("~/work/boss");
+    expect(setupButton(wrapper).element.disabled).toBe(false);
+    for (const bad of ["a/b", "..", ".", "~x", "a\\b"]) {
+      await name().setValue(bad);
+      expect(setupButton(wrapper).element.disabled, bad).toBe(true);
+    }
+    wrapper.unmount();
+  });
+
+  it("Set up は Add Workspace を開き、登録して戻るまでトークンを発行しない", async () => {
+    const { fetchMock, pushView, mountIt } = setup();
+    const wrapper = mountIt();
+    await flushPromises();
+    await openPurpose(wrapper, "orchestrator");
+    await wrapper.find('input.api-token-name').setValue("boss");
+    await setupButton(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(pushView).toHaveBeenCalledTimes(1);
+    const [view, state] = pushView.mock.calls[0];
+    expect(view).toBe("WorkspaceAdd");
+    expect(state.initialPath).toBe("~/work/boss");
+    expect(calls(fetchMock, "POST", EP_API_TOKENS)).toHaveLength(0);
+
+    await state.onReturn("boss");
+    await flushPromises();
+    const posts = calls(fetchMock, "POST", EP_API_TOKENS);
+    expect(posts).toHaveLength(1);
+    // トークンはサーバが .env へ書く。画面には出さない。
+    expect(JSON.parse(posts[0][1].body)).toEqual({ name: "boss", scope: "orchestrator", env_workspace: "boss" });
+    expect(wrapper.text()).toContain('Workspace "boss" was registered');
+    expect(wrapper.text()).toContain("~/work/boss/.env");
+    expect(wrapper.find('input[aria-label="New API token"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("選んだワークスペースの範囲を、トークンの発行に含める", async () => {
+    const { fetchMock, pushView, mountIt } = setup();
+    const wrapper = mountIt();
+    await flushPromises();
+    await openPurpose(wrapper, "orchestrator");
+    await wrapper.find('input.api-token-name').setValue("boss");
+    await wrapper.find(".api-token-workspaces-btn").trigger("click");
+    const boxes = wrapper.findAll('.token-workspaces-dialog input[type="checkbox"]');
+    await boxes[0].setValue(true);
+    await boxes[2].setValue(true);
+    await wrapper.find(".token-workspaces-dialog .dialog-btn-ok").trigger("click");
+    await setupButton(wrapper).trigger("click");
+    await pushView.mock.calls[0][1].onReturn("boss");
+    await flushPromises();
+    const posts = calls(fetchMock, "POST", EP_API_TOKENS);
+    expect(JSON.parse(posts[0][1].body)).toEqual({ name: "boss", scope: "orchestrator", allowed_workspaces: ["proj", "third"], env_workspace: "boss" });
+    wrapper.unmount();
+  });
+
+  it("トークンの発行に失敗したら、登録したワークスペースを取り消す", async () => {
+    const { fetchMock, pushView, mountIt } = setup({ tokenOk: false });
+    const wrapper = mountIt();
+    await flushPromises();
+    await openPurpose(wrapper, "orchestrator");
+    await wrapper.find('input.api-token-name').setValue("boss");
+    await setupButton(wrapper).trigger("click");
+    await pushView.mock.calls[0][1].onReturn("boss");
+    await flushPromises();
+    expect(calls(fetchMock, "DELETE", "/workspaces/boss")).toHaveLength(1);
+    expect(wrapper.text()).not.toContain("was registered");
+    wrapper.unmount();
+  });
+
+  it("追加されたワークスペースが分からなければ、トークンを発行しない", async () => {
+    const { fetchMock, pushView, mountIt } = setup();
+    const wrapper = mountIt();
+    await flushPromises();
+    await openPurpose(wrapper, "orchestrator");
+    await wrapper.find('input.api-token-name').setValue("boss");
+    await setupButton(wrapper).trigger("click");
+    await pushView.mock.calls[0][1].onReturn(true);
+    await flushPromises();
+    expect(calls(fetchMock, "POST", EP_API_TOKENS)).toHaveLength(0);
+    wrapper.unmount();
+  });
+
+  it("orchestrator 以外の用途は、従来どおりその場でトークンを発行する", async () => {
+    const { fetchMock, pushView, mountIt } = setup();
+    const wrapper = mountIt();
+    await flushPromises();
+    await wrapper.find('input.api-token-name').setValue("ci");
+    await wrapper.findAll("button").find((b) => b.text() === "Create").trigger("click");
+    await flushPromises();
+    expect(pushView).not.toHaveBeenCalled();
+    expect(calls(fetchMock, "POST", EP_API_TOKENS)).toHaveLength(1);
     wrapper.unmount();
   });
 });

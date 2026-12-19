@@ -189,6 +189,50 @@ pub async fn send_keys(
     Ok(Json(json!({"status": "ok"})))
 }
 
+pub const WORKSPACE_GUIDE_FILE_NAME: &str = "AGENTS.md";
+
+/// Set up が司令塔のディレクトリへ置く `AGENTS.md`。トークンの値は含めず、`.env` を読むよう案内する。
+pub const WORKSPACE_GUIDE: &str = r#"# AGENTS.md
+
+このディレクトリは any-console の司令塔（Manage workspaces）の作業場所。ここで動くエージェントは、any-console の API を通して、許可されたワークスペースの作業をまとめて進める。
+
+## 接続
+
+`.env` に接続先とトークンがある（コミットしない。値を出力・ログ・コミットメッセージに書かない）。
+
+```bash
+set -a; . ./.env; set +a
+```
+
+- `ANY_CONSOLE_URL`: any-console のアドレス（同じマシンの loopback）
+- `ANY_CONSOLE_TOKEN`: `orchestrator` スコープのトークン。`Authorization: Bearer` で送る
+
+## できること
+
+トークンの `allowed_workspaces` の範囲内だけ。範囲外は 403。
+
+```bash
+# 開いているタブと状態（working / blocked / idle）
+curl -s "$ANY_CONSOLE_URL/orchestrator/sessions" -H "Authorization: Bearer $ANY_CONSOLE_TOKEN"
+
+# タブへ文字を送る（text は改行なしで入力し、enter で確定）
+curl -s -X POST "$ANY_CONSOLE_URL/orchestrator/sessions/<id>/keys" \
+  -H "Authorization: Bearer $ANY_CONSOLE_TOKEN" -H "Content-Type: application/json" \
+  -d '{"text": "続けて", "enter": true}'
+
+# ワークスペースで新しいエージェントのジョブを始める（worktree が必要）
+curl -s -X POST "$ANY_CONSOLE_URL/dispatch" \
+  -H "Authorization: Bearer $ANY_CONSOLE_TOKEN" -H "Content-Type: application/json" \
+  -d '{"workspace": "<name>", "worktree": "<worktree>", "job": "<job>", "text": "<指示>", "direct": true}'
+```
+
+## 進め方
+
+- 指示された作業を、ワークスペースごとのジョブに分けて始める。
+- 定期的に `/orchestrator/sessions` で状態を確認する。`blocked` は人の判断待ちなので、勝手に承認せず報告する。
+- 破壊的な操作（削除・force push・本番への反映）は、指示が無い限り始めない。
+"#;
+
 #[cfg(test)]
 mod tests {
     use super::*;

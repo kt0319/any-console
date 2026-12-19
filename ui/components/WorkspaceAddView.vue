@@ -34,6 +34,6 @@ async function onAdded(name: string) {
     workspaceStore.selectedWorkspace = name;
     await workspaceStore.fetchStatuses();
   }
-  popView!(true);
+  popView!(name || true);
 }
 </script>

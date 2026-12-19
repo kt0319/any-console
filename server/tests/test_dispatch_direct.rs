@@ -468,6 +468,58 @@ async fn orchestrator_token_starts_jobs_like_direct_but_only_from_this_machine()
 }
 
 #[tokio::test]
+async fn orchestrator_token_is_written_to_env_file_instead_of_returned() {
+    let front = spawn_front().await;
+    let post = |body: Value| {
+        let req = common::client()
+            .post(front.url("/api-tokens"))
+            .bearer_auth(TOKEN)
+            .json(&body);
+        async move { req.send().await.unwrap() }
+    };
+    let tokens_before = front.state.auth.list_api_tokens().len();
+
+    let res = post(json!({"name": "boss", "scope": "orchestrator", "env_workspace": "proj"})).await;
+    assert_eq!(res.status(), 200);
+    let meta: Value = res.json().await.unwrap();
+    assert!(
+        meta.get("token").is_none(),
+        "the token must not be returned"
+    );
+    assert!(meta["env_file"].as_str().unwrap().ends_with("/.env"));
+
+    let env = std::fs::read_to_string(front.repo.join(".env")).unwrap();
+    let token = env
+        .lines()
+        .find_map(|l| l.strip_prefix("ANY_CONSOLE_TOKEN="))
+        .expect("token line");
+    assert!(env.contains("ANY_CONSOLE_URL=http://127.0.0.1:"));
+    let entry = front.state.auth.verify_and_touch_api_token(token).unwrap();
+    assert_eq!(entry["scope"], "orchestrator");
+    assert_eq!(
+        std::fs::read_to_string(front.repo.join(".gitignore")).unwrap(),
+        ".env\n"
+    );
+    let guide = std::fs::read_to_string(front.repo.join("AGENTS.md")).unwrap();
+    assert!(guide.contains("ANY_CONSOLE_TOKEN"));
+    assert!(
+        !guide.contains(token),
+        "the guide must not contain the token"
+    );
+
+    // 書き込み先が無い・orchestrator 以外なら、トークンを作らない。
+    let tokens_now = front.state.auth.list_api_tokens().len();
+    assert_eq!(tokens_now, tokens_before + 1);
+    for body in [
+        json!({"name": "x", "scope": "orchestrator", "env_workspace": "no-such-workspace"}),
+        json!({"name": "x", "scope": "dispatch", "env_workspace": "proj"}),
+    ] {
+        assert_eq!(post(body).await.status(), 400);
+    }
+    assert_eq!(front.state.auth.list_api_tokens().len(), tokens_now);
+}
+
+#[tokio::test]
 async fn token_workspaces_can_be_replaced_with_the_main_token_only() {
     let front = spawn_front().await;
     let (meta, token) = front

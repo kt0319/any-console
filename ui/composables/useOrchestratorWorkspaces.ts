@@ -9,6 +9,11 @@ type ApiTokenLike = { scope?: string, allowed_workspaces?: string[], expires_at?
 // トークン一覧はモジュール単一状態にして、サイドバーと Settings > Tokens で共有する。
 const tokens = ref<ApiTokenLike[]>([]);
 
+type SetupResult = { id: string, name: string, token: string | null, workspace: string | null, envFile: string | null };
+
+// Set up は Add Workspace 画面へ遷移して戻るため、発行結果は画面の外（ここ）で受け渡す。
+const setupResult = ref<SetupResult | null>(null);
+
 export function useOrchestratorWorkspaces() {
   const { apiGet } = useApi();
 
@@ -24,5 +29,5 @@ export function useOrchestratorWorkspaces() {
     tokens.value = list;
   }
 
-  return { names, load, setTokens };
+  return { names, load, setTokens, setupResult };
 }

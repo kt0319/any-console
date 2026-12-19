@@ -14,6 +14,7 @@ pub mod config_schema;
 pub mod devices;
 pub mod dispatch;
 pub mod docker;
+pub mod env_file;
 pub mod errors;
 pub mod fallback;
 pub mod foreground;

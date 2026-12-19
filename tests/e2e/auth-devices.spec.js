@@ -86,7 +86,7 @@ test.describe("auth devices and api tokens", () => {
     const createBtn = page.locator("button", { hasText: "Create" });
     await expect(createBtn).toBeDisabled();
 
-    await page.locator('input[placeholder="Token name (e.g. github-actions)"]').fill(tokenName);
+    await page.locator('input.api-token-name').fill(tokenName);
     await createBtn.click();
     const createdInput = page.locator('input[aria-label="New API token"]');
     await expect(createdInput).toBeVisible({ timeout: 10_000 });
