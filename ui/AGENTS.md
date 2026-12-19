@@ -27,12 +27,22 @@
 - タップターゲット: 推奨 44x44 px、最低 24x24 px。24px を使う場合は 10px 以上の余白を確保する
 - iPhone 固有の手順・制約は `docs/IPHONE_QUICKSTART.md`、モバイルファーストの背景は DECISIONS.md ADR 5
 
+## 多言語 (**MUST**)
+
+背景は DECISIONS.md ADR 38。
+
+- 画面に出す文言は `utils/i18n.ts` の `t(key, params)` を通す。新規・変更する文言は直書きしない。移行前の既存の直書きは、領域ごとに置き換える（まとめて直さない）
+- キーは `ui/locales/en.ts`（基準）に足してから、`ja.ts` に同じキーを足す。キーは `area.name` の形。`tests/ui/test_locales.js` が欠落と `{param}` の不一致を検出する
+- 文は、断片を連結せず、`{name}` つきの全文で持つ（言語で語順が変わる）
+- サーバのエラーは、`code` があれば `error.<code>`、無ければ `detail`。表示は `utils/api-error.ts` の `extractApiError` を通す（`.detail` を直接出さない）。サーバに `code` を足すときは `ApiError::with_code`、`detail`（英語）は変えない
+- 翻訳しない: ターミナル・git・エージェントの出力、ログ、利用者のデータ
+
 ## Confirm Rules (**MUST**)
 
 破壊的操作は必ず確認ダイアログを挟む。対象: file delete / branch delete / commit 破棄・reset --hard / stash drop / force push / terminal session close / 設定リセット / token revoke。
 
 - `useConfirm()` を使う。`window.confirm()` は使わない（**MUST NOT** — フォーカストラップ等を持つ独自実装に統一するため）
-- メッセージは英語で、何が起きるかを明示する（例: `Delete file "foo.txt"? This cannot be undone.`）
+- メッセージは、何が起きるかを明示する（例: `Delete file "foo.txt"? This cannot be undone.`）。文言は `t()` を通す（上の「多言語」）。英語が基準
 - 影響が特に大きい操作（force push、全消去など）は、対象名の入力など追加の確認ステップを検討する
 
 ## Dialog Rules (**MUST**)

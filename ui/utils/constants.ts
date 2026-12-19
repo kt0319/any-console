@@ -108,6 +108,8 @@ export const LS_KEY_RECENT_JOBS = "any_console_recent_jobs";
 export const LS_KEY_INPUT_HISTORY = "any_console_input_history";
 export const LS_KEY_TERMINAL_SETTINGS = "any_console_terminal_settings";
 export const LS_KEY_ACTIVE_SESSION = "any_console_active_session";
+export const LS_KEY_LOCALE = "any_console_locale";
+export const DEFAULT_LOCALE = "en";
 export const LS_KEY_DEBUG_MODE = "any_console_debug_mode";
 export const LS_KEY_DEBUG_LEVELS = "any_console_debug_levels";
 export const LS_KEY_SESSION_SIDEBAR_OPEN = "any_console_session_sidebar_open";
@@ -134,10 +136,6 @@ export const MSG_DELETE_FAILED = "Delete failed";
 export const MSG_ERROR_OCCURRED = "An error occurred";
 
 export const TERMINAL_JOB_KEY = "terminal";
-
-export function extractApiError(data: { detail?: string; message?: string } | null | undefined, fallback = MSG_ERROR_OCCURRED): string {
-  return data?.detail || data?.message || fallback;
-}
 
 export const GIT_DIFF_STATUS_CLASSES = Object.freeze({
   M: "diff-status-mod",

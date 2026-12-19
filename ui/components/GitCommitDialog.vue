@@ -28,7 +28,8 @@ import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useApi } from "../composables/useApi.ts";
 import { buildActionResult } from "../utils/git-remote.ts";
 import { emit } from "../app-bridge.ts";
-import { extractApiError, DIALOG_Z_INDEX_RAISED } from "../utils/constants.ts";
+import { DIALOG_Z_INDEX_RAISED } from "../utils/constants.ts";
+import { extractApiError } from "../utils/api-error.ts";
 
 const { apiCommand, wsEndpoint } = useApi();
 const workspaceStore = useWorkspaceStore();

@@ -61,8 +61,8 @@ import {
   PAIRING_STATUS_POLL_MS,
   PAIRING_COUNTDOWN_TICK_MS,
   PAIRING_SUCCESS_CLOSE_DELAY_MS,
-  extractApiError,
 } from "../utils/constants.ts";
+import { extractApiError } from "../utils/api-error.ts";
 
 // useModalView の各値は inject（default null はテスト用）。実行時は常に
 // provide されるため non-null で扱う。

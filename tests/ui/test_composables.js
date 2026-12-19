@@ -4,7 +4,7 @@ import { buildFileList } from "../../ui/composables/useGitDiff.ts";
 import { useConfirm } from "../../ui/composables/useConfirm.ts";
 import { usePrompt } from "../../ui/composables/usePrompt.ts";
 import { buildWebSocketUrl, buildReconnectLabel } from "../../ui/utils/terminal-ws.ts";
-import { extractApiError } from "../../ui/utils/constants.ts";
+import { extractApiError } from "../../ui/utils/api-error.ts";
 
 describe("buildFileList", () => {
   it("maps files with path and status", () => {

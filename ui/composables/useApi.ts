@@ -1,5 +1,5 @@
 import { useAuthStore } from "../stores/auth.ts";
-import { extractApiError } from "../utils/constants.ts";
+import { extractApiError } from "../utils/api-error.ts";
 import { workspaceApiPath } from "../utils/endpoints.ts";
 import { debugLog } from "./useClientLogs.ts";
 import { useToast } from "./useToast.ts";

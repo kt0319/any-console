@@ -10,6 +10,9 @@ use serde_json::json;
 pub struct ApiError {
     pub status: StatusCode,
     pub detail: String,
+    /// 画面が翻訳に使う機械可読のコード（任意）。`detail`（英語）は、コードの有無によらず常に返す。
+    pub code: Option<&'static str>,
+    pub params: Option<serde_json::Value>,
 }
 
 impl ApiError {
@@ -17,13 +20,27 @@ impl ApiError {
         Self {
             status,
             detail: detail.into(),
+            code: None,
+            params: None,
         }
+    }
+
+    /// 翻訳用のコードと、文に埋め込む値を付ける。コードは UI の `error.<code>` と対応する。
+    pub fn with_code(mut self, code: &'static str, params: serde_json::Value) -> Self {
+        self.code = Some(code);
+        self.params = Some(params);
+        self
     }
 }
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        (self.status, Json(json!({ "detail": self.detail }))).into_response()
+        let mut body = json!({ "detail": self.detail });
+        if let Some(code) = self.code {
+            body["code"] = json!(code);
+            body["params"] = self.params.unwrap_or_else(|| json!({}));
+        }
+        (self.status, Json(body)).into_response()
     }
 }
 
@@ -62,5 +79,22 @@ mod tests {
         let parsed: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(parsed["detail"], "Workspace name is required");
         assert!(parsed.get("message").is_none());
+        assert!(
+            parsed.get("code").is_none(),
+            "コードを付けない応答に code は出さない"
+        );
+    }
+
+    #[tokio::test]
+    async fn error_body_adds_code_and_params_next_to_the_english_detail() {
+        let resp = conflict("'proj' is already registered")
+            .with_code("workspace.nameTaken", json!({"name": "proj"}))
+            .into_response();
+        assert_eq!(resp.status(), StatusCode::CONFLICT);
+        let body = to_bytes(resp.into_body(), 1024).await.unwrap();
+        let parsed: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(parsed["detail"], "'proj' is already registered");
+        assert_eq!(parsed["code"], "workspace.nameTaken");
+        assert_eq!(parsed["params"]["name"], "proj");
     }
 }

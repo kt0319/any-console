@@ -22,6 +22,7 @@ import { useDispatchQueue } from "./composables/useDispatchQueue.ts";
 import { dispatchWorkspaceLabel } from "./utils/dispatch-request.ts";
 import { installErrorReporter } from "./utils/error-reporter.ts";
 import { installTooltip } from "./utils/tooltip.ts";
+import { installLocale } from "./utils/i18n.ts";
 import { installTapHaptics } from "./utils/tap-haptics.ts";
 import { emit } from "./app-bridge.ts";
 import { safeJsonLoad } from "./utils/storage.ts";
@@ -60,6 +61,7 @@ installChunkErrorAutoReload();
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) reloadIfNewBuild().catch((e) => console.error("reloadIfNewBuild failed:", e));
 });
+installLocale();
 installTooltip();
 installTapHaptics();
 

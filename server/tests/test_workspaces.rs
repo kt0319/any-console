@@ -339,6 +339,8 @@ async fn add_update_delete_workspace_roundtrip() {
     assert_eq!(res.status(), 409);
     let body: Value = res.json().await.unwrap();
     assert_eq!(body["detail"], "'newproj' is already registered");
+    assert_eq!(body["code"], "workspace.nameTaken");
+    assert_eq!(body["params"]["name"], "newproj");
 
     // 存在しないパスは 400
     let res = send_json(
@@ -426,6 +428,12 @@ async fn add_workspace_creates_the_directory_only_when_asked_and_under_home() {
     )
     .await;
     assert_eq!(res.status(), 400);
+    let body: Value = res.json().await.unwrap();
+    assert_eq!(body["code"], "workspace.directoryNotFound");
+    assert!(body["detail"]
+        .as_str()
+        .unwrap()
+        .starts_with("Directory does not exist: "));
     assert!(!new_dir.exists());
 
     let res = send_json(

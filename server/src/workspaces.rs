@@ -254,7 +254,8 @@ fn apply_name_update(
             continue;
         }
         if other_entry.get("name").and_then(Value::as_str) == Some(new_name.as_str()) {
-            return Err(conflict(format!("'{new_name}' is already registered")));
+            return Err(conflict(format!("'{new_name}' is already registered"))
+                .with_code("workspace.nameTaken", json!({ "name": new_name })));
         }
     }
     config.insert("name".to_string(), json!(new_name));
@@ -269,11 +270,12 @@ fn apply_path_update(
 ) -> Result<(), ApiError> {
     let new_path = new_path_raw.trim();
     if new_path.is_empty() {
-        return Err(bad_request("Path is required"));
+        return Err(bad_request("Path is required").with_code("workspace.pathRequired", json!({})));
     }
     let abs_path = PathBuf::from(safe_resolve_str(&expand_user_path(new_path)));
     if !abs_path.is_dir() {
-        return Err(bad_request(format!("Directory does not exist: {new_path}")));
+        return Err(bad_request(format!("Directory does not exist: {new_path}"))
+            .with_code("workspace.directoryNotFound", json!({ "path": new_path })));
     }
     for (other_id, other_entry) in workspace_entries(all_config) {
         if Some(other_id.as_str()) == ws_id {
@@ -405,9 +407,12 @@ pub async fn create_workspace(
     let abs_path = PathBuf::from(safe_resolve_str(&expand_user_path(existing_path)));
     let must_create_directory = !abs_path.is_dir() && body.create_directory;
     if !abs_path.is_dir() && !must_create_directory {
-        return Err(bad_request(format!(
-            "Directory does not exist: {existing_path}"
-        )));
+        return Err(
+            bad_request(format!("Directory does not exist: {existing_path}")).with_code(
+                "workspace.directoryNotFound",
+                json!({ "path": existing_path }),
+            ),
+        );
     }
     let default_name = abs_path
         .file_name()
@@ -422,7 +427,8 @@ pub async fn create_workspace(
     let entries = state.config.list_workspace_entries();
     for entry in entries.values() {
         if entry.get("name").and_then(Value::as_str) == Some(display_name.as_str()) {
-            return Err(conflict(format!("'{display_name}' is already registered")));
+            return Err(conflict(format!("'{display_name}' is already registered"))
+                .with_code("workspace.nameTaken", json!({ "name": display_name })));
         }
     }
     let mut new_id = generate_entity_id();

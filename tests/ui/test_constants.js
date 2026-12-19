@@ -1,6 +1,7 @@
 // @ts-check
 import { describe, it, expect } from "vitest";
-import { extractApiError, MSG_ERROR_OCCURRED } from "../../ui/utils/constants.ts";
+import { MSG_ERROR_OCCURRED } from "../../ui/utils/constants.ts";
+import { extractApiError } from "../../ui/utils/api-error.ts";
 
 describe("extractApiError", () => {
   it("detailを優先的に返す", () => {

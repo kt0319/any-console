@@ -444,3 +444,12 @@
 - **Alternatives considered**: **remote と direct を別のまま司令塔に2つ渡す** — 鍵が増え、remote は範囲を絞れない。**メイントークンを司令塔に渡す** — 全 API が解錠される（ADR 3）。**remote を残して orchestrator を足す** — 利用者が居ないスコープが残り、認証の分岐が増える。
 - **追記 2026-12**: 発行済みの direct / orchestrator トークンの `allowed_workspaces` を、`PATCH /api-tokens/{id}`（メイントークンのみ）で差し替えられるようにした。orchestrator は期限が無く長く使うため、ワークスペースを足し引きするたびに発行し直すと、司令塔側の鍵も毎回更新することになるためである。`null` は全ワークスペース、空のリスト・キーの省略・dispatch スコープへの適用は 400。範囲は判定のたびに保存値を読むので、使用中のトークンにもすぐ効く。範囲を広げる操作なので、トークン自身（direct / orchestrator）からは呼べず、`api_token_workspaces_updated` を activity に残す。回数・期限の編集は設けない。
 - **追記 2026-12（Set up）**: Settings > Tokens の「Manage workspaces」は Set up で、作業ディレクトリ（`~/work/<トークン名>`）を Add Workspace で登録してからトークンを発行し、トークンは画面に出さずに `<ディレクトリ>/.env`（`ANY_CONSOLE_URL` / `ANY_CONSOLE_TOKEN`）へサーバが書き込む。`POST /api-tokens` の `env_workspace`（orchestrator のみ）がそれで、応答は `token` の代わりに `env_file` を返す。画面や履歴に秘密を残さず、司令塔のエージェントがディレクトリの `.env` を読めばよい形にするため。`.env` は 0600、シンボリックリンクは辿らず、git の作業ツリーで無視されていなければ `.gitignore` に足す。書き込みに失敗したらトークンを失効させる。`.env` は同じ OS ユーザーの他のプロセスから読める（トークン自身の loopback 制限と `allowed_workspaces` が最後の防壁）。
+
+### 38. 画面の多言語化は、自前の小さな i18n と、サーバのエラーコードの追加で行う
+
+- **Status**: Accepted
+- **Date**: 2026-12
+- **Context**: 文言はすべて英語でコードに直書きされ、サーバのエラー文（`detail`）も英語で画面にそのまま出る。他の言語の人にも使ってもらうため、翻訳の仕組みが要る。必要なのは `{name}` の埋め込みと、まれな複数形だけで、コンポーネントの外（`useApi` や utils）からも呼びたい。
+- **Decision**: (1) `ui/utils/i18n.ts` の `t(key, params)` を自前で持つ（`vue-i18n` は入れない）。カタログは `ui/locales/en.ts`（基準。キーの型の元）と `ja.ts`（同じキーを型で強制）。言語は、保存値（`LS_KEY_LOCALE`）→ ブラウザの言語 → 英語の順で決め（選択の画面は、翻訳が主要な画面に揃うまで出さない）、`<html lang>` を合わせる。現在の言語に無いキーは、英語を表示する。欠落は `tests/ui/test_locales.js` が検出する。(2) サーバの `ApiError` に `code` と `params` を任意で足す（`with_code`）。応答は `{"detail", "code"?, "params"?}` で、`detail`（英語）は常に残す。画面は `utils/api-error.ts` の `extractApiError` で、`error.<code>` がカタログにあれば翻訳し、無ければ `detail` を出す。(3) 文は断片を連結せず、キーごとに `{name}` つきの全文で持つ。(4) 翻訳しないもの: ターミナル・git・エージェントの出力、ログ、利用者のデータ（ジョブ名など）。プッシュ通知（サーバが作る文言）は、この ADR の対象外。
+- **Consequences**: 既存の `curl` やクライアントは壊れない（追加のみ）。英語を基準にしたので、英語の文言を探す既存のテストは、そのまま通る。移行は、領域ごとに段階的に進め、途中でも英語は常に動く。言語を足すときは、`locales/<code>.ts` を足し、`i18n.ts` の `CATALOGS` に登録する。`detail` の文言は、`curl` の利用者のために、変えない。
+- **Alternatives considered**: **`vue-i18n` を使う** — 複数形や日時の書式は揃うが、依存とバンドルが増え、コンポーネント外では別の呼び方になる。**サーバが `Accept-Language` で翻訳した `detail` を返す** — 翻訳ファイルがサーバにも要り、保守が二重になる。**サーバのエラーを英語のまま出す** — 実装は最小だが、他の言語の人には、エラーだけ英語に見える。
