@@ -132,7 +132,10 @@ describe("共通の部品の多言語表示", () => {
     setLocalePreference("ja");
     expect(TERMINAL_SETTINGS_META.fontSize.label).toBe("文字の大きさ");
     expect(TERMINAL_SETTINGS_META.cursorStyle.options[0].label).toBe("ブロック");
-    expect(buildReconnectLabel("retry 2")).toBe("再接続しています（retry 2）");
+    expect(buildReconnectLabel("retry 2")).toBe("再接続しています（2 回目の再試行）");
+    expect(buildReconnectLabel("stale")).toBe("再接続しています（応答なし）");
+    expect(buildReconnectLabel("resume")).toBe("再接続しています（復帰）");
+    expect(buildReconnectLabel("other")).toBe("再接続しています（other）");
   });
 
   it("サークルキーパッドの四隅の名前が、言語に従う", () => {
