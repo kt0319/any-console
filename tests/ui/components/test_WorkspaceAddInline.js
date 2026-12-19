@@ -9,6 +9,7 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import WorkspaceAddInline from "../../../ui/components/WorkspaceAddInline.vue";
 import { useWorkspaceStore } from "../../../ui/stores/workspace.ts";
+import { on } from "../../../ui/app-bridge.ts";
 
 function jsonResponse(data) {
   return Promise.resolve({ ok: true, status: 200, json: async () => data });
@@ -56,6 +57,40 @@ describe("WorkspaceAddInline", () => {
     await input.trigger("keydown", { key: "Enter" });
     await flushPromises();
     expect(posts()).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it("存在しないディレクトリを作れるよう create_directory を送り、作ったらトーストを出す", async () => {
+    setActivePinia(createPinia());
+    let created = true;
+    const bodies = [];
+    const fetchMock = vi.fn((url, opts = {}) => {
+      if (opts.method === "POST") {
+        bodies.push(JSON.parse(opts.body));
+        return jsonResponse({ status: "ok", name: "boss", directory_created: created });
+      }
+      return jsonResponse({ base: "", entries: [] });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const toasts = [];
+    const off = on("toast:show", (payload) => toasts.push(payload));
+
+    const wrapper = mount(WorkspaceAddInline, { ...mountOptions(), props: { initialPath: "~/orchestrators/boss" } });
+    await flushPromises();
+    await wrapper.find("button.ws-add-submit-btn").trigger("click");
+    await flushPromises();
+    expect(bodies[0].path).toBe("~/orchestrators/boss");
+    expect(bodies[0].create_directory).toBe(true);
+    // ディレクトリを作ったときだけ、トーストで知らせる。
+    expect(toasts.map((t) => t.message)).toEqual(["Created directory ~/orchestrators/boss"]);
+
+    created = false;
+    await wrapper.setProps({ initialPath: "~/existing" });
+    await wrapper.find(".ws-add-input").setValue("~/existing");
+    await wrapper.find("button.ws-add-submit-btn").trigger("click");
+    await flushPromises();
+    expect(toasts).toHaveLength(1);
+    off();
     wrapper.unmount();
   });
 

@@ -82,13 +82,32 @@ test.describe("workspace lifecycle", () => {
     await expect(page.locator(".form-message.error")).toContainText("already registered", { timeout: 5000 });
   });
 
-  test("存在しないパスはエラーになる", async ({ page }) => {
+  test("ホームの外の存在しないパスは、作らずにエラーになる", async ({ page }) => {
     await openAddWorkspace(page);
 
     // 固定の絶対パスだと実在する環境で登録が成功しサーバ状態を汚すため、テスト管理下の wsDir 配下の未作成パスを使う。
-    await page.locator(".ws-add-input").fill(path.join(wsDir, "e2e-missing-subdir"));
+    const missing = path.join(wsDir, "e2e-missing-subdir");
+    await page.locator(".ws-add-input").fill(missing);
     await page.locator(".ws-add-submit-btn").click();
-    await expect(page.locator(".form-message.error")).toContainText("Directory does not exist", { timeout: 5000 });
+    await expect(page.locator(".form-message.error")).toContainText("only be created under your home directory", { timeout: 5000 });
+    expect(fs.existsSync(missing)).toBe(false);
+  });
+
+  test("ホーム配下の存在しないパスは、ディレクトリを作って登録し、トーストで知らせる", async ({ page }) => {
+    const homeDir = fs.mkdtempSync(path.join(os.homedir(), "any-console-e2e-home-"));
+    const created = path.join(homeDir, "created-workspace");
+    try {
+      await openAddWorkspace(page);
+      await page.locator(".ws-add-input").fill(created);
+      await page.locator(".ws-add-submit-btn").click();
+      await expect(page.locator(".modal-title")).toHaveText("Edit Workspaces", { timeout: 10_000 });
+      await expect(page.locator(".toast", { hasText: "Created directory" })).toBeVisible({ timeout: 5000 });
+      expect(fs.statSync(created).isDirectory()).toBe(true);
+    } finally {
+      const token = loadToken();
+      if (token) await deleteWorkspaceViaApi(page.request, token, "created-workspace");
+      fs.rmSync(homeDir, { recursive: true, force: true });
+    }
   });
 
   test("Edit Workspaces に表示され、そこから Delete できる（確認ダイアログあり）", async ({ page }) => {

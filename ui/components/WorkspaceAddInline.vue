@@ -2,7 +2,7 @@
   <div>
     <div class="ws-add-section-label">
       Add Workspace
-      <span class="ws-add-hint">— pick from suggestions or type a path</span>
+      <span class="ws-add-hint">— pick from suggestions or type a path (a missing directory under your home is created)</span>
     </div>
     <div class="ws-add-row">
       <input
@@ -56,6 +56,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
+import { useToast } from "../composables/useToast.ts";
 import { useDirectorySuggest } from "../composables/useDirectorySuggest.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import WorkspaceGroupField from "./WorkspaceGroupField.vue";
@@ -72,6 +73,7 @@ const props = defineProps({
 const emit = defineEmits(["added"]);
 
 const { apiPost } = useApi();
+const toast = useToast();
 const { viewState, pushView } = useModalView();
 const workspaceStore = useWorkspaceStore();
 
@@ -117,11 +119,14 @@ async function doAddExisting() {
       icon: addIcon.value || null,
       icon_color: addIconColor.value || null,
       group_id: addGroupId.value || null,
+      create_directory: true,
     });
     if (!ok) {
       addError.value = data?.detail || "Failed to add";
     } else {
       addSuccess.value = `${data?.name || "directory"} added`;
+      // 画面はすぐ前のビューへ戻るため、作ったことはトーストで知らせる。
+      if (data?.directory_created) toast.info(`Created directory ${addPath.value.trim()}`);
       addPath.value = "";
       addIcon.value = "";
       addIconColor.value = "";

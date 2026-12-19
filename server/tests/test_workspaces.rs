@@ -275,6 +275,7 @@ async fn add_update_delete_workspace_roundtrip() {
     let body: Value = res.json().await.unwrap();
     assert_eq!(body["status"], "ok");
     assert_eq!(body["name"], "newproj");
+    assert_eq!(body["directory_created"], false);
     let new_id = body["id"].as_str().unwrap().to_string();
     assert!(new_id.starts_with("ws_"));
 
@@ -404,6 +405,65 @@ async fn add_update_delete_workspace_roundtrip() {
     assert_eq!(res.status(), 400);
     let body: Value = res.json().await.unwrap();
     assert_eq!(body["detail"], "Workspace 'renamed' not found");
+}
+
+#[tokio::test]
+async fn add_workspace_creates_the_directory_only_when_asked_and_under_home() {
+    let front = spawn_front().await;
+    let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
+    let base = tempfile::Builder::new()
+        .prefix("any-console-test-")
+        .tempdir_in(&home)
+        .unwrap();
+    let new_dir = base.path().join("orchestrator");
+
+    // 指定が無ければ、存在しないディレクトリは従来どおり 400（作らない）。
+    let res = send_json(
+        &front,
+        reqwest::Method::POST,
+        "/workspaces",
+        &json!({"path": new_dir.to_string_lossy()}),
+    )
+    .await;
+    assert_eq!(res.status(), 400);
+    assert!(!new_dir.exists());
+
+    let res = send_json(
+        &front,
+        reqwest::Method::POST,
+        "/workspaces",
+        &json!({"path": new_dir.to_string_lossy(), "create_directory": true}),
+    )
+    .await;
+    assert_eq!(res.status(), 200);
+    assert!(new_dir.is_dir());
+    let body: Value = res.json().await.unwrap();
+    assert_eq!(body["name"], "orchestrator");
+    assert_eq!(body["directory_created"], true);
+
+    // 名前が重複していたら、ディレクトリを作らない。
+    let other = base.path().join("second/orchestrator");
+    let res = send_json(
+        &front,
+        reqwest::Method::POST,
+        "/workspaces",
+        &json!({"path": other.to_string_lossy(), "create_directory": true}),
+    )
+    .await;
+    assert_eq!(res.status(), 409);
+    assert!(!other.exists());
+
+    // ホームの外には作らない。
+    let outside = front.dir.path().join("outside");
+    let res = send_json(
+        &front,
+        reqwest::Method::POST,
+        "/workspaces",
+        &json!({"path": outside.to_string_lossy(), "create_directory": true}),
+    )
+    .await;
+    assert_eq!(res.status(), 400);
+    assert!(!outside.exists());
 }
 
 #[tokio::test]

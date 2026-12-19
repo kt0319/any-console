@@ -357,6 +357,40 @@ pub struct AddWorkspaceRequest {
     icon_color: Option<String>,
     #[serde(default)]
     group_id: Option<String>,
+    /// 存在しないディレクトリを作ってから登録する。ホームディレクトリの配下に限る。
+    #[serde(default)]
+    create_directory: bool,
+}
+
+/// `path` を（親も含めて）作る。ホームディレクトリの外や、ファイルが既にあるパスは拒否する。
+/// シンボリックリンクで外へ出られないよう、実在する最も近い親を実パスにして確かめる。
+fn create_directory_under_home(
+    path: &std::path::Path,
+    home: &std::path::Path,
+) -> Result<(), ApiError> {
+    if path.exists() {
+        return Err(bad_request(format!(
+            "Path exists and is not a directory: {}",
+            path.display()
+        )));
+    }
+    let nearest_existing = path
+        .ancestors()
+        .find(|ancestor| ancestor.exists())
+        .ok_or_else(|| bad_request("Invalid path"))?;
+    let real_ancestor = nearest_existing
+        .canonicalize()
+        .map_err(|e| server_error(format!("Failed to resolve path: {e}")))?;
+    let real_home = home
+        .canonicalize()
+        .map_err(|e| server_error(format!("Failed to resolve home directory: {e}")))?;
+    if !real_ancestor.starts_with(&real_home) {
+        return Err(bad_request(
+            "A directory can only be created under your home directory",
+        ));
+    }
+    std::fs::create_dir_all(path)
+        .map_err(|e| server_error(format!("Failed to create directory: {e}")))
 }
 
 pub async fn create_workspace(
@@ -369,7 +403,8 @@ pub async fn create_workspace(
         return Err(bad_request("Please enter a path"));
     }
     let abs_path = PathBuf::from(safe_resolve_str(&expand_user_path(existing_path)));
-    if !abs_path.is_dir() {
+    let must_create_directory = !abs_path.is_dir() && body.create_directory;
+    if !abs_path.is_dir() && !must_create_directory {
         return Err(bad_request(format!(
             "Directory does not exist: {existing_path}"
         )));
@@ -394,6 +429,13 @@ pub async fn create_workspace(
     while entries.contains_key(&new_id) {
         new_id = generate_entity_id();
     }
+    if must_create_directory {
+        let home = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .ok_or_else(|| server_error("HOME is not set"))?;
+        create_directory_under_home(&abs_path, &home)?;
+        tracing::info!("workspace directory created path={}", abs_path.display());
+    }
     let mut config = Map::new();
     config.insert("name".to_string(), json!(display_name));
     config.insert("path".to_string(), json!(collapse_user_path(&abs_path)));
@@ -417,9 +459,12 @@ pub async fn create_workspace(
         display_name,
         abs_path.display()
     );
-    Ok(Json(
-        json!({"status": "ok", "id": new_id, "name": display_name}),
-    ))
+    Ok(Json(json!({
+        "status": "ok",
+        "id": new_id,
+        "name": display_name,
+        "directory_created": must_create_directory,
+    })))
 }
 
 pub async fn delete_workspace(
@@ -529,6 +574,33 @@ pub async fn suggest_workspace_dirs(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn create_directory_under_home_creates_nested_directories_inside_home_only() {
+        let home = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+
+        let target = home.path().join("work/orchestrator");
+        create_directory_under_home(&target, home.path()).unwrap();
+        assert!(target.is_dir());
+
+        let escaped = outside.path().join("orchestrator");
+        assert!(create_directory_under_home(&escaped, home.path()).is_err());
+        assert!(!escaped.exists());
+
+        let file = home.path().join("note.txt");
+        std::fs::write(&file, "x").unwrap();
+        assert!(create_directory_under_home(&file, home.path()).is_err());
+
+        #[cfg(unix)]
+        {
+            let link = home.path().join("link");
+            std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+            let through_link = link.join("sub");
+            assert!(create_directory_under_home(&through_link, home.path()).is_err());
+            assert!(!outside.path().join("sub").exists());
+        }
+    }
 
     #[test]
     fn workspace_has_compose_file_detects_any_known_name_at_root_or_devcontainer() {
