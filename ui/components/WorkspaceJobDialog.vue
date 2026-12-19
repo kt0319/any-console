@@ -1,6 +1,6 @@
 <template>
   <BaseDialog :visible="!!workspaceName" :z-index="DIALOG_Z_INDEX_RAISED" @dismiss="close">
-    <div class="ws-job-dialog dialog-box" style="--dialog-width: 360px" role="dialog" aria-modal="true" :aria-label="`Select job for ${workspaceName}`">
+    <div class="ws-job-dialog dialog-box" style="--dialog-width: 360px" role="dialog" aria-modal="true" :aria-label="t('jobDialog.title', { name: workspaceName })">
       <DialogCloseButton @close="close" />
       <div class="dialog-title dialog-title-closable">{{ workspaceName }}</div>
       <div class="ws-job-dialog-body">
@@ -11,6 +11,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref } from "vue";
 import BaseDialog from "./BaseDialog.vue";
 import DialogCloseButton from "./DialogCloseButton.vue";

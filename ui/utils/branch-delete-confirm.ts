@@ -1,3 +1,5 @@
+import { t } from "./i18n.ts";
+
 /**
  * ローカルブランチ一覧行の削除確認ダイアログを表示する。
  *
@@ -11,23 +13,23 @@ export function confirmDeleteBranch(
   branch: { name: string },
   opts: { worktreeDesc?: string } = {},
 ): Promise<boolean | string> {
-  return confirm(`Delete branch "${branch.name}"? This cannot be undone.`, {
+  return confirm(t("branchDelete.confirm", { name: branch.name }), {
     extra: {
-      label: "Local + remote",
+      label: t("branchDelete.localPlusRemote"),
       value: "remote",
       icon: "mdi-delete-sweep",
-      desc: "Also deletes the branch on origin (git push origin --delete).",
+      desc: t("branchDelete.remoteDescription"),
     },
     ...(opts.worktreeDesc
       ? {
           extra2: {
-            label: "Remove worktree",
+            label: t("workspaceRow.removeWorktree"),
             value: "worktree",
             icon: "mdi-file-tree",
             desc: opts.worktreeDesc,
           },
         }
       : {}),
-    ok: { label: "Local only", icon: "mdi-delete", danger: true },
+    ok: { label: t("branchDelete.localOnly"), icon: "mdi-delete", danger: true },
   });
 }

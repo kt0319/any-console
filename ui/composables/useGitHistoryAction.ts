@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { useApi } from "./useApi.ts";
 import { useWorkspace } from "./useWorkspace.ts";
 import { useConfirm } from "./useConfirm.ts";
@@ -31,11 +32,11 @@ export function useGitHistoryAction() {
   async function execAction(action: string, entry: CommitEntry, closeFn?: () => void) {
     const shortHash = entry.hash;
     await confirmAndRun(
-      `Execute ${action} ${shortHash}?`,
+      t("gitAction.executeConfirm", { action, hash: shortHash }),
       (ws) => runAndPeek(ws, action, { commit_hash: entry.fullHash }, {
-        headline: `${action} done`,
+        headline: t("gitAction.done", { action }),
         detail: shortHash,
-        errorMessage: `${action} failed`,
+        errorMessage: t("gitAction.failed", { action }),
       }),
       closeFn,
     );
@@ -44,12 +45,12 @@ export function useGitHistoryAction() {
   // Soft/Mixed/Hardの3択を1つのダイアログで選ばせる。OK を Soft（安全側）に割り当て、Mixed/Hard は extra/extra2 ボタンを使う
   async function execReset(entry: CommitEntry, closeFn?: () => void) {
     const shortHash = entry.hash;
-    const choice = await confirm(`Reset to ${shortHash}?`, {
+    const choice = await confirm(t("gitAction.resetConfirm", { hash: shortHash }), {
       ok: { label: "Soft" },
       extra: { label: "Mixed", value: "mixed" },
       extra2: {
         label: "Hard", value: "hard", icon: "mdi-alert-outline",
-        desc: "Hard: all working tree changes will be lost.",
+        desc: t("gitAction.hardWarning"),
       },
     });
     if (choice === false) return;
@@ -57,9 +58,9 @@ export function useGitHistoryAction() {
     await withWorkspace(async (workspace) => {
       closeFn?.();
       await runAndPeek(workspace, "reset", { commit_hash: entry.fullHash, mode }, {
-        headline: `reset --${mode} done`,
+        headline: t("gitAction.resetDone", { mode }),
         detail: shortHash,
-        errorMessage: `reset --${mode} failed`,
+        errorMessage: t("gitAction.resetFailed", { mode }),
       });
     });
   }
@@ -67,28 +68,28 @@ export function useGitHistoryAction() {
   async function execCreateBranch(entry: CommitEntry, closeFn?: () => void) {
     await withWorkspace(async (workspace) => {
       const branchName = await prompt({
-        title: "Create Branch",
-        message: "Enter new branch name.",
+        title: t("gitAction.createBranchTitle"),
+        message: t("gitAction.createBranchMessage"),
         initialValue: "",
         placeholder: "feature/example",
       });
       if (!branchName) return;
       closeFn?.();
       await runAndPeek(workspace, "create-branch", { branch: branchName, start_point: entry.fullHash }, {
-        headline: "Branch created",
+        headline: t("gitAction.branchCreated"),
         detail: branchName,
-        errorMessage: "Failed to create branch",
+        errorMessage: t("gitAction.createBranchFailed"),
       });
     });
   }
 
   async function execMerge(branch: string, closeFn?: () => void) {
     await confirmAndRun(
-      `Merge ${branch} into current branch?`,
+      t("gitAction.mergeConfirm", { branch }),
       (ws) => runAndPeek(ws, "merge", { branch }, {
-        headline: "Merged",
+        headline: t("gitAction.merged"),
         detail: branch,
-        errorMessage: "Merge failed",
+        errorMessage: t("gitAction.mergeFailed"),
       }),
       closeFn,
     );
@@ -96,11 +97,11 @@ export function useGitHistoryAction() {
 
   async function execRebase(branch: string, closeFn?: () => void) {
     await confirmAndRun(
-      `Rebase onto ${branch}?`,
+      t("gitAction.rebaseConfirm", { branch }),
       (ws) => runAndPeek(ws, "rebase", { branch }, {
-        headline: "Rebased",
-        detail: `onto ${branch}`,
-        errorMessage: "Rebase failed",
+        headline: t("gitAction.rebased"),
+        detail: t("gitAction.rebasedOnto", { branch }),
+        errorMessage: t("gitAction.rebaseFailed"),
       }),
       closeFn,
     );

@@ -11,7 +11,7 @@
         type="button"
         class="diff-file-row-toggle"
         :aria-expanded="expanded"
-        :aria-label="expanded ? 'Collapse diff' : 'Expand diff'"
+        :aria-label="expanded ? t('diff.collapse') : t('diff.expand')"
         @click.stop="$emit('click', $event)"
       ></button>
     </template>
@@ -21,7 +21,7 @@
         type="button"
         class="diff-file-row-resolve"
         @click.stop="$emit('resolve')"
-      ><span class="mdi mdi-check" aria-hidden="true"></span>Mark resolved</button>
+      ><span class="mdi mdi-check" aria-hidden="true"></span>{{ t("git.markResolved") }}</button>
       <span class="diff-file-row-meta">
         <span v-if="file.numstat" class="diff-file-row-numstat" v-html="file.numstat"></span>
         <span :class="['diff-file-row-status', diffStatusClass(file.status)]">{{ diffStatusLabel(file.status) }}</span>
@@ -30,8 +30,8 @@
         v-if="navigable"
         type="button"
         class="diff-file-row-open"
-        aria-label="Open in Files"
-        data-tooltip="Open in Files"
+        :aria-label="t('diff.openInFiles')"
+        :data-tooltip="t('diff.openInFiles')"
         @click.stop="$emit('navigate')"
       ><span class="mdi mdi-open-in-new" aria-hidden="true"></span></button>
     </template>
@@ -39,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import type { PropType } from "vue";
 import FileItem from "./FileItem.vue";
 import { renderFileIconFromPath } from "../utils/file-icon.ts";

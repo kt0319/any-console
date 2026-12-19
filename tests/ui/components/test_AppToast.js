@@ -6,6 +6,8 @@ import { nextTick } from "vue";
 
 vi.mock("../../../ui/app-bridge.ts", () => ({ emit: vi.fn(), on: vi.fn(() => () => {}) }));
 vi.mock("../../../ui/utils/constants.ts", () => ({
+  DEFAULT_LOCALE: "en",
+  LS_KEY_LOCALE: "any_console_locale",
   TOAST_DEFAULT_DURATION_MS: 5000,
   TOAST_SWIPE_DISMISS_PX: 40,
   TOAST_TAP_MAX_DELTA_PX: 5,

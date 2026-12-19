@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { LS_PREFIX_API_CACHE, LS_PREFIX_WS_META } from "../utils/constants.ts";
@@ -30,8 +31,8 @@ export const useAuthStore = defineStore("auth", () => {
       body: JSON.stringify({ token: rawToken, name }),
       credentials: "same-origin",
     });
-    if (res.status === 401) return { ok: false, error: "Invalid token" };
-    if (!res.ok) return { ok: false, error: `Registration failed: ${res.status}` };
+    if (res.status === 401) return { ok: false, error: t("auth.invalidToken") };
+    if (!res.ok) return { ok: false, error: t("auth.registrationFailed", { status: res.status }) };
     const data = await res.json().catch(() => ({}));
     authed.value = true;
     return { ok: true, deviceId: data.device_id, name: data.name };
@@ -48,12 +49,12 @@ export const useAuthStore = defineStore("auth", () => {
         credentials: "same-origin",
       });
     } catch (e) {
-      return { ok: false, error: `Cannot connect to server: ${e instanceof Error ? e.message : String(e)}` };
+      return { ok: false, error: t("auth.cannotConnect", { detail: e instanceof Error ? e.message : String(e) }) };
     }
-    if (res.status === 401) return { ok: false, error: "Invalid pairing link" };
-    if (res.status === 410) return { ok: false, error: "This pairing link has expired or was already used" };
-    if (res.status === 429) return { ok: false, error: "Too many attempts. Please wait a moment and try again." };
-    if (!res.ok) return { ok: false, error: `Pairing failed: ${res.status}` };
+    if (res.status === 401) return { ok: false, error: t("auth.invalidPairingLink") };
+    if (res.status === 410) return { ok: false, error: t("auth.pairingExpired") };
+    if (res.status === 429) return { ok: false, error: t("auth.tooManyAttempts") };
+    if (!res.ok) return { ok: false, error: t("auth.pairingFailedStatus", { status: res.status }) };
     const data = await res.json().catch(() => ({}));
     authed.value = true;
     return { ok: true, deviceId: data.device_id, name: data.name };
@@ -76,11 +77,11 @@ export const useAuthStore = defineStore("auth", () => {
   async function checkSession() {
     try {
       const res = await fetch(EP_AUTH_CHECK, { credentials: "same-origin" });
-      if (res.status === 401) return { ok: false, auth: false, error: "Authentication failed" };
+      if (res.status === 401) return { ok: false, auth: false, error: t("auth.authenticationFailed") };
       const data = await res.json();
       return { ok: true, hostname: data.hostname };
     } catch (e) {
-      return { ok: false, auth: true, error: `Cannot connect to server: ${e instanceof Error ? e.message : String(e)}` };
+      return { ok: false, auth: true, error: t("auth.cannotConnect", { detail: e instanceof Error ? e.message : String(e) }) };
     }
   }
 

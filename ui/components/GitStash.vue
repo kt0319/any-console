@@ -1,8 +1,8 @@
 <template>
   <div class="git-stash-pane-wrapper pane-fill">
     <div class="modal-scroll-body" ref="stashListEl">
-      <div v-if="isStashListLoading" class="text-muted-center loading-dots">Loading</div>
-      <div v-else-if="stashEntries.length === 0" class="text-muted-center">No stash entries</div>
+      <div v-if="isStashListLoading" class="text-muted-center loading-dots">{{ t("common.loadingDots") }}</div>
+      <div v-else-if="stashEntries.length === 0" class="text-muted-center">{{ t("stash.noEntries") }}</div>
       <div v-for="entry in stashEntries" :key="entry.ref" class="stash-entry">
         <div class="stash-entry-info">
           <span class="stash-entry-ref">{{ entry.ref }}</span>
@@ -10,8 +10,8 @@
           <span v-if="entry.time" class="stash-entry-time">{{ entry.time }}</span>
         </div>
         <div class="stash-entry-actions">
-          <button type="button" class="commit-action-item" :disabled="popping" @click="stashPop(entry)">Pop</button>
-          <button type="button" class="commit-action-item commit-action-danger" :disabled="popping" @click="stashDrop(entry)">Drop</button>
+          <button type="button" class="commit-action-item" :disabled="popping" @click="stashPop(entry)">{{ t("stash.pop") }}</button>
+          <button type="button" class="commit-action-item commit-action-danger" :disabled="popping" @click="stashDrop(entry)">{{ t("stash.drop") }}</button>
         </div>
       </div>
     </div>
@@ -19,6 +19,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
@@ -63,7 +64,7 @@ async function stashPop(entry: StashEntry) {
   popping.value = true;
   try {
     await withWorkspace(async (workspace) => {
-      const { ok } = await apiCommand(wsEndpoint(workspace, "stash-pop-ref"), { stash_ref: entry.ref }, { errorMessage: "Stash pop failed" });
+      const { ok } = await apiCommand(wsEndpoint(workspace, "stash-pop-ref"), { stash_ref: entry.ref }, { errorMessage: t("stash.popFailed") });
       if (!ok) return;
       invalidateStashCache(workspace);
       await loadStashList();
@@ -75,9 +76,9 @@ async function stashPop(entry: StashEntry) {
 }
 
 async function stashDrop(entry: StashEntry) {
-  if (!await confirmIrreversible(confirm, `Drop stash ${entry.ref}?`)) return;
+  if (!await confirmIrreversible(confirm, t("stash.dropConfirm", { ref: entry.ref }))) return;
   await withWorkspace(async (workspace) => {
-    const { ok } = await apiCommand(wsEndpoint(workspace, "stash-drop"), { stash_ref: entry.ref }, { errorMessage: "Stash drop failed" });
+    const { ok } = await apiCommand(wsEndpoint(workspace, "stash-drop"), { stash_ref: entry.ref }, { errorMessage: t("stash.dropFailed") });
     if (!ok) return;
     invalidateStashCache(workspace);
     await loadStashList();

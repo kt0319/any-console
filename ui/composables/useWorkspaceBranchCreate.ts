@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { useApi } from "./useApi.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { emit } from "../app-bridge.ts";
@@ -21,7 +22,7 @@ export function useWorkspaceBranchCreate() {
     const { ok, data } = await apiCommand(
       wsEndpoint(workspace, "worktrees"),
       { branch: branchName },
-      { errorMessage: "Failed to create worktree" },
+      { errorMessage: t("worktree.createFailed") },
     );
     if (!ok) return false;
     const created = data?.workspace;

@@ -35,7 +35,7 @@
 - キーは `ui/locales/en.ts`（基準）に足してから、`ja.ts` に同じキーを足す。キーは `area.name` の形。`tests/ui/test_locales.js` が欠落と `{param}` の不一致を検出する
 - 文は、断片を連結せず、`{name}` つきの全文で持つ（言語で語順が変わる）
 - サーバのエラーは、`code` があれば `error.<code>`、無ければ `detail`。表示は `utils/api-error.ts` の `extractApiError` を通す（`.detail` を直接出さない）。サーバに `code` を足すときは `ApiError::with_code`、`detail`（英語）は変えない
-- 翻訳しない: ターミナル・git・エージェントの出力、ログ、利用者のデータ
+- 翻訳しない: ターミナル・git・エージェントの出力、ログ、利用者のデータ。Git の用語（pull / push / commit / branch など）は、どの言語の文でも英語のまま使う
 
 ## Confirm Rules (**MUST**)
 

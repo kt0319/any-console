@@ -1,3 +1,5 @@
+import { t } from "./i18n.ts";
+
 /**
  * @param confirm `useConfirm()` から取得した confirm 関数。
  * @param canRemoveWorktree true のとき、worktree ごと削除する選択肢を足す（worktree のタブ用）。
@@ -9,21 +11,21 @@ export function confirmCloseTab(
   canRemoveWorktree = false,
 ): Promise<boolean | string> {
   const label = tab?.workspace || tab?.label || "terminal";
-  return confirm(`Close "${label}" tab?`, {
+  return confirm(t("tabClose.confirm", { label }), {
     extra: {
-      label: "Detach",
+      label: t("tabClose.detach"),
       value: "detach",
       icon: "mdi-minus-circle-outline",
-      desc: "Detach: hides the tab without ending the session.",
+      desc: t("tabClose.detachDescription"),
     },
     ...(canRemoveWorktree && {
       extra2: {
-        label: "Remove worktree",
+        label: t("workspaceRow.removeWorktree"),
         value: "worktree",
         icon: "mdi-file-tree",
-        desc: "Remove worktree: closes the tab and deletes the worktree directory.",
+        desc: t("tabClose.removeWorktreeDescription"),
       },
     }),
-    ok: { label: "Close", icon: "mdi-close", danger: true },
+    ok: { label: t("tabClose.close"), icon: "mdi-close", danger: true },
   });
 }

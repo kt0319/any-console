@@ -8,6 +8,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { useConfirm } from "../../../ui/composables/useConfirm.ts";
 import ApiTokensConfig from "../../../ui/components/ApiTokensConfig.vue";
 import { EP_API_TOKENS, EP_SETTINGS_AUTH } from "../../../ui/utils/endpoints.ts";
+import { setLocalePreference } from "../../../ui/utils/i18n.ts";
 
 
 describe("ApiTokensConfig", () => {
@@ -44,8 +45,30 @@ describe("ApiTokensConfig", () => {
   });
 
   afterEach(() => {
+    setLocalePreference("en");
     vi.unstubAllGlobals();
     document.body.innerHTML = "";
+  });
+
+  it("日本語では、用途・見出し・一覧の補足が日本語で表示される", async () => {
+    setLocalePreference("ja");
+    stubFetch([
+      [EP_SETTINGS_AUTH, "GET", () => jsonResponse({ auth_required: true })],
+      ["/devices", "GET", () => jsonResponse([])],
+      [EP_API_TOKENS, "GET", () => jsonResponse([
+        { id: "tok_1", name: "github-actions", scope: "dispatch", last_used: null },
+      ])],
+    ]);
+
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("新しいトークン");
+    expect(wrapper.text()).toContain("現在のトークン");
+    expect(wrapper.find(".api-token-purpose[data-scope=\"dispatch\"]").text()).toContain("実行前に確認する");
+    expect(wrapper.text()).toContain("最終使用: なし");
+    expect(wrapper.find(".device-tag").text()).toBe("実行前に確認する");
+    wrapper.unmount();
   });
 
   it("既存トークンを一覧表示する（scope チップ・Last used 込み）", async () => {

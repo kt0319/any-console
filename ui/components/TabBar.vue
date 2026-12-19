@@ -29,7 +29,7 @@
       @pointerdown="cancelScrollRestore"
       @wheel.passive="cancelScrollRestore"
     >
-      <div ref="tabsEl" class="tab-bar-tabs" role="tablist" aria-label="Open terminal tabs">
+      <div ref="tabsEl" class="tab-bar-tabs" role="tablist" :aria-label="t('tabBar.openTerminalTabs')">
         <div
           v-for="group in tabGroups"
           :key="group.key"
@@ -78,6 +78,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type PropType } from "vue";
 import TabItem from "./TabItem.vue";
 import CommandPaletteInput from "./CommandPaletteInput.vue";
@@ -112,7 +113,7 @@ const isNarrowViewport = computed(() => layoutStore.isNarrowViewport);
 const isSidebarOpen = computed(() => layoutStore.isSessionSidebarOpen);
 const isSidebarOverlayOpen = computed(() => isSidebarOpen.value && isNarrowViewport.value);
 const showTabs = computed(() => !isSidebarOverlayOpen.value);
-const sidebarToggleLabel = computed(() => (isSidebarOpen.value ? "Hide session list" : "Show session list"));
+const sidebarToggleLabel = computed(() => (isSidebarOpen.value ? t("tabBar.hideSessionList") : t("tabBar.showSessionList")));
 const sortedItems = computed(() => {
   return props.tabs
     .filter((tab) => !terminalStore.tabFlags[tab.id]?.autoDiscovered)
@@ -228,8 +229,8 @@ function onTabListKeydown(e: KeyboardEvent) {
 const { isOpen: isSessionListOpen, open: openSessionList, close: closeSessionList } = useSessionListOverlay();
 const { isOpen: isSessionOpenOpen, openView: openSessionOpenView, closeNav: closeSessionOpenNav } = useSessionOpenNav();
 const { isOpen: isSettingsOpen, openView: openSettingsView, closeNav: closeSettingsNav } = useSettingsNav();
-const openSessionLabel = computed(() => (isSessionOpenOpen.value ? "Close open session" : "Open session"));
-const settingsLabel = computed(() => (isSettingsOpen.value ? "Close settings" : "Settings"));
+const openSessionLabel = computed(() => (isSessionOpenOpen.value ? t("openSession.closeLabel") : t("tabBar.openSession")));
+const settingsLabel = computed(() => (isSettingsOpen.value ? t("tabBar.closeSettings") : t("settings.title")));
 
 function onMenuClick() {
   if (isSessionListOpen.value) closeSessionList();

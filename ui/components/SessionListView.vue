@@ -35,11 +35,11 @@
         </template>
         </template>
       </ul>
-      <div v-else class="session-sidebar-empty">No sessions</div>
+      <div v-else class="session-sidebar-empty">{{ t("sessionList.empty") }}</div>
 
       <button type="button" class="session-sidebar-open-row" @click="openSessionView('SessionOpenHome')">
         <span class="mdi mdi-plus session-sidebar-icon" aria-hidden="true"></span>
-        <span>Open session</span>
+        <span>{{ t("sessionList.openSession") }}</span>
       </button>
 
       <!-- タブがまだ無いワークスペースの承認待ちdispatch。通常のセッション行と同じ見た目で、Pendingバッジと非アクティブ色だけで区別する。 -->
@@ -70,6 +70,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, reactive, ref, onBeforeUnmount } from "vue";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useAgentStateStore } from "../stores/agent-state.ts";

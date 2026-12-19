@@ -13,8 +13,8 @@
         type="button"
         class="session-inactive-wt-toggle"
         :aria-expanded="inactiveExpanded"
-        :aria-label="inactiveExpanded ? 'Hide inactive worktrees' : 'Show inactive worktrees'"
-        :data-tooltip="inactiveExpanded ? 'Hide inactive worktrees' : 'Show inactive worktrees'"
+        :aria-label="inactiveExpanded ? t('sessionRow.hideInactive') : t('sessionRow.showInactive')"
+        :data-tooltip="inactiveExpanded ? t('sessionRow.hideInactive') : t('sessionRow.showInactive')"
         @click.stop="emits('toggleInactive')"
       >
         <span>{{ inactiveCount }}</span>
@@ -28,8 +28,8 @@
           <button
             type="button"
             class="pill-close-btn pill-tab-close-btn"
-            aria-label="Close tab"
-            data-tooltip="Close tab"
+            :aria-label="t('tab.close')"
+            :data-tooltip="t('tab.close')"
             @click.stop="emits('closeTab')"
           ><span class="mdi mdi-close"></span></button>
         </template>
@@ -39,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed } from "vue";
 import SessionRowContent from "./SessionRowContent.vue";
 import SessionPillBar from "./SessionPillBar.vue";

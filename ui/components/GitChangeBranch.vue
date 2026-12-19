@@ -1,20 +1,20 @@
 <template>
   <div class="git-branch-pane-wrapper pane-fill">
     <BaseDialog :visible="addModalOpen" :z-index="DIALOG_Z_INDEX_RAISED" @dismiss="closeAddModal">
-      <div class="branch-add-dialog dialog-box" role="dialog" aria-modal="true" aria-label="Add Branch or Worktree">
+      <div class="branch-add-dialog dialog-box" role="dialog" aria-modal="true" :aria-label="t('branch.addDialogLabel')">
         <DialogCloseButton @close="closeAddModal" />
-        <div class="dialog-title dialog-title-closable">Add</div>
+        <div class="dialog-title dialog-title-closable">{{ t("branch.add") }}</div>
         <div class="branch-add-radio-group">
           <label class="branch-add-radio-label">
             <input type="radio" v-model="addType" value="branch" />
-            <span class="mdi mdi-source-branch"></span> Branch
+            <span class="mdi mdi-source-branch"></span> {{ t("branch.typeBranch") }}
           </label>
-          <p class="branch-add-dialog-desc">Creates a branch from the current commit.</p>
+          <p class="branch-add-dialog-desc">{{ t("branch.typeBranchDescription") }}</p>
           <label class="branch-add-radio-label">
             <input type="radio" v-model="addType" value="worktree" />
-            <span class="mdi mdi-file-tree"></span> Worktree
+            <span class="mdi mdi-file-tree"></span> {{ t("branch.typeWorktree") }}
           </label>
-          <p class="branch-add-dialog-desc">Creates a worktree on a new branch. Enables parallel work in a separate directory.</p>
+          <p class="branch-add-dialog-desc">{{ t("branch.typeWorktreeDescription") }}</p>
         </div>
         <input
           v-model="addName"
@@ -29,7 +29,7 @@
           @keydown.esc="(e) => runUnlessComposing(e, closeAddModal)"
         />
         <div class="dialog-buttons">
-          <button class="dialog-btn dialog-btn-ok" :disabled="!addName.trim()" @click="submitAddModal">Create</button>
+          <button class="dialog-btn dialog-btn-ok" :disabled="!addName.trim()" @click="submitAddModal">{{ t("branch.create") }}</button>
         </div>
       </div>
     </BaseDialog>
@@ -46,19 +46,19 @@
             <span
               v-if="linkedWorktree(branch)"
               class="mdi mdi-file-tree branch-worktree-icon"
-              aria-label="Has worktree"
-              data-tooltip="Has worktree"
+              :aria-label="t('branch.hasWorktree')"
+              :data-tooltip="t('branch.hasWorktree')"
             ></span>
             <span :class="{ 'branch-name-merged': branch.merged }">{{ branch.name }}</span>
-            <span v-if="branch.merged" class="branch-merged-badge" data-tooltip="Merged into the default branch">merged</span>
-            <span v-if="branch.isDefault" class="branch-default-badge" data-tooltip="Repository's default branch">default</span>
+            <span v-if="branch.merged" class="branch-merged-badge" :data-tooltip="t('branch.mergedTooltip')">{{ t("branch.merged") }}</span>
+            <span v-if="branch.isDefault" class="branch-default-badge" :data-tooltip="t('branch.defaultTooltip')">{{ t("branch.default") }}</span>
             <span v-if="branch.current"> ✓</span>
           </div>
           <div class="branch-item-actions" @click.stop>
             <GitActionBtn
               v-if="canPull(branch)"
               icon="pull"
-              :title="branch.current ? 'Pull' : 'Switch to this branch to pull'"
+              :title="branch.current ? t('git.pull') : t('branch.pullElsewhereTooltip')"
               :count="branch.behind || undefined"
               :disabled="!branch.current"
               :running="isRunning(workspaceStore.selectedWorkspace, 'pull')"
@@ -68,7 +68,7 @@
             <GitActionBtn
               v-if="canPush(branch)"
               icon="push"
-              title="Push"
+              :title="t('git.push')"
               :count="branch.ahead || undefined"
               :running="isPushing(branch)"
               btn-class="push-btn has-count"
@@ -78,8 +78,8 @@
               v-if="!branch.current"
               type="button"
               class="commit-action-item commit-action-danger branch-delete-btn"
-              aria-label="Delete branch"
-              data-tooltip="Delete branch"
+              :aria-label="t('branch.delete')"
+              :data-tooltip="t('branch.delete')"
               @click="deleteLocalBranch(branch)"
             ><span class="mdi mdi-trash-can-outline"></span></button>
           </div>
@@ -102,35 +102,36 @@
               <button
                 type="button"
                 class="commit-action-item commit-action-danger branch-delete-btn"
-                aria-label="Delete branch"
-                data-tooltip="Delete branch"
+                :aria-label="t('branch.delete')"
+                :data-tooltip="t('branch.delete')"
                 @click="deleteBranch(branch)"
               ><span class="mdi mdi-trash-can-outline"></span></button>
             </div>
           </div>
-          <div v-if="remoteBranches.length === 0" class="branch-item-empty">No additional remote branches</div>
+          <div v-if="remoteBranches.length === 0" class="branch-item-empty">{{ t("branch.noRemote") }}</div>
         </div>
         <div v-show="expanded" class="branch-summary-toolbar">
           <button
             type="button"
             class="branch-summary-add-btn hover-bg-text"
-            aria-label="Add branch or worktree"
-            data-tooltip="Add branch or worktree"
+            :aria-label="t('branch.addBranchOrWorktree')"
+            :data-tooltip="t('branch.addBranchOrWorktree')"
             @click="openAddModal"
-          ><span class="mdi mdi-plus"></span> Add</button>
+          ><span class="mdi mdi-plus"></span> {{ t("branch.add") }}</button>
           <button
             type="button"
             class="branch-summary-fetch-btn hover-bg-text"
-            aria-label="Fetch"
-            data-tooltip="Fetch remote branches"
+            :aria-label="t('branch.fetch')"
+            :data-tooltip="t('branch.fetchTooltip')"
             @click="fetchRemote"
-          ><span class="mdi mdi-refresh"></span> Fetch</button>
+          ><span class="mdi mdi-refresh"></span> {{ t("branch.fetch") }}</button>
         </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { DIALOG_Z_INDEX_RAISED } from "../utils/constants.ts";
 import { ref, computed, inject, watch } from "vue";
 import { useBranchList } from "../composables/useBranchList.ts";
@@ -207,7 +208,7 @@ async function selectBranch(branch: LocalBranch | RemoteBranch) {
   if (branch.current) return;
   const wt = linkedWorktree(branch);
   if (wt) {
-    if (!await confirm(`Open worktree "${branch.name}"? This opens a new tab.`)) return;
+    if (!await confirm(t("branch.openWorktreeConfirm", { name: branch.name }))) return;
     openWorktree(wt);
     return;
   }

@@ -6,7 +6,7 @@
       </button>
     </span>
     <span class="session-sidebar-row2" @click="emit('open')">
-      <button v-if="compact" type="button" class="session-sidebar-item" :aria-label="`Open ${item.workspace}`">
+      <button v-if="compact" type="button" class="session-sidebar-item" :aria-label="t('sessionRow.openWorkspace', { name: item.workspace })">
         <SessionRowMeta :item="item" />
       </button>
       <SessionRowMeta v-else :item="item" />
@@ -22,8 +22,8 @@
           v-if="removable"
           type="button"
           class="pill-close-btn pill-tab-close-btn"
-          aria-label="Remove worktree"
-          data-tooltip="Remove worktree"
+          :aria-label="t('workspaceRow.removeWorktree')"
+          :data-tooltip="t('workspaceRow.removeWorktree')"
           @click.stop="emit('remove')"
         ><span class="mdi mdi-close"></span></button>
       </span>
@@ -32,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import type { PropType } from "vue";
 import InfoPillRow from "./InfoPillRow.vue";
 import SessionRowContent from "./SessionRowContent.vue";

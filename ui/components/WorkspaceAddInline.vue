@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="ws-add-section-label">
-      Add Workspace
-      <span class="ws-add-hint">— pick from suggestions or type a path (a missing directory under your home is created)</span>
+      {{ t("workspaceAdd.title") }}
+      <span class="ws-add-hint">{{ t("workspaceAdd.hint") }}</span>
     </div>
     <div class="ws-add-row">
       <input
@@ -26,15 +26,15 @@
         @mousedown.prevent="onSuggestClick(entry)"
       >
         <span class="ws-suggest-name text-ellipsis-flex">{{ entry.name }}</span>
-        <span v-if="entry.registered" class="ws-suggest-badge">Registered</span>
+        <span v-if="entry.registered" class="ws-suggest-badge">{{ t("workspaceAdd.registered") }}</span>
       </div>
     </div>
     <div class="ws-settings-row">
-      <span class="ws-settings-label">Icon</span>
+      <span class="ws-settings-label">{{ t("workspaceAdd.icon") }}</span>
       <button type="button" class="icon-select-btn" @click="openIconPicker">
         <span class="icon-select-preview">
           <span v-html="renderIconStr(addIcon || 'mdi-console', addIconColor, 18)"></span>
-          <span class="icon-select-label">{{ addIcon || 'Default' }}</span>
+          <span class="icon-select-label">{{ addIcon || t("workspaceAdd.defaultIcon") }}</span>
         </span>
       </button>
     </div>
@@ -48,7 +48,7 @@
       @click="doAddExisting"
     >
       <span class="mdi mdi-plus"></span>
-      {{ adding ? 'Adding...' : 'Add Workspace' }}
+      {{ adding ? t("workspaceAdd.adding") : t("workspaceAdd.submit") }}
     </button>
   </div>
 </template>
@@ -110,7 +110,7 @@ function openIconPicker() {
 }
 
 async function doAddExisting() {
-  if (!addPath.value.trim()) { addError.value = "Please enter a path"; return; }
+  if (!addPath.value.trim()) { addError.value = t("workspaceAdd.pathRequired"); return; }
   adding.value = true;
   addError.value = "";
   addSuccess.value = "";
@@ -125,9 +125,9 @@ async function doAddExisting() {
     if (!ok) {
       addError.value = extractApiError(data, t("workspaceAdd.addFailed"));
     } else {
-      addSuccess.value = `${data?.name || "directory"} added`;
+      addSuccess.value = t("workspaceAdd.added", { name: data?.name || t("workspaceAdd.addedFallbackName") });
       // 画面はすぐ前のビューへ戻るため、作ったことはトーストで知らせる。
-      if (data?.directory_created) toast.info(`Created directory ${addPath.value.trim()}`);
+      if (data?.directory_created) toast.info(t("workspaceAdd.createdDirectory", { path: addPath.value.trim() }));
       addPath.value = "";
       addIcon.value = "";
       addIconColor.value = "";

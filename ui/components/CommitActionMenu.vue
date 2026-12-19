@@ -9,24 +9,25 @@
       :key="'merge-' + b"
       type="button"
       class="file-browser-header-btn"
-      :aria-label="`Merge ${b}`"
-      :data-tooltip="`Merge ${b}`"
+      :aria-label="t('commitMenu.merge', { branch: b })"
+      :data-tooltip="t('commitMenu.merge', { branch: b })"
       @click="$emit('exec', { action: 'merge', branch: b })"
-    ><span class="mdi mdi-source-merge" aria-hidden="true"></span> Merge <span class="file-browser-header-btn-branch">{{ b }}</span></button>
+    ><span class="mdi mdi-source-merge" aria-hidden="true"></span> {{ t("commitMenu.mergeLabel") }} <span class="file-browser-header-btn-branch">{{ b }}</span></button>
     <button
       v-for="b in branches"
       :key="'rebase-' + b"
       type="button"
       class="file-browser-header-btn"
-      :aria-label="`Rebase onto ${b}`"
-      :data-tooltip="`Rebase onto ${b}`"
+      :aria-label="t('commitMenu.rebaseOnto', { branch: b })"
+      :data-tooltip="t('commitMenu.rebaseOnto', { branch: b })"
       @click="$emit('exec', { action: 'rebase', branch: b })"
-    ><span class="mdi mdi-source-branch-sync" aria-hidden="true"></span> Rebase onto <span class="file-browser-header-btn-branch">{{ b }}</span></button>
-    <button type="button" class="file-browser-header-btn" aria-label="Reset" data-tooltip="Reset to this commit" @click="$emit('exec', { action: 'reset' })"><span class="mdi mdi-restore" aria-hidden="true"></span> Reset</button>
+    ><span class="mdi mdi-source-branch-sync" aria-hidden="true"></span> {{ t("commitMenu.rebaseOntoLabel") }} <span class="file-browser-header-btn-branch">{{ b }}</span></button>
+    <button type="button" class="file-browser-header-btn" :aria-label="t('commitMenu.reset')" :data-tooltip="t('commitMenu.resetTooltip')" @click="$emit('exec', { action: 'reset' })"><span class="mdi mdi-restore" aria-hidden="true"></span> {{ t("commitMenu.reset") }}</button>
   </span>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, type PropType } from "vue";
 import { useScrollFade } from "../composables/useScrollFade.ts";
 

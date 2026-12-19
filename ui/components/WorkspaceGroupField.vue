@@ -1,15 +1,15 @@
 <template>
   <div class="ws-settings-row">
-    <span class="ws-settings-label">Group</span>
-    <select v-if="workspaceStore.groups.length" v-model="groupId" class="form-input" aria-label="Group">
-      <option :value="null">— None —</option>
+    <span class="ws-settings-label">{{ t("group.label") }}</span>
+    <select v-if="workspaceStore.groups.length" v-model="groupId" class="form-input" :aria-label="t('group.label')">
+      <option :value="null">{{ t("group.none") }}</option>
       <option v-for="g in workspaceStore.groups" :key="g.id" :value="g.id">{{ g.name }}</option>
     </select>
-    <span v-else class="ws-group-field-empty">No groups</span>
-    <button v-if="selectedGroup" type="button" class="ws-group-field-btn hover-bg-text" aria-label="Edit group" data-tooltip="Edit group" @click="groupDialog?.openRename(selectedGroup)">
+    <span v-else class="ws-group-field-empty">{{ t("group.noGroups") }}</span>
+    <button v-if="selectedGroup" type="button" class="ws-group-field-btn hover-bg-text" :aria-label="t('group.edit')" :data-tooltip="t('group.edit')" @click="groupDialog?.openRename(selectedGroup)">
       <span class="mdi mdi-pencil-outline" aria-hidden="true"></span>
     </button>
-    <button type="button" class="ws-group-field-btn hover-bg-text" aria-label="Add group" data-tooltip="Add group" @click="groupDialog?.openAdd()">
+    <button type="button" class="ws-group-field-btn hover-bg-text" :aria-label="t('group.add')" :data-tooltip="t('group.add')" @click="groupDialog?.openAdd()">
       <span class="mdi mdi-plus" aria-hidden="true"></span>
     </button>
     <WorkspaceGroupDialog ref="groupDialog" />
@@ -17,6 +17,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, ref, watch } from "vue";
 import WorkspaceGroupDialog from "./WorkspaceGroupDialog.vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";

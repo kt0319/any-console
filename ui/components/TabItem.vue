@@ -20,22 +20,22 @@
     @touchstart.passive="onTouchStart"
   >
     <template v-if="isWorktree">
-      <span class="mdi mdi-file-tree worktree-icon" aria-label="worktree" data-tooltip="worktree"></span>
+      <span class="mdi mdi-file-tree worktree-icon" :aria-label="t('workspaceRow.worktree')" :data-tooltip="t('workspaceRow.worktree')"></span>
     </template>
     <span v-if="showWsIcon" class="tab-icon-badge-wrap">
       <span v-html="wsIconHtml"></span>
-      <span v-if="isDirty" class="dirty-badge" aria-label="uncommitted changes"></span>
+      <span v-if="isDirty" class="dirty-badge" :aria-label="t('workspaceRow.uncommittedChanges')"></span>
     </span>
     <span v-if="showJobIcon" class="tab-icon-slot tab-icon-badge-wrap">
       <span v-html="iconHtml"></span>
-      <span v-if="!showWsIcon && isDirty" class="dirty-badge" aria-label="uncommitted changes"></span>
+      <span v-if="!showWsIcon && isDirty" class="dirty-badge" :aria-label="t('workspaceRow.uncommittedChanges')"></span>
     </span>
     <span class="tab-extra">
       {{ label }}
       <span
         class="tab-close hover-bg-text"
-        aria-label="Close tab"
-        data-tooltip="Close tab"
+        :aria-label="t('tab.close')"
+        :data-tooltip="t('tab.close')"
         draggable="false"
         @mousedown.stop.prevent="onClosePress"
         @mouseup.stop="onCloseUp"
@@ -46,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { TAB_LONG_PRESS_CLOSE_MS } from "../utils/constants.ts";
 import { findWorkspaceByName } from "../utils/worktree.ts";
 import { ref, computed, type PropType } from "vue";
@@ -125,7 +126,7 @@ const agentStateSource = computed(() => agentStateStore.agentStateSources[props.
 
 const hasPhraseNotify = computed(() => !!agentStateStore.phraseNotifySessions[props.tab.sessionId]);
 
-const tabAriaLabel = computed(() => (hasPhraseNotify.value ? `${label.value} (phrase detected)` : label.value));
+const tabAriaLabel = computed(() => (hasPhraseNotify.value ? t("tab.phraseDetectedLabel", { label: label.value }) : label.value));
 
 // agent detection の判定元はデバッグ用なので aria-label には含めず tooltip だけに足す
 const tabTooltip = computed(() => (

@@ -22,8 +22,8 @@
         :class="{ pinned: recent.pinned }"
         role="button"
         tabindex="0"
-        :aria-label="recent.pinned ? 'Unpin' : 'Pin'"
-        :data-tooltip="recent.pinned ? 'Unpin' : 'Pin'"
+        :aria-label="recent.pinned ? t('recentJobs.unpin') : t('recentJobs.pin')"
+        :data-tooltip="recent.pinned ? t('recentJobs.unpin') : t('recentJobs.pin')"
         @click.stop="togglePin(recent.key)"
         @keydown.enter.space.stop.prevent="togglePin(recent.key)"
       ><span class="mdi" :class="recent.pinned ? 'mdi-pin' : 'mdi-pin-outline'"></span></span>
@@ -32,8 +32,8 @@
         class="recent-jobs-item-pin recent-jobs-item-delete hover-bg-text"
         role="button"
         tabindex="0"
-        aria-label="Remove recent job"
-        data-tooltip="Remove recent job"
+        :aria-label="t('recentJobs.removeRecent')"
+        :data-tooltip="t('recentJobs.removeRecent')"
         @click.stop="removeRecent(recent)"
         @keydown.enter.space.stop.prevent="removeRecent(recent)"
       ><span class="mdi mdi-delete-outline"></span></span>
@@ -45,12 +45,13 @@
       @click="showMore"
     >
       <span class="mdi mdi-chevron-down"></span>
-      More
+      {{ t("recentJobs.more") }}
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, ref } from "vue";
 import { useRecentJobs } from "../composables/useRecentJobs.ts";
 import { useConfirm } from "../composables/useConfirm.ts";
@@ -76,7 +77,7 @@ function onItemClick(recent: (typeof recentJobs.value)[number]) {
 
 async function removeRecent(recent: (typeof recentJobs.value)[number]) {
   const label = recent.jobLabel || recent.jobName;
-  if (!await confirm(`Remove "${recent.workspace} | ${label}" from Recent Jobs?`)) return;
+  if (!await confirm(t("recentJobs.removeConfirm", { label: `${recent.workspace} | ${label}` }))) return;
   await removeRecentJob(recent.key);
 }
 

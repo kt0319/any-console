@@ -1,9 +1,9 @@
 <template>
   <div class="file-history-pane pane-fill">
     <template v-if="!selectedEntry">
-      <div v-if="isLoading" class="text-muted-center loading-dots">Loading</div>
+      <div v-if="isLoading" class="text-muted-center loading-dots">{{ t("common.loadingDots") }}</div>
       <div v-else-if="loadError" class="text-muted-center">{{ loadError }}</div>
-      <div v-else-if="entries.length === 0" class="text-muted-center">No history</div>
+      <div v-else-if="entries.length === 0" class="text-muted-center">{{ t("fileHistory.noHistory") }}</div>
       <div v-else class="file-history-list">
         <div
           v-for="entry in entries"
@@ -22,7 +22,7 @@
     </template>
     <template v-else>
       <div class="file-history-diff-header">
-        <button type="button" class="file-history-back-btn" aria-label="Back to file history" data-tooltip="Back" @click="clearSelection">
+        <button type="button" class="file-history-back-btn" :aria-label="t('fileHistory.backToFileHistory')" :data-tooltip="t('gitHistory.back')" @click="clearSelection">
           <span class="mdi mdi-arrow-left"></span>
         </button>
         <div class="file-history-diff-summary">
@@ -35,7 +35,7 @@
         </div>
       </div>
       <div class="file-history-diff">
-        <div v-if="isDiffLoading" class="text-muted-center loading-dots">Loading</div>
+        <div v-if="isDiffLoading" class="text-muted-center loading-dots">{{ t("common.loadingDots") }}</div>
         <div v-else-if="diffError" class="text-muted-center">{{ diffError }}</div>
         <pre v-else class="file-history-diff-content" v-html="diffHtml"></pre>
       </div>
@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, computed, watch } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
@@ -82,7 +83,7 @@ async function loadHistory() {
   historyState.value = asyncLoading();
   const { ok, data } = await getWithRetry(apiGet, workspaceFileHistoryPath(workspace, props.filePath));
   if (!ok) {
-    historyState.value = asyncError(data?.stderr || data?.detail || "Failed to load history");
+    historyState.value = asyncError(data?.stderr || data?.detail || t("fileHistory.loadHistoryFailed"));
     return;
   }
   historyState.value = asyncReady(parseFileLog(data.stdout || ""));
@@ -94,7 +95,7 @@ async function selectEntry(entry: HistoryEntry) {
   const workspace = workspaceStore.selectedWorkspace!;
   const { ok, data } = await getWithRetry(apiGet, workspaceFileDiffPath(workspace, entry.hash, props.filePath));
   if (!ok) {
-    diffState.value = asyncError(data?.stderr || data?.detail || "Failed to load diff");
+    diffState.value = asyncError(data?.stderr || data?.detail || t("fileHistory.loadDiffFailed"));
     return;
   }
   diffState.value = asyncReady(colorDiff(data.diff || ""));

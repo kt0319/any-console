@@ -1,14 +1,14 @@
 <template>
   <div class="modal-scroll-body open-session-scroll">
     <div class="open-session-content">
-      <button type="button" class="list-outline-btn" aria-label="New terminal" @click="openBareTerminal">
-        <span class="mdi mdi-plus" aria-hidden="true"></span> New terminal
+      <button type="button" class="list-outline-btn" :aria-label="t('openSession.newTerminal')" @click="openBareTerminal">
+        <span class="mdi mdi-plus" aria-hidden="true"></span> {{ t("openSession.newTerminal") }}
       </button>
 
       <template v-if="recentJobs.length">
         <div class="settings-category-head">
           <button type="button" class="open-session-section-toggle" :aria-expanded="!collapsedGroups.has('section:recent')" @click="toggleGroup('section:recent')">
-            <span class="settings-category-title">Recent</span>
+            <span class="settings-category-title">{{ t("openSession.recent") }}</span>
           </button>
           <span class="mdi open-session-section-chevron" :class="collapsedGroups.has('section:recent') ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" @click="toggleGroup('section:recent')"></span>
         </div>
@@ -20,24 +20,24 @@
 
       <div class="settings-category-head">
         <button type="button" class="open-session-section-toggle" :aria-expanded="!collapsedGroups.has('section:sessions')" @click="toggleGroup('section:sessions')">
-          <span class="settings-category-title">Sessions</span>
+          <span class="settings-category-title">{{ t("openSession.sessions") }}</span>
         </button>
         <span class="mdi open-session-section-chevron" :class="collapsedGroups.has('section:sessions') ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" @click="toggleGroup('section:sessions')"></span>
       </div>
       <div v-show="!collapsedGroups.has('section:sessions')">
       <DetachedSessionsList v-if="detachedSessions.length" />
-      <div v-else class="workspace-list-empty">No detached sessions</div>
+      <div v-else class="workspace-list-empty">{{ t("openSession.noDetachedSessions") }}</div>
       </div>
 
       <div class="settings-category-head">
         <button type="button" class="open-session-section-toggle" :aria-expanded="!collapsedGroups.has('section:workspace')" @click="toggleGroup('section:workspace')">
-          <span class="settings-category-title">Workspace</span>
+          <span class="settings-category-title">{{ t("openSession.workspace") }}</span>
         </button>
         <span class="mdi open-session-section-chevron" :class="collapsedGroups.has('section:workspace') ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" @click="toggleGroup('section:workspace')"></span>
       </div>
       <div v-show="!collapsedGroups.has('section:workspace')">
       <div class="terminal-ws-list">
-        <div v-if="isLoading" class="workspace-list-empty loading-dots">Loading</div>
+        <div v-if="isLoading" class="workspace-list-empty loading-dots">{{ t("common.loadingDots") }}</div>
         <template v-else>
         <template v-for="item in flatList" :key="item.type === 'header' ? 'h-' + item.group.id : item.ws.name">
           <div v-if="item.type === 'header'" class="ws-group-header">
@@ -61,9 +61,9 @@
         </template>
 
         <template v-if="workspaceStore.allWorkspaces.length === 0">
-          <div class="workspace-list-empty">No workspaces to display</div>
+          <div class="workspace-list-empty">{{ t("openSession.noWorkspaces") }}</div>
           <button type="button" class="list-outline-btn" @click="pushView('WorkspaceAdd')">
-            <span class="mdi mdi-plus" aria-hidden="true"></span> Add workspace
+            <span class="mdi mdi-plus" aria-hidden="true"></span> {{ t("openSession.addWorkspace") }}
           </button>
         </template>
         </template>
@@ -76,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, ref, onMounted, watch } from "vue";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
@@ -100,7 +101,7 @@ const modalTitle = modalView.modalTitle!;
 const pushView = modalView.pushView!;
 const popView = modalView.popView!;
 const { canNavigateBack, closeNav } = useSessionOpenNav();
-modalTitle.value = "Open Session";
+modalTitle.value = t("openSession.title");
 
 
 const terminalStore = useTerminalStore();

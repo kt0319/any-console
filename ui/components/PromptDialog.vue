@@ -1,6 +1,6 @@
 <template>
   <BaseDialog :visible="visible" :z-index="DIALOG_Z_INDEX_PROMPT" initial-focus="none" @dismiss="onCancel">
-    <div class="prompt-dialog dialog-box" style="--dialog-width: 420px" role="dialog" aria-modal="true" :aria-label="title || 'Input dialog'">
+    <div class="prompt-dialog dialog-box" style="--dialog-width: 420px" role="dialog" aria-modal="true" :aria-label="title || t('prompt.inputDialog')">
       <DialogCloseButton @close="onCancel" />
       <div v-if="title" class="dialog-title dialog-title-closable">{{ title }}</div>
       <p v-if="message" class="prompt-message" :class="{ 'dialog-title-closable': !title }">{{ message }}</p>
@@ -9,7 +9,7 @@
         v-model="value"
         class="form-input prompt-input"
         :type="inputType"
-        :aria-label="title || message || 'Input'"
+        :aria-label="title || message || t('prompt.input')"
         :placeholder="placeholder"
         autocomplete="off"
         autocapitalize="off"
@@ -26,6 +26,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { DIALOG_Z_INDEX_PROMPT } from "../utils/constants.ts";
 import { ref, watch, nextTick } from "vue";
 import BaseDialog from "./BaseDialog.vue";

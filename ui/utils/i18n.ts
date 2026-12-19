@@ -2,6 +2,7 @@ import { computed, ref } from "vue";
 import en from "../locales/en.ts";
 import ja from "../locales/ja.ts";
 import { DEFAULT_LOCALE, LS_KEY_LOCALE } from "./constants.ts";
+import { escapeHtml } from "./escape-html.ts";
 import { safeStringLoad, safeStringSave } from "./storage.ts";
 
 export type MessageKey = keyof typeof en;
@@ -66,6 +67,23 @@ export function t(key: MessageKey, params?: MessageParams): string {
   const template = catalog[key] ?? (en as Record<string, string>)[key] ?? key;
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => (name in params ? String(params[name]) : placeholder));
+}
+
+// `<key>.one` / `<key>.other` を持つ複数形のキー（`<key>` 部分）。言語の複数形規則で選ぶ。
+export type PluralKey = MessageKey extends infer K ? (K extends `${infer Base}.other` ? Base : never) : never;
+
+/** 件数で形が変わる文言。`{count}` が自動で入る。その言語の規則の形が無ければ `.other` を使う。 */
+export function tp(key: PluralKey, count: number, params?: MessageParams): string {
+  const rule = new Intl.PluralRules(locale.value).select(count);
+  const candidate = `${key}.${rule}`;
+  const resolved = (hasMessage(candidate) ? candidate : `${key}.other`) as MessageKey;
+  return t(resolved, { count, ...params });
+}
+
+/** `<code>` などの印を含む文言を、HTML として返す（v-html 用）。カタログは信頼できるが、埋め込む値は必ずエスケープする。 */
+export function tHtml(key: MessageKey, params?: MessageParams): string {
+  const escaped = params && Object.fromEntries(Object.entries(params).map(([name, value]) => [name, escapeHtml(String(value))]));
+  return t(key, escaped);
 }
 
 /** 動的に作ったキー（サーバのエラーコードなど）が、カタログにあるか。 */

@@ -1,23 +1,23 @@
 <template>
   <div class="github-pane-wrapper pane-fill">
     <div class="modal-scroll-body">
-      <div v-if="!githubUrl" class="text-muted-center">No GitHub repository configured</div>
+      <div v-if="!githubUrl" class="text-muted-center">{{ t("github.noRepository") }}</div>
       <template v-else>
         <div class="issue-filter-bar">
           <label class="issue-filter-check">
             <input type="checkbox" v-model="showOpen" />
-            Open <span class="issue-filter-count">({{ openCount }})</span>
+            {{ t("github.open") }} <span class="issue-filter-count">({{ openCount }})</span>
           </label>
           <label class="issue-filter-check">
             <input type="checkbox" v-model="showClosed" />
-            Closed <span class="issue-filter-count">({{ closedCount }})</span>
+            {{ t("github.closed") }} <span class="issue-filter-count">({{ closedCount }})</span>
           </label>
-          <select v-model="sortBy" class="issue-sort-select" aria-label="Sort issues" data-tooltip="Sort issues">
-            <option v-for="opt in SORT_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          <select v-model="sortBy" class="issue-sort-select" :aria-label="t('github.sortIssues')" :data-tooltip="t('github.sortIssues')">
+            <option v-for="opt in SORT_OPTIONS" :key="opt.value" :value="opt.value">{{ t(opt.labelKey) }}</option>
           </select>
         </div>
         <div class="github-section-body">
-          <div v-if="isLoading" class="github-loading loading-dots">Loading</div>
+          <div v-if="isLoading" class="github-loading loading-dots">{{ t("common.loadingDots") }}</div>
           <div v-else-if="error" class="github-error">{{ error }}</div>
           <div v-else-if="!sortedItems.length" class="text-muted-center">{{ emptyMessage }}</div>
           <a
@@ -57,16 +57,17 @@
 </template>
 
 <script setup lang="ts">
+import { t, type MessageKey } from "../utils/i18n.ts";
 import { onExternalLinkClick } from "../utils/open-external.ts";
 import { ref, computed } from "vue";
 import { useGitHubPane } from "../composables/useGitHubPane.ts";
 import { useGitHub, labelStyle, issueStateColor, type GitHubIssue } from "../composables/useGitHub.ts";
 import { formatRelativeTime } from "../utils/format.ts";
 
-const SORT_OPTIONS = [
-  { value: "created-desc", label: "Newest" },
-  { value: "created-asc", label: "Oldest" },
-  { value: "comments-desc", label: "Most commented" },
+const SORT_OPTIONS: { value: string, labelKey: MessageKey }[] = [
+  { value: "created-desc", labelKey: "github.newest" },
+  { value: "created-asc", labelKey: "github.oldest" },
+  { value: "comments-desc", labelKey: "github.mostCommented" },
 ];
 
 const emit = defineEmits(["count"]);
@@ -101,9 +102,9 @@ const sortedItems = computed(() => {
 });
 
 const emptyMessage = computed(() => {
-  if (!showOpen.value && !showClosed.value) return "Select Open or Closed to show issues";
-  if (showOpen.value && showClosed.value) return "No issues";
-  return showOpen.value ? "No open issues" : "No closed issues";
+  if (!showOpen.value && !showClosed.value) return t("github.selectOpenOrClosed");
+  if (showOpen.value && showClosed.value) return t("github.noIssues");
+  return showOpen.value ? t("github.noOpenIssues") : t("github.noClosedIssues");
 });
 
 // createdAt は gh CLI の ISO 8601 文字列。formatRelativeTime は epoch秒を取るため変換する。

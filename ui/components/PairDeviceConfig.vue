@@ -1,44 +1,44 @@
 <template>
   <div class="modal-scroll-body pair-device">
-    <div v-if="loading" class="text-muted-center loading-dots">Loading</div>
+    <div v-if="loading" class="text-muted-center loading-dots">{{ t("common.loadingDots") }}</div>
     <template v-else-if="error">
       <div class="pair-status pair-status-error">
         <span class="mdi mdi-alert-circle-outline"></span>
         {{ error }}
       </div>
-      <button type="button" class="primary" @click="start">Try again</button>
+      <button type="button" class="primary" @click="start">{{ t("pairDevice.tryAgain") }}</button>
     </template>
     <template v-else-if="status === 'claimed'">
       <div class="pair-status pair-status-success">
         <span class="mdi mdi-check-circle"></span>
-        Device paired successfully.
+        {{ t("pairDevice.paired") }}
       </div>
     </template>
     <template v-else-if="status === 'expired'">
       <div class="pair-status pair-status-expired">
         <span class="mdi mdi-clock-alert-outline"></span>
-        This code expired.
+        {{ t("pairDevice.expired") }}
       </div>
-      <button type="button" class="primary" @click="start">Generate new code</button>
+      <button type="button" class="primary" @click="start">{{ t("pairDevice.generateNew") }}</button>
     </template>
     <template v-else>
       <div class="settings-item-desc">
-        Scan this code with the camera app on your new device. It signs in automatically — no token needed.
+        {{ t("pairDevice.instruction") }}
       </div>
       <div
         class="pair-qr"
         role="img"
-        :aria-label="`QR code to add a new device, expires in ${countdownLabel}`"
+        :aria-label="t('pairDevice.qrLabel', { time: countdownLabel })"
         v-html="qrSvg"
       ></div>
-      <div class="pair-countdown">Expires in {{ countdownLabel }}</div>
+      <div class="pair-countdown">{{ t("pairDevice.expiresIn", { time: countdownLabel }) }}</div>
       <div class="pair-url-row">
         <code class="pair-url">{{ pairingUrl }}</code>
         <button
           type="button"
           class="icon-btn-square"
-          :aria-label="copied ? 'Copied' : 'Copy link'"
-          :data-tooltip="copied ? 'Copied!' : 'Copy link'"
+          :aria-label="copied ? t('common.copied') : t('pairDevice.copyLink')"
+          :data-tooltip="copied ? t('common.copiedTooltip') : t('pairDevice.copyLink')"
           @click="copyUrl"
         >
           <span class="mdi" :class="copied ? 'mdi-check' : 'mdi-content-copy'"></span>
@@ -49,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { useToast } from "../composables/useToast.ts";
@@ -69,7 +70,7 @@ import { extractApiError } from "../utils/api-error.ts";
 const modalView = useModalView();
 const modalTitle = modalView.modalTitle!;
 const popView = modalView.popView!;
-modalTitle.value = "Add Device";
+modalTitle.value = t("pairDevice.title");
 
 const { apiPost, apiGet } = useApi();
 const toast = useToast();
@@ -115,7 +116,7 @@ async function poll() {
   if (data.status === "claimed") {
     status.value = "claimed";
     clearTimers();
-    toast.success("Device paired successfully");
+    toast.success(t("pairDevice.pairedToast"));
     closeTimer = setTimeout(() => popView(), PAIRING_SUCCESS_CLOSE_DELAY_MS);
   } else if (data.status === "expired" || data.status === "not_found") {
     status.value = "expired";
@@ -137,7 +138,7 @@ async function start() {
   loading.value = false;
   if (!ok || !data) {
     // loopback アクセス等でサーバが具体的な理由(detail)を返すことがある(_build_pairing_url参照)。
-    error.value = extractApiError(data, "Failed to start pairing.");
+    error.value = extractApiError(data, t("pairDevice.startFailed"));
     return;
   }
   pairingId.value = data.id;

@@ -2,16 +2,17 @@
   <span class="session-sidebar-main">
     <span v-if="wsIconHtml" class="session-sidebar-icon session-sidebar-icon-badge-wrap">
       <span v-html="wsIconHtml"></span>
-      <span v-if="item.dirty" class="dirty-badge" aria-label="uncommitted changes"></span>
+      <span v-if="item.dirty" class="dirty-badge" :aria-label="t('workspaceRow.uncommittedChanges')"></span>
     </span>
     <span v-if="jobIconHtml" class="session-sidebar-icon" v-html="jobIconHtml"></span>
     <span v-if="!wsIconHtml && !jobIconHtml && !(item.isWorktree && item.inGroup)" class="mdi mdi-console session-sidebar-icon session-sidebar-icon-default"></span>
     <span class="session-sidebar-label" :class="{ 'session-sidebar-label-dim': dim }">{{ item.label }}</span>
-    <span v-if="item.phraseNotify" class="mdi mdi-bell-ring-outline session-sidebar-notify" aria-label="phrase detected"></span>
+    <span v-if="item.phraseNotify" class="mdi mdi-bell-ring-outline session-sidebar-notify" :aria-label="t('sessionRow.phraseDetected')"></span>
   </span>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed } from "vue";
 import { renderIconStr } from "../utils/render-icon.ts";
 import { isDefaultJob } from "../composables/useDefaultJob.ts";

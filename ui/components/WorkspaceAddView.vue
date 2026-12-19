@@ -5,6 +5,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, onMounted } from "vue";
 import WorkspaceAddInline from "./WorkspaceAddInline.vue";
 import { useModalView } from "../composables/useModalView.ts";
@@ -20,7 +21,7 @@ const { apiPut } = useApi();
 
 const initialPath = computed(() => viewState?.value?.initialPath || "");
 
-onMounted(() => { modalTitle!.value = "Add Workspace"; });
+onMounted(() => { modalTitle!.value = t("workspaceAdd.title"); });
 
 async function onAdded(name: string) {
   await workspaceStore.fetchWorkspaces();

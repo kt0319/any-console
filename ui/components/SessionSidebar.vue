@@ -7,7 +7,7 @@
       'tab-bar-at-bottom': layoutStore.isTabBarAtBottom,
       'title-bar-above': layoutStore.titleBarVisible && !layoutStore.titleBarAtBottom,
     }"
-    aria-label="Sessions"
+    :aria-label="t('sessionSidebar.label')"
   >
     <SessionListPanel />
     <div
@@ -15,8 +15,8 @@
       :class="{ resizing }"
       role="separator"
       tabindex="0"
-      aria-label="Resize session sidebar"
-      data-tooltip="Resize session sidebar"
+      :aria-label="t('sessionSidebar.resize')"
+      :data-tooltip="t('sessionSidebar.resize')"
       aria-orientation="vertical"
       aria-controls="session-sidebar"
       :aria-valuemin="SESSION_SIDEBAR_MIN_WIDTH_PX"
@@ -33,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useSessionListOverlay } from "../composables/useSessionListOverlay.ts";

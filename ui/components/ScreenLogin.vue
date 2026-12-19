@@ -6,46 +6,43 @@
         ref="tokenInput"
         v-model="tokenValue"
         type="password"
-        placeholder="Token"
+        :placeholder="t('login.tokenPlaceholder')"
         autocomplete="current-password"
         name="token"
       />
-      <div class="login-hint">
-        Forgot the token? SSH into <code>{{ hostname }}</code> and check
-        <code>data/auth.json</code> inside the any-console directory.
-      </div>
+      <div class="login-hint" v-html="tHtml('login.forgotToken', { host: hostname })"></div>
       <div v-if="errorMessage" class="login-error">{{ errorMessage }}</div>
-      <button class="primary" type="submit" :disabled="submitting">Login</button>
+      <button class="primary" type="submit" :disabled="submitting">{{ t("login.submit") }}</button>
       <button type="button" class="login-scan-btn" @click="openScanner">
-        <span class="mdi mdi-qrcode-scan"></span> Scan QR code
+        <span class="mdi mdi-qrcode-scan"></span> {{ t("login.scanQr") }}
       </button>
     </form>
   </div>
 
-  <div v-if="scanner.visible.value" ref="scanModalEl" class="scan-modal" role="dialog" aria-modal="true" aria-label="Scan pairing QR code">
+  <div v-if="scanner.visible.value" ref="scanModalEl" class="scan-modal" role="dialog" aria-modal="true" :aria-label="t('login.scanDialogLabel')">
     <div class="scan-box">
       <div class="scan-header">
-        <h2>Scan QR code</h2>
-        <button type="button" class="icon-btn-square" aria-label="Close" data-tooltip="Close" @click="closeScanner">
+        <h2>{{ t("login.scanQr") }}</h2>
+        <button type="button" class="icon-btn-square" :aria-label="t('common.close')" :data-tooltip="t('common.close')" @click="closeScanner">
           <span class="mdi mdi-close"></span>
         </button>
       </div>
       <video ref="videoEl" v-show="!scanClaiming && !scanError" class="scan-video" muted playsinline></video>
       <div v-if="scanClaiming" class="scan-status">
         <span class="mdi mdi-loading spin"></span>
-        Signing in...
+        {{ t("login.signingIn") }}
       </div>
       <template v-else-if="scanError">
         <div class="scan-status scan-status-error">
           <span class="mdi mdi-alert-circle-outline"></span>
           {{ scanError }}
         </div>
-        <button type="button" class="primary scan-retry-btn" @click="closeScanner">Close</button>
+        <button type="button" class="primary scan-retry-btn" @click="closeScanner">{{ t("common.close") }}</button>
       </template>
       <template v-else>
-        <div class="scan-status">Point the camera at the pairing QR code.</div>
+        <div class="scan-status">{{ t("login.pointCamera") }}</div>
         <div class="scan-hint">
-          On the already-signed-in device, open Settings → Auth → Trusted Devices → Add new device to show the QR code.
+          {{ t("login.scanHint") }}
         </div>
       </template>
     </div>
@@ -53,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import { t, tHtml } from "../utils/i18n.ts";
 import { ref, nextTick } from "vue";
 import { useAuthStore } from "../stores/auth.ts";
 import { useModal } from "../composables/useModal.ts";
@@ -102,7 +100,7 @@ async function handleLogin() {
     visible.value = false;
     emits("authenticated");
   } else {
-    errorMessage.value = result.error || "Login check failed";
+    errorMessage.value = result.error || t("login.checkFailed");
   }
   submitting.value = false;
 }
@@ -117,7 +115,7 @@ async function openScanner() {
   ]);
   decodeQr = jsQR;
   if (!stream) {
-    scanError.value = "Camera access denied or unavailable.";
+    scanError.value = t("login.cameraDenied");
     return;
   }
   scanStream = stream;
@@ -181,7 +179,7 @@ async function handleScannedText(text: string) {
     : await auth.registerDevice(trimmed);
   if (!result.ok) {
     scanClaiming.value = false;
-    scanError.value = result.error || "Pairing failed.";
+    scanError.value = result.error || t("login.pairingFailed");
     return;
   }
   const checkResult: AuthResult = await auth.checkSession();

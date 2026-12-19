@@ -4,7 +4,7 @@
       <div class="git-log-entry git-log-commit diff-files-selected-commit">
         <span class="git-log-entry-body">
           <span class="git-log-entry-msg-row">
-            <button type="button" class="diff-files-close-btn" aria-label="Back to history" data-tooltip="Back" @click.stop="closeSelectedCommitFiles">
+            <button type="button" class="diff-files-close-btn" :aria-label="t('gitHistory.backToHistory')" :data-tooltip="t('gitHistory.back')" @click.stop="closeSelectedCommitFiles">
               <span class="mdi mdi-arrow-left"></span>
             </button>
             <span
@@ -13,8 +13,8 @@
               role="button"
               tabindex="0"
               :aria-expanded="commitDetailExpanded"
-              aria-label="Toggle full commit message"
-              data-tooltip="Show full message"
+              :aria-label="t('gitHistory.toggleFullMessage')"
+              :data-tooltip="t('gitHistory.showFullMessage')"
               @click.stop="commitDetailExpanded = !commitDetailExpanded"
               @keydown.enter.space.stop.prevent="commitDetailExpanded = !commitDetailExpanded"
             >{{ commitDetailExpanded ? selectedCommitFullMessage : selectedCommitForFiles.message }}</span>
@@ -38,18 +38,18 @@
         </span>
       </div>
       <div class="modal-scroll-body diff-files-scroll-body">
-        <div v-if="isSelectedCommitFilesLoading" class="text-muted-center loading-dots">Loading</div>
+        <div v-if="isSelectedCommitFilesLoading" class="text-muted-center loading-dots">{{ t("common.loadingDots") }}</div>
         <DiffFileBoxList v-if="!isSelectedCommitFilesLoading" :key="selectedCommitForFiles?.hash" :files="selectedCommitFiles" :diffChunks="selectedCommitDiffChunks" defaultCollapsed @navigate="onDiffFileClick" />
       </div>
     </template>
     <div v-else class="modal-scroll-body" ref="historyListEl" @scroll.passive="onHistoryListScroll">
-      <div v-if="isHistoryLoading" class="text-muted-center loading-dots">Loading</div>
-      <div v-else-if="commitEntries.length === 0" class="text-muted-center">No commit history</div>
+      <div v-if="isHistoryLoading" class="text-muted-center loading-dots">{{ t("common.loadingDots") }}</div>
+      <div v-else-if="commitEntries.length === 0" class="text-muted-center">{{ t("gitHistory.noHistory") }}</div>
       <template v-for="(row, idx) in graphRows" :key="idx">
         <div
           class="git-log-entry git-log-commit"
           :class="{ 'git-log-graph-only': !row.entry, 'git-log-entry-pending': row.entry?.pending, 'git-log-entry-unpushed': row.entry?.unpushed }"
-          :data-tooltip="row.entry?.pending ? 'Not pulled yet' : row.entry?.unpushed ? 'Not pushed yet' : null"
+          :data-tooltip="row.entry?.pending ? t('gitHistory.notPulled') : row.entry?.unpushed ? t('gitHistory.notPushed') : null"
           @click="row.entry && openCommitDiffFiles(row.entry)"
         >
           <svg class="git-graph-svg" :width="graphWidth" :height="GRAPH_ROW_HEIGHT" :viewBox="'0 0 ' + graphWidth + ' ' + GRAPH_ROW_HEIGHT">
@@ -77,6 +77,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { onMounted, ref, watch } from "vue";
 
 import DiffFileBoxList from "./DiffFileBoxList.vue";

@@ -1,24 +1,24 @@
 <template>
   <div class="modal-scroll-body">
-    <div v-if="loading" class="text-muted-center loading-dots">Loading</div>
+    <div v-if="loading" class="text-muted-center loading-dots">{{ t("common.loadingDots") }}</div>
     <template v-else>
       <div class="settings-category-head">
-        <span class="settings-category-title">{{ tokenConfigured ? "Replace user token" : "User Token" }}</span>
+        <span class="settings-category-title">{{ tokenConfigured ? t("authConfig.replaceUserToken") : t("authConfig.userToken") }}</span>
         <span v-if="enabled && tokenConfigured" class="security-token-status configured">
           <span class="mdi mdi-check-circle"></span>
-          Configured
+          {{ t("authConfig.configured") }}
         </span>
         <span v-else-if="enabled" class="security-token-status missing">
           <span class="mdi mdi-alert-circle-outline"></span>
-          Not set
+          {{ t("authConfig.notSet") }}
         </span>
       </div>
       <label class="settings-item settings-toggle">
         <input type="checkbox" v-model="enabled" @change="onToggle" />
         <div class="settings-toggle-copy">
-          <span class="settings-item-label">Require token authentication</span>
+          <span class="settings-item-label">{{ t("authConfig.requireAuth") }}</span>
           <span class="settings-note">
-            Protect access with a Bearer token. Signed-in devices can continue with their device cookie.
+            {{ t("authConfig.requireAuthDescription") }}
           </span>
         </div>
       </label>
@@ -29,15 +29,15 @@
             type="text"
             v-model="tokenValue"
             class="security-token-input"
-            :placeholder="tokenConfigured ? 'Enter a new user token to replace' : 'Enter a user token'"
+            :placeholder="tokenConfigured ? t('authConfig.placeholderReplace') : t('authConfig.placeholderNew')"
             autocomplete="new-password"
           />
           <button
             type="button"
             class="icon-btn-square"
             :disabled="!tokenValue"
-            aria-label="Copy user token"
-            data-tooltip="Copy user token"
+            :aria-label="t('authConfig.copyToken')"
+            :data-tooltip="t('authConfig.copyToken')"
             @click="copyTokenValue"
           >
             <span :class="['mdi', tokenValueCopied ? 'mdi-check' : 'mdi-content-copy']"></span>
@@ -45,12 +45,12 @@
           <button
             type="button"
             class="icon-btn-square security-labeled-btn"
-            aria-label="Regenerate token"
-            data-tooltip="Regenerate token"
+            :aria-label="t('authConfig.regenerateToken')"
+            :data-tooltip="t('authConfig.regenerateToken')"
             @click="generateToken"
           >
             <span class="mdi mdi-refresh"></span>
-            Regenerate
+            {{ t("authConfig.regenerate") }}
           </button>
           <button
             type="button"
@@ -58,14 +58,14 @@
             :disabled="savingAuth || (!tokenConfigured && !tokenValue.trim())"
             @click="saveAuth"
           >
-            {{ savingAuth ? "Saving..." : "Save" }}
+            {{ savingAuth ? t("authConfig.saving") : t("authConfig.save") }}
           </button>
         </div>
-        <div v-if="tokenConfigured" class="security-token-hint">Leave blank to keep the current token.</div>
+        <div v-if="tokenConfigured" class="security-token-hint">{{ t("authConfig.leaveBlank") }}</div>
       </template>
       <div v-else class="auth-save-row">
         <button type="button" class="primary auth-save-btn" :disabled="savingAuth" @click="saveAuth">
-          {{ savingAuth ? "Saving..." : "Save" }}
+          {{ savingAuth ? t("authConfig.saving") : t("authConfig.save") }}
         </button>
       </div>
       <div v-if="authSaveMessage" class="form-message" :class="authSaveMessageType">{{ authSaveMessage }}</div>
@@ -120,19 +120,19 @@ function onToggle() {
 
 async function saveAuth() {
   if (enabled.value && !tokenConfigured.value && !tokenValue.value.trim()) {
-    authSaveMessage.value = "Token is required when authentication is enabled.";
+    authSaveMessage.value = t("authConfig.tokenRequired");
     authSaveMessageType.value = "error";
     return;
   }
   const trimmed = tokenValue.value.trim();
   if (!enabled.value && tokenConfigured.value) {
-    if (!await confirm("Disable authentication and revoke the current token? Anyone with network access can use this console.")) return;
+    if (!await confirm(t("authConfig.disableConfirm"))) return;
   } else if (enabled.value && trimmed && tokenConfigured.value) {
-    if (!await confirm("Replace the current token? Existing clients will need the new token.")) return;
+    if (!await confirm(t("authConfig.replaceConfirm"))) return;
   }
   savingAuth.value = true;
   authSaveMessage.value = "";
-  const { ok } = await apiPut(EP_SETTINGS_AUTH, { enabled: enabled.value, token: trimmed }, { errorMessage: "Failed to save" });
+  const { ok } = await apiPut(EP_SETTINGS_AUTH, { enabled: enabled.value, token: trimmed }, { errorMessage: t("authConfig.saveFailed") });
   savingAuth.value = false;
   if (ok) {
     tokenValue.value = "";
@@ -141,10 +141,10 @@ async function saveAuth() {
     } else {
       tokenConfigured.value = false;
     }
-    authSaveMessage.value = enabled.value ? "Saved. Reload the page if your token changed." : "Authentication disabled.";
+    authSaveMessage.value = enabled.value ? t("authConfig.saved") : t("authConfig.authDisabled");
     authSaveMessageType.value = "success";
   } else {
-    authSaveMessage.value = "Failed to save.";
+    authSaveMessage.value = t("authConfig.saveFailedMessage");
     authSaveMessageType.value = "error";
   }
 }

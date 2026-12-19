@@ -3,21 +3,25 @@ import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useApi } from "./useApi.ts";
 import { useConfirm } from "./useConfirm.ts";
 import { buildRemoteResult, type RemoteLabel } from "../utils/git-remote.ts";
+import { t, type MessageKey } from "../utils/i18n.ts";
 import { emit } from "../app-bridge.ts";
 
-const REMOTE_ACTIONS: Record<string, { label: string, confirm: string }> = {
-  pull: { label: "Pull", confirm: "pull" },
-  push: { label: "Push", confirm: "push" },
-  "push-branch": { label: "Push", confirm: "push" },
-  "push-upstream": { label: "Push (set upstream)", confirm: "set upstream and push" },
-  "set-upstream": { label: "Set Upstream", confirm: "set upstream tracking" },
+// id は結果の文言を選ぶための論理名（翻訳しない）。表示する文言は labelKey / confirmKey から引く。
+type RemoteActionSpec = { id: string, labelKey: MessageKey, confirmKey: MessageKey };
+const REMOTE_ACTIONS: Record<string, RemoteActionSpec> = {
+  pull: { id: "Pull", labelKey: "git.pull", confirmKey: "remote.confirmPull" },
+  push: { id: "Push", labelKey: "git.push", confirmKey: "remote.confirmPush" },
+  "push-branch": { id: "Push", labelKey: "git.push", confirmKey: "remote.confirmPush" },
+  "push-upstream": { id: "Push (set upstream)", labelKey: "remote.pushSetUpstream", confirmKey: "remote.confirmPushUpstream" },
+  "set-upstream": { id: "Set Upstream", labelKey: "remote.setUpstream", confirmKey: "remote.confirmSetUpstream" },
 };
 
 // commit 件数トーストを出す push/pull 系アクション（runPushPull で処理する）
 const PUSH_PULL_ACTIONS = new Set(["pull", "push", "push-branch", "push-upstream"]);
 
 function actionLabel(action: string) {
-  return REMOTE_ACTIONS[action]?.label || action;
+  const spec = REMOTE_ACTIONS[action];
+  return spec ? t(spec.labelKey) : action;
 }
 
 function makeActionKey(wsName: string | null, action: string, branch?: string) {
@@ -27,10 +31,10 @@ function makeActionKey(wsName: string | null, action: string, branch?: string) {
 }
 
 function buildConfirmMessage(wsName: string, action: string, branch?: string) {
-  const label = actionLabel(action);
-  const confirmText = REMOTE_ACTIONS[action]?.confirm || `execute ${label}`;
-  const lines = [`Repository: ${wsName}`];
-  if (branch) lines.push(`Branch: ${branch}`);
+  const spec = REMOTE_ACTIONS[action];
+  const confirmText = spec ? t(spec.confirmKey) : t("remote.confirmExecute", { label: actionLabel(action) });
+  const lines = [t("remote.confirmRepository", { name: wsName })];
+  if (branch) lines.push(t("remote.confirmBranch", { name: branch }));
   lines.push("", confirmText);
   return lines.join("\n");
 }
@@ -53,7 +57,7 @@ export function useGitRemoteAction() {
   // PUSH_PULL_ACTIONS のガード下でのみ呼ばれるため label は RemoteLabel の3種に限られる。
   async function runPushPull(wsName: string, action: string, branch: string | undefined, label: RemoteLabel) {
     const body = action === "push-branch" ? { branch } : {};
-    const { ok, data } = await apiCommand(wsEndpoint(wsName, action), body, { errorMessage: `${label} failed` });
+    const { ok, data } = await apiCommand(wsEndpoint(wsName, action), body, { errorMessage: t("gitAction.failed", { action: actionLabel(action) }) });
     if (!ok) return;
     // 結果はトーストではなくbranch peekピル（usePillPeek.ts）が表示する。
     // ahead/behind更新による「N Pushed/Pulled」検出より先に届くよう、fetchStatusesの前に通知する。
@@ -67,8 +71,8 @@ export function useGitRemoteAction() {
   async function runGenericAction(wsName: string, action: string, label: string) {
     await apiWithPeek(wsEndpoint(wsName, action), {}, {
       wsName,
-      headline: `${label} done`,
-      errorMessage: `${label} failed`,
+      headline: t("gitAction.done", { action: label }),
+      errorMessage: t("gitAction.failed", { action: label }),
       onSuccess: () => workspaceStore.fetchStatuses(),
     });
   }
@@ -80,11 +84,10 @@ export function useGitRemoteAction() {
     if (!await confirm(buildConfirmMessage(wsName, action, branch))) return;
     runningActionByWorkspace.set(repoKey, makeActionKey(wsName, action, branch));
     try {
-      const label = actionLabel(action);
       if (PUSH_PULL_ACTIONS.has(action)) {
-        await runPushPull(wsName, action, branch, label as RemoteLabel);
+        await runPushPull(wsName, action, branch, REMOTE_ACTIONS[action]!.id as RemoteLabel);
       } else {
-        await runGenericAction(wsName, action, label);
+        await runGenericAction(wsName, action, actionLabel(action));
       }
     } finally {
       runningActionByWorkspace.delete(repoKey);

@@ -2,6 +2,7 @@ import { ref } from "vue";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useConfirm } from "./useConfirm.ts";
+import { t } from "../utils/i18n.ts";
 import { useApi } from "./useApi.ts";
 import { buildDetachedSessionList, type DetachedSession } from "../utils/detached-sessions.ts";
 import { buildSessionTabParamsWithCache } from "./useSessionSync.ts";
@@ -63,8 +64,8 @@ export function useDetachedSessions() {
   async function adoptDetached(s: DetachedSession) {
     // 外部 tmux セッションを ac- プレフィックスにリネームして any-console 管理化、
     // そのままタブとして開く。
-    if (!await confirm(`Adopt "${s.tmux_name}" into any-console? The tmux session will be renamed.`)) return;
-    const { ok, data } = await apiPost(EP_SYSTEM_TMUX_ADOPT, { name: s.tmux_name }, { errorMessage: "Failed to adopt session" });
+    if (!await confirm(t("detached.adoptConfirm", { name: s.tmux_name }))) return;
+    const { ok, data } = await apiPost(EP_SYSTEM_TMUX_ADOPT, { name: s.tmux_name }, { errorMessage: t("detached.adoptFailed") });
     if (!ok || !data?.session_id) return;
     const tab = terminalStore.addTerminalTab({
       wsUrl: terminalWsPath(data.session_id),
@@ -83,12 +84,12 @@ export function useDetachedSessions() {
 
   async function closeDetached(s: DetachedSession) {
     const label = s.workspace || s.job_label || s.job_name || s.tmux_name;
-    if (!await confirm(`Close session "${label}"? Running processes will be terminated. This cannot be undone.`)) return;
+    if (!await confirm(t("detached.closeConfirm", { label }))) return;
     // 管理セッションはレジストリ・メタデータごと削除する（タブを閉じる時と同じ経路）。
     // 外部セッションはレジストリに無いので tmux 名で kill する。
     const { ok } = s.external
-      ? await apiPost(EP_SYSTEM_TMUX_KILL, { name: s.tmux_name }, { errorMessage: "Failed to close session" })
-      : await apiDelete(terminalSessionPath(s.session_id!), { errorMessage: "Failed to close session" });
+      ? await apiPost(EP_SYSTEM_TMUX_KILL, { name: s.tmux_name }, { errorMessage: t("detached.closeFailed") })
+      : await apiDelete(terminalSessionPath(s.session_id!), { errorMessage: t("detached.closeFailed") });
     if (!ok) return;
     await loadDetachedSessions();
   }

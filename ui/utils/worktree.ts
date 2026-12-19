@@ -1,3 +1,5 @@
+import { t, tp } from "./i18n.ts";
+
 /** worktree のブランチ名を単独表示用に返す（未指定なら空文字）。 */
 export function worktreeBranchLabel(branch?: string): string {
   return branch || "";
@@ -20,10 +22,10 @@ export function worktreeResidueNote(
   const sessionCount = (residue.openTabs || 0) + (residue.detachedSessions || 0);
   const parts: string[] = [];
   if (sessionCount > 0) {
-    parts.push(`Its open ${sessionCount === 1 ? "session" : "sessions"} will also be closed.`);
+    parts.push(tp("worktree.residueSessions", sessionCount));
   }
   if (residue.devServers) {
-    parts.push(`Its ${residue.devServers === 1 ? "dev server process" : `${residue.devServers} dev server processes`} will also be stopped.`);
+    parts.push(tp("worktree.residueDevServers", residue.devServers));
   }
   return parts.join(" ");
 }
@@ -33,7 +35,7 @@ export function removeWorktreeConfirmMessage(
   wt?: { worktree_branch?: string; branch?: string; name?: string; path?: string },
   residue: { openTabs?: number; detachedSessions?: number; devServers?: number } = {},
 ): string {
-  const base = `Remove worktree "${worktreeConfirmLabel(wt)}"? The working tree directory will be deleted. This cannot be undone.`;
+  const base = t("worktree.removeConfirm", { name: worktreeConfirmLabel(wt) });
   const note = worktreeResidueNote(residue);
   return note ? `${base} ${note}` : base;
 }

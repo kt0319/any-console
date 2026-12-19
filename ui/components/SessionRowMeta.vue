@@ -13,15 +13,16 @@
         v-else
         class="mdi"
         :class="item.isWorktree ? 'mdi-file-tree' : 'mdi-source-branch'"
-        :aria-label="item.isWorktree ? 'worktree' : undefined"
+        :aria-label="item.isWorktree ? t('workspaceRow.worktree') : undefined"
         :aria-hidden="item.isWorktree ? undefined : 'true'"
       ></span>{{ item.branch }}
     </span>
-    <span v-if="compact && item.phraseNotify" class="mdi mdi-bell-ring-outline session-sidebar-meta-notify" aria-label="phrase detected"></span>
+    <span v-if="compact && item.phraseNotify" class="mdi mdi-bell-ring-outline session-sidebar-meta-notify" :aria-label="t('sessionRow.phraseDetected')"></span>
   </span>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 // 行2（ブランチ名）。承認待ち dispatch（Pending）の時だけブランチアイコンがその状態のアイコンに置き換わる。
 // エージェントの状態では変えない（状態は行のバーで示す）。行1と分離して両方同時に表示できるようにする。
 

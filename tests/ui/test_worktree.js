@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+// @vitest-environment happy-dom
+import { describe, it, expect, afterEach } from "vitest";
+import { setLocalePreference } from "../../ui/utils/i18n.ts";
 import { worktreeBranchLabel, worktreeConfirmLabel, removeWorktreeConfirmMessage, worktreeResidueNote, workspaceDisplayName, findOpenTabsForWorktree, baseWorkspaceName, worktreeWorkspaceName, tabInsertIndex, groupTabsByBaseWorkspace } from "../../ui/utils/worktree.ts";
 
 describe("worktreeBranchLabel", () => {
@@ -25,6 +27,17 @@ describe("worktreeConfirmLabel", () => {
     expect(worktreeConfirmLabel({ name: "proj-feature-x", path: "/tmp/wt" })).toBe("proj-feature-x");
     expect(worktreeConfirmLabel({ path: "/tmp/wt" })).toBe("/tmp/wt");
     expect(worktreeConfirmLabel(undefined)).toBe("");
+  });
+});
+
+describe("removeWorktreeConfirmMessage（日本語）", () => {
+  afterEach(() => setLocalePreference("en"));
+
+  it("確認文と、閉じるセッション・止める dev server の注記が日本語になる", () => {
+    setLocalePreference("ja");
+    expect(removeWorktreeConfirmMessage({ branch: "feature/x", path: "/tmp/wt" }, { openTabs: 1, devServers: 2 })).toBe(
+      "worktree「feature/x」を削除しますか？ 作業ツリーのディレクトリが削除されます。この操作は元に戻せません。 開いているセッションも閉じます。 dev server の 2 件のプロセスも停止します。",
+    );
   });
 });
 

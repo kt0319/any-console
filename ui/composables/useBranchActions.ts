@@ -4,6 +4,7 @@ import { useWorkspace } from "./useWorkspace.ts";
 import { useConfirm } from "./useConfirm.ts";
 import { confirmIrreversible } from "../utils/confirm-irreversible.ts";
 import { confirmDeleteBranch } from "../utils/branch-delete-confirm.ts";
+import { t } from "../utils/i18n.ts";
 import { useToast } from "./useToast.ts";
 import { useGitRemoteAction } from "./useGitRemoteAction.ts";
 import { useWorktreeRemove } from "./useWorktreeRemove.ts";
@@ -70,7 +71,7 @@ export function useBranchActions(branchList: ReturnType<typeof useBranchList>) {
 
   async function pullBranch(branch: BranchEntry) {
     if (!branch.current) {
-      toast.info(`Switch to "${branch.name}" to pull`);
+      toast.info(t("branch.switchToPull", { name: branch.name }));
       return;
     }
     await withWorkspace(async (workspace) => {
@@ -82,7 +83,7 @@ export function useBranchActions(branchList: ReturnType<typeof useBranchList>) {
 
   async function performDeleteBranch(workspace: string, branch: BranchEntry, remote: boolean): Promise<boolean> {
     const { ok } = await apiCommand(wsEndpoint(workspace, "delete-branch"), { branch: branch.name, remote }, {
-      errorMessage: remote ? "Failed to delete remote branch" : "Failed to delete branch",
+      errorMessage: remote ? t("branch.deleteRemoteFailed") : t("branch.deleteFailed"),
     });
     if (ok && remote) invalidateRemoteCache(workspace);
     return ok;
@@ -90,8 +91,8 @@ export function useBranchActions(branchList: ReturnType<typeof useBranchList>) {
 
   async function deleteBranch(branch: BranchEntry) {
     await withWorkspace(async (workspace) => {
-      const label = branch.remote ? "remote branch" : "local branch";
-      if (!await confirmIrreversible(confirm, `Delete ${label} "${branch.name}"?`)) return;
+      const prompt = t(branch.remote ? "branch.deleteConfirmRemote" : "branch.deleteConfirmLocal", { name: branch.name });
+      if (!await confirmIrreversible(confirm, prompt)) return;
       if (!await performDeleteBranch(workspace, branch, !!branch.remote)) return;
       await loadBranchList();
       emit("git:historyInvalidated");
@@ -114,8 +115,8 @@ export function useBranchActions(branchList: ReturnType<typeof useBranchList>) {
           devServers: residue.devServers.length,
         });
         worktreeDesc = note
-          ? `The working tree directory will be deleted. ${note}`
-          : "The working tree directory will be deleted.";
+          ? t("branch.worktreeDirectoryDeletedWithNote", { note })
+          : t("branch.worktreeDirectoryDeleted");
       }
       const choice = await confirmDeleteBranch(confirm, branch, { worktreeDesc });
       if (choice === false) return;
@@ -150,13 +151,13 @@ export function useBranchActions(branchList: ReturnType<typeof useBranchList>) {
     try {
       await withWorkspace(async (workspace) => {
         const { ok } = await apiCommand(wsEndpoint(workspace, "fetch"), {}, {
-          errorMessage: "Fetch failed",
+          errorMessage: t("branch.fetchFailed"),
         });
         if (!ok) return;
         remoteLoaded.value = false;
         await loadBranchList();
         await loadRemoteBranches();
-        emit("git:actionResult", { wsName: workspace, result: buildActionResult("Fetched remote") });
+        emit("git:actionResult", { wsName: workspace, result: buildActionResult(t("branch.fetched")) });
       });
     } finally {
       isFetchingRemote.value = false;

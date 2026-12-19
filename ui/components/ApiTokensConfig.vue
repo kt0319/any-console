@@ -1,9 +1,9 @@
 <template>
   <div class="modal-scroll-body">
     <div class="settings-category-head">
-      <span class="settings-category-title">New token</span>
+      <span class="settings-category-title">{{ t("tokens.new") }}</span>
     </div>
-    <div class="api-token-purposes" role="radiogroup" aria-label="What should this token do?">
+    <div class="api-token-purposes" role="radiogroup" :aria-label="t('tokens.purposes')">
       <label
         v-for="scope in TOKEN_SCOPES"
         :key="scope"
@@ -13,37 +13,35 @@
       >
         <input v-model="openScope" type="radio" :value="scope" />
         <span class="api-token-purpose-text">
-          <span class="api-token-purpose-label">{{ TOKEN_PURPOSES[scope].label }}</span>
-          <span class="api-token-purpose-description">{{ TOKEN_PURPOSES[scope].description }}</span>
+          <span class="api-token-purpose-label">{{ t(TOKEN_PURPOSES[scope].labelKey) }}</span>
+          <span class="api-token-purpose-description">{{ t(TOKEN_PURPOSES[scope].descriptionKey) }}</span>
         </span>
       </label>
     </div>
     <div class="api-token-form">
       <label class="api-token-limit-row">
-        <span class="ws-settings-label">Token name</span>
+        <span class="ws-settings-label">{{ t("tokens.name") }}</span>
         <input
           v-model="newTokenName"
           type="text"
           class="form-input api-token-name"
-          :placeholder="`e.g. ${TOKEN_PURPOSES[openScope].exampleName}`"
+          :placeholder="t('tokens.example', { name: TOKEN_PURPOSES[openScope].exampleName })"
           maxlength="80"
           @keydown.enter="(e) => runUnlessComposing(e, createApiToken)"
         />
       </label>
-      <div v-if="openScope === 'orchestrator'" class="settings-note">
-        The name is also the directory name: <code>{{ ORCHESTRATOR_DIRECTORY_BASE }}/{{ newTokenName.trim() || "&lt;name&gt;" }}</code>. Set up opens Add Workspace to confirm it, then saves the token to its <code>.env</code> (it is not shown).
-      </div>
+      <div v-if="openScope === 'orchestrator'" class="settings-note" v-html="tHtml('tokens.directoryNote', { path: `${ORCHESTRATOR_DIRECTORY_BASE}/${newTokenName.trim() || '<name>'}` })"></div>
       <div v-if="expiresEnabled || maxPerDayEnabled || workspacesEnabled" class="api-token-limits">
         <label v-if="expiresEnabled" class="api-token-limit-row">
-          <span class="ws-settings-label">Expires at (optional)</span>
+          <span class="ws-settings-label">{{ t("tokens.expiresAt") }}</span>
           <input v-model="newTokenExpiresAt" type="datetime-local" class="form-input" />
         </label>
         <label v-if="maxPerDayEnabled" class="api-token-limit-row">
-          <span class="ws-settings-label">Max runs per day (0 = unlimited)</span>
+          <span class="ws-settings-label">{{ t("tokens.maxPerDayLabel") }}</span>
           <input v-model.number="newTokenMaxPerDay" type="number" min="0" step="1" class="form-input api-token-number" />
         </label>
         <div v-if="workspacesEnabled" class="api-token-limit-row">
-          <span class="ws-settings-label">Workspaces</span>
+          <span class="ws-settings-label">{{ t("tokens.workspaces") }}</span>
           <button type="button" class="form-input api-token-workspaces-btn" @click="workspaceDialogOpen = true">
             <span class="api-token-workspaces-summary">{{ workspacesSummary }}</span>
             <span class="mdi mdi-chevron-right" aria-hidden="true"></span>
@@ -51,7 +49,7 @@
         </div>
       </div>
       <button type="button" class="primary api-token-create" :disabled="creatingToken || !newTokenName.trim() || !limitsValid || !nameUsable" @click="createApiToken">
-        {{ creatingToken ? TOKEN_PURPOSES[openScope].busyLabel : TOKEN_PURPOSES[openScope].submitLabel }}
+        {{ t(creatingToken ? TOKEN_PURPOSES[openScope].busyKey : TOKEN_PURPOSES[openScope].submitKey) }}
       </button>
     </div>
 
@@ -59,17 +57,17 @@
     <TokenWorkspacesDialog v-model="editingWorkspaces" v-model:open="editDialogOpen" :names="workspaceNames" />
 
     <div v-if="createdToken" class="api-token-created">
-      <div v-if="createdToken.workspace" class="settings-note">Workspace "{{ createdToken.workspace }}" was registered for the agent.</div>
-      <div v-if="createdToken.envFile" class="settings-note">The token was saved to <code>{{ createdToken.envFile }}</code> and is not shown here.</div>
+      <div v-if="createdToken.workspace" class="settings-note">{{ t("tokens.workspaceRegistered", { name: createdToken.workspace }) }}</div>
+      <div v-if="createdToken.envFile" class="settings-note" v-html="tHtml('tokens.envSaved', { file: createdToken.envFile })"></div>
       <template v-if="createdToken.token">
-      <div class="settings-note">Copy this token now — it will not be shown again.</div>
+      <div class="settings-note">{{ t("tokens.copyNow") }}</div>
       <div class="security-token-row">
-        <input :value="createdToken.token" type="text" readonly class="security-token-input" aria-label="New API token" />
+        <input :value="createdToken.token" type="text" readonly class="security-token-input" :aria-label="t('tokens.newApiToken')" />
         <button
           type="button"
           class="icon-btn-square"
-          aria-label="Copy token"
-          data-tooltip="Copy token"
+          :aria-label="t('tokens.copyToken')"
+          :data-tooltip="t('tokens.copyToken')"
           @click="copyCreatedToken"
         >
           <span :class="['mdi', tokenCopied ? 'mdi-check' : 'mdi-content-copy']"></span>
@@ -79,37 +77,37 @@
     </div>
 
     <div class="settings-category-head">
-      <span class="settings-category-title">Current tokens</span>
+      <span class="settings-category-title">{{ t("tokens.current") }}</span>
     </div>
-    <div v-if="apiTokensLoading" class="text-muted-center loading-dots">Loading</div>
+    <div v-if="apiTokensLoading" class="text-muted-center loading-dots">{{ t("common.loadingDots") }}</div>
     <template v-else>
-      <div v-if="!apiTokens.length" class="settings-note">No API tokens yet.</div>
+      <div v-if="!apiTokens.length" class="settings-note">{{ t("tokens.none") }}</div>
       <SettingsEntryRow
-        v-for="t in apiTokens"
-        :key="t.id"
-        :sub="tokenSub(t)"
+        v-for="token in apiTokens"
+        :key="token.id"
+        :sub="tokenSub(token)"
       >
         <template #name>
-          {{ t.name }}
-          <span class="device-tag">{{ tokenPurposeLabel(t.scope) }}</span>
+          {{ token.name }}
+          <span class="device-tag">{{ tokenPurposeLabel(token.scope) }}</span>
         </template>
         <template #action>
           <button
-            v-if="hasWorkspaceScope(t.scope)"
+            v-if="hasWorkspaceScope(token.scope)"
             type="button"
             class="icon-btn-square"
-            aria-label="Edit workspaces"
-            data-tooltip="Edit workspaces"
-            @click="startEditWorkspaces(t)"
+            :aria-label="t('tokens.editWorkspaces')"
+            :data-tooltip="t('tokens.editWorkspaces')"
+            @click="startEditWorkspaces(token)"
           >
             <span class="mdi mdi-cog-outline"></span>
           </button>
           <button
             type="button"
             class="icon-btn-square danger"
-            aria-label="Revoke API token"
-            data-tooltip="Revoke API token"
-            @click="revokeApiToken(t)"
+            :aria-label="t('tokens.revoke')"
+            :data-tooltip="t('tokens.revoke')"
+            @click="revokeApiToken(token)"
           >
             <span class="mdi mdi-trash-can-outline"></span>
           </button>
@@ -120,7 +118,7 @@
 </template>
 
 <script setup lang="ts">
-import { t } from "../utils/i18n.ts";
+import { t, tHtml, tp, type MessageKey } from "../utils/i18n.ts";
 import { ref, computed, onMounted, watch } from "vue";
 import SettingsEntryRow from "./SettingsEntryRow.vue";
 import { useApi } from "../composables/useApi.ts";
@@ -165,32 +163,34 @@ const DEFAULT_MAX_PER_DAY = 10;
 type TokenScope = "dispatch" | "direct" | "orchestrator";
 const TOKEN_SCOPES: TokenScope[] = ["dispatch", "direct", "orchestrator"];
 // 画面には用途の言葉だけを出し、API の scope 名（dispatch / direct / orchestrator）は内部に留める。
-const TOKEN_PURPOSES: Record<TokenScope, { label: string, description: string, exampleName: string, submitLabel: string, busyLabel: string }> = {
+type TokenPurpose = { labelKey: MessageKey, descriptionKey: MessageKey, exampleName: string, submitKey: MessageKey, busyKey: MessageKey };
+const TOKEN_PURPOSES: Record<TokenScope, TokenPurpose> = {
   dispatch: {
-    label: "Ask me before running",
-    description: "For CI and scripts. They can only add a request to the Dispatch queue; nothing runs until you approve it there.",
+    labelKey: "tokens.purposeDispatch.label",
+    descriptionKey: "tokens.purposeDispatch.description",
     exampleName: "github-actions",
-    submitLabel: "Create",
-    busyLabel: "Creating...",
+    submitKey: "tokens.create",
+    busyKey: "tokens.creating",
   },
   direct: {
-    label: "Run automatically",
-    description: "For cron jobs and scripts. Starts an agent job right away in a new worktree session, skipping the Dispatch queue, within the limits below. Every run sends a push notification.",
+    labelKey: "tokens.purposeDirect.label",
+    descriptionKey: "tokens.purposeDirect.description",
     exampleName: "nightly-cron",
-    submitLabel: "Create",
-    busyLabel: "Creating...",
+    submitKey: "tokens.create",
+    busyKey: "tokens.creating",
   },
   orchestrator: {
-    label: "Manage workspaces",
-    description: "For an agent running on this machine. It can start agent jobs without the Dispatch queue, read the open tabs and type into them, only in the workspaces below. No daily limit or expiry; revoke it when you no longer need it.",
+    labelKey: "tokens.purposeOrchestrator.label",
+    descriptionKey: "tokens.purposeOrchestrator.description",
     exampleName: "workspace-manager",
-    submitLabel: "Set up manage workspaces",
-    busyLabel: "Setting up...",
+    submitKey: "tokens.setUp",
+    busyKey: "tokens.settingUp",
   },
 };
 
 function tokenPurposeLabel(scope: string): string {
-  return TOKEN_PURPOSES[scope as TokenScope]?.label ?? scope;
+  const purpose = TOKEN_PURPOSES[scope as TokenScope];
+  return purpose ? t(purpose.labelKey) : scope;
 }
 
 const openScope = ref<TokenScope>("dispatch");
@@ -211,8 +211,8 @@ const workspaceDialogOpen = ref(false);
 const SUMMARY_NAMES_MAX = 2;
 const workspacesSummary = computed(() => {
   const names = newTokenWorkspaces.value;
-  if (!names.length) return "All workspaces";
-  return names.length <= SUMMARY_NAMES_MAX ? names.join(", ") : `${names.length} workspaces`;
+  if (!names.length) return t("tokens.allWorkspaces");
+  return names.length <= SUMMARY_NAMES_MAX ? names.join(", ") : tp("tokens.workspacesCount", names.length);
 });
 
 const expiresAtEpoch = computed(() => {
@@ -228,17 +228,17 @@ const limitsValid = computed(() => {
   return maxOk && expiresOk;
 });
 
-function tokenSub(t: ApiToken): string {
-  const lastUsed = `Last used: ${t.last_used ? formatRelativeTime(t.last_used) : "Never"}`;
-  const expires = t.expires_at
-    ? `${t.expires_at * 1000 <= Date.now() ? "Expired" : "Expires"} ${formatClockDateTime(t.expires_at)}`
-    : "No expiry";
-  if (t.scope !== "direct" && t.scope !== "orchestrator") return t.expires_at ? `${expires} · ${lastUsed}` : lastUsed;
-  const workspaces = t.allowed_workspaces?.length ? t.allowed_workspaces.join(", ") : "all";
-  if (t.scope === "orchestrator") return `Workspaces: ${workspaces} · ${lastUsed}`;
-  const maxPerDay = t.max_per_day ?? DEFAULT_MAX_PER_DAY;
-  const limit = maxPerDay === 0 ? "Unlimited runs" : `Max ${maxPerDay}/day`;
-  return `${limit} · Workspaces: ${workspaces} · ${expires} · ${lastUsed}`;
+function tokenSub(token: ApiToken): string {
+  const lastUsed = t("tokens.lastUsed", { when: token.last_used ? formatRelativeTime(token.last_used) : t("tokens.never") });
+  const expires = token.expires_at
+    ? t(token.expires_at * 1000 <= Date.now() ? "tokens.expired" : "tokens.expires", { when: formatClockDateTime(token.expires_at) })
+    : t("tokens.noExpiry");
+  if (token.scope !== "direct" && token.scope !== "orchestrator") return token.expires_at ? `${expires} · ${lastUsed}` : lastUsed;
+  const workspaces = token.allowed_workspaces?.length ? token.allowed_workspaces.join(", ") : t("tokens.allWorkspacesLowercase");
+  if (token.scope === "orchestrator") return `${t("tokens.workspacesList", { list: workspaces })} · ${lastUsed}`;
+  const maxPerDay = token.max_per_day ?? DEFAULT_MAX_PER_DAY;
+  const limit = maxPerDay === 0 ? t("tokens.unlimitedRuns") : t("tokens.maxPerDay", { count: maxPerDay });
+  return `${limit} · ${t("tokens.workspacesList", { list: workspaces })} · ${expires} · ${lastUsed}`;
 }
 
 const apiTokens = ref<ApiToken[]>([]);
@@ -269,7 +269,7 @@ async function createApiToken() {
     return;
   }
   creatingToken.value = true;
-  const { ok, data } = await apiPost(EP_API_TOKENS, body, { errorMessage: "Failed to create token" });
+  const { ok, data } = await apiPost(EP_API_TOKENS, body, { errorMessage: t("tokens.createFailed") });
   creatingToken.value = false;
   if (!ok) return;
   createdToken.value = { id: data.id, name: data.name, token: data.token, workspace: null, envFile: null };
@@ -285,13 +285,13 @@ function startOrchestratorSetup(name: string, body: Record<string, unknown>) {
     initialPath: `${ORCHESTRATOR_DIRECTORY_BASE}/${name}`,
     onReturn: async (added: unknown) => {
       if (typeof added !== "string") {
-        toast.error("Could not tell which workspace was added; no token was created");
+        toast.error(t("tokens.unknownWorkspace"));
         return;
       }
       // トークンは画面に出さず、登録したワークスペースの .env へサーバが書き込む。
-      const { ok, data } = await apiPost(EP_API_TOKENS, { ...body, env_workspace: added }, { errorMessage: "Failed to create token" });
+      const { ok, data } = await apiPost(EP_API_TOKENS, { ...body, env_workspace: added }, { errorMessage: t("tokens.createFailed") });
       if (!ok) {
-        await apiDelete(workspaceApiPath(added), { errorMessage: "Failed to undo workspace registration" });
+        await apiDelete(workspaceApiPath(added), { errorMessage: t("tokens.undoRegistrationFailed") });
         await workspaceStore.fetchWorkspaces();
         return;
       }
@@ -318,9 +318,9 @@ function hasWorkspaceScope(scope: string): boolean {
   return scope === "direct" || scope === "orchestrator";
 }
 
-function startEditWorkspaces(t: ApiToken) {
-  editingToken.value = t;
-  editingWorkspaces.value = [...(t.allowed_workspaces ?? [])];
+function startEditWorkspaces(token: ApiToken) {
+  editingToken.value = token;
+  editingWorkspaces.value = [...(token.allowed_workspaces ?? [])];
   editDialogOpen.value = true;
 }
 
@@ -332,7 +332,7 @@ async function saveEditedWorkspaces() {
   const after = [...editingWorkspaces.value].sort().join("\n");
   if (before === after) return;
   const allowed = editingWorkspaces.value.length ? editingWorkspaces.value : null;
-  const { ok } = await apiPatch(apiTokenPath(token.id), { allowed_workspaces: allowed }, { errorMessage: "Failed to update workspaces" });
+  const { ok } = await apiPatch(apiTokenPath(token.id), { allowed_workspaces: allowed }, { errorMessage: t("tokens.updateWorkspacesFailed") });
   if (ok) await loadApiTokens();
 }
 
@@ -359,11 +359,11 @@ async function copyCreatedToken() {
   await copyCreatedTokenText(createdToken.value.token);
 }
 
-async function revokeApiToken(t: ApiToken) {
-  if (!await confirm(`Revoke API token "${t.name}"? Workflows using it will stop working. This cannot be undone.`)) return;
-  const { ok } = await apiDelete(apiTokenPath(t.id), { errorMessage: "Failed to revoke" });
+async function revokeApiToken(token: ApiToken) {
+  if (!await confirm(t("tokens.revokeConfirm", { name: token.name }))) return;
+  const { ok } = await apiDelete(apiTokenPath(token.id), { errorMessage: t("common.revokeFailed") });
   if (!ok) return;
-  if (createdToken.value?.id === t.id) createdToken.value = null;
+  if (createdToken.value?.id === token.id) createdToken.value = null;
   await loadApiTokens();
 }
 

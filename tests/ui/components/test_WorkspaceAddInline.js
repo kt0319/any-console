@@ -10,6 +10,8 @@ import { createPinia, setActivePinia } from "pinia";
 import WorkspaceAddInline from "../../../ui/components/WorkspaceAddInline.vue";
 import { useWorkspaceStore } from "../../../ui/stores/workspace.ts";
 import { on } from "../../../ui/app-bridge.ts";
+import { LS_KEY_LOCALE } from "../../../ui/utils/constants.ts";
+import { setLocalePreference } from "../../../ui/utils/i18n.ts";
 
 function jsonResponse(data) {
   return Promise.resolve({ ok: true, status: 200, json: async () => data });
@@ -92,6 +94,25 @@ describe("WorkspaceAddInline", () => {
     expect(toasts).toHaveLength(1);
     off();
     wrapper.unmount();
+  });
+
+  it("日本語を選ぶと、見出し・ボタン・入力エラーが日本語になる", async () => {
+    setActivePinia(createPinia());
+    vi.stubGlobal("fetch", vi.fn(() => jsonResponse({ base: "", entries: [] })));
+    setLocalePreference("ja");
+    try {
+      const wrapper = mount(WorkspaceAddInline, mountOptions());
+      await flushPromises();
+      expect(wrapper.text()).toContain("ワークスペースの追加");
+      expect(wrapper.find("button.ws-add-submit-btn").text()).toBe("ワークスペースを追加");
+      await wrapper.find("button.ws-add-submit-btn").trigger("click");
+      await flushPromises();
+      expect(wrapper.find(".form-message.error").text()).toBe("パスを入力してください");
+      wrapper.unmount();
+    } finally {
+      setLocalePreference("en");
+      localStorage.removeItem(LS_KEY_LOCALE);
+    }
   });
 
   it("グループが無ければGroupセレクトを表示しない", () => {

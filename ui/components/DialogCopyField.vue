@@ -13,8 +13,8 @@
     <button
       type="button"
       class="dialog-copy-btn"
-      :aria-label="copied ? 'Copied' : `Copy ${label}`"
-      :data-tooltip="copied ? 'Copied!' : `Copy ${label}`"
+      :aria-label="copied ? t('common.copied') : t('copyField.copy', { label })"
+      :data-tooltip="copied ? t('common.copiedTooltip') : t('copyField.copy', { label })"
       @click="copy(value)"
     >
       <span class="mdi" :class="copied ? 'mdi-check' : 'mdi-content-copy'"></span>
@@ -23,6 +23,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { useCopyFeedback } from "../composables/useCopyFeedback.ts";
 
 defineProps<{ value: string, label: string }>();

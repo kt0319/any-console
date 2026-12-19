@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { useToast } from "./useToast.ts";
 
 const ICON_UPLOAD_MAX_SIZE = 512 * 1024;
@@ -19,21 +20,21 @@ export function useIconUpload() {
 
   async function readIconFile(file: File): Promise<string | null> {
     if (!ICON_UPLOAD_ALLOWED_TYPES.has(file.type)) {
-      toast.error("Please select a PNG/JPG/GIF/WEBP/SVG image");
+      toast.error(t("iconUpload.invalidType"));
       return null;
     }
     if (file.size > ICON_UPLOAD_MAX_SIZE) {
-      toast.error("Image must be 512KB or less");
+      toast.error(t("iconUpload.tooLarge"));
       return null;
     }
     try {
       const dataUrl = await readAsDataUrl(file);
       if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
-        throw new Error("Failed to load image");
+        throw new Error(t("iconUpload.loadFailed"));
       }
       return dataUrl;
     } catch (e) {
-      toast.error(e.message || "Failed to load image");
+      toast.error(e.message || t("iconUpload.loadFailed"));
       return null;
     }
   }

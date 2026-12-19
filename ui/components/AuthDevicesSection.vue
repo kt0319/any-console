@@ -1,38 +1,38 @@
 <template>
   <div>
     <div class="settings-category-head">
-      <span class="settings-category-title">Trusted Devices</span>
+      <span class="settings-category-title">{{ t("devices.title") }}</span>
       <button
         v-if="tokenConfigured"
         type="button"
         class="auth-card-action"
         @click="$emit('addDevice')"
       >
-        <span class="mdi mdi-qrcode-scan"></span> Add new device
+        <span class="mdi mdi-qrcode-scan"></span> {{ t("devices.addNew") }}
       </button>
     </div>
     <div class="settings-note" style="margin-bottom: 8px;">
-      Registered devices can sign in without entering a token. Revoke any device that should no longer have access.
+      {{ t("devices.description") }}
     </div>
-    <div v-if="devicesLoading" class="text-muted-center loading-dots">Loading</div>
+    <div v-if="devicesLoading" class="text-muted-center loading-dots">{{ t("common.loadingDots") }}</div>
     <template v-else>
-      <div v-if="!devices.length" class="settings-note">No devices registered yet.</div>
+      <div v-if="!devices.length" class="settings-note">{{ t("devices.none") }}</div>
       <SettingsEntryRow
         v-for="d in devices"
         :key="d.id"
-        :sub="`Last seen: ${formatRelativeTime(d.last_seen_at)}`"
+        :sub="t('devices.lastSeen', { when: formatRelativeTime(d.last_seen_at) })"
       >
         <template #name>
           {{ d.name }}
-          <span v-if="d.current" class="device-tag">This device</span>
+          <span v-if="d.current" class="device-tag">{{ t("devices.thisDevice") }}</span>
           <span v-if="d.source && d.source !== 'token'" class="device-tag source">{{ d.source }}</span>
         </template>
         <template #action>
           <button
             type="button"
             class="icon-btn-square danger"
-            :aria-label="d.current ? 'Logout' : 'Revoke device'"
-            :data-tooltip="d.current ? 'Logout' : 'Revoke'"
+            :aria-label="d.current ? t('devices.logout') : t('devices.revokeDevice')"
+            :data-tooltip="d.current ? t('devices.logout') : t('devices.revoke')"
             @click="revoke(d)"
           >
             <span class="mdi" :class="d.current ? 'mdi-logout' : 'mdi-trash-can-outline'"></span>
@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, onMounted } from "vue";
 import SettingsEntryRow from "./SettingsEntryRow.vue";
 import { useApi } from "../composables/useApi.ts";
@@ -76,10 +77,10 @@ async function loadDevices() {
 async function revoke(d: Device) {
   const isSelf = !!d.current;
   const msg = isSelf
-    ? `Logout this device "${d.name}"? You will need to sign in again.`
-    : `Revoke device "${d.name}"? It will need to register again with a token.`;
+    ? t("devices.logoutConfirm", { name: d.name })
+    : t("devices.revokeConfirm", { name: d.name });
   if (!await confirm(msg)) return;
-  const { ok } = await apiDelete(devicePath(d.id), { errorMessage: "Failed to revoke" });
+  const { ok } = await apiDelete(devicePath(d.id), { errorMessage: t("common.revokeFailed") });
   if (!ok) return;
   if (isSelf) {
     location.reload();

@@ -1,34 +1,35 @@
 <template>
   <BaseDialog :visible="open" initial-focus="none" @dismiss="open = false">
-    <div class="token-workspaces-dialog dialog-box" style="--dialog-width: 360px" role="dialog" aria-modal="true" aria-label="Select workspaces">
+    <div class="token-workspaces-dialog dialog-box" style="--dialog-width: 360px" role="dialog" aria-modal="true" :aria-label="t('tokenWorkspaces.label')">
       <DialogCloseButton @close="open = false" />
-      <div class="dialog-title dialog-title-closable">Workspaces</div>
-      <div class="settings-note">None checked means all workspaces.</div>
+      <div class="dialog-title dialog-title-closable">{{ t("tokenWorkspaces.title") }}</div>
+      <div class="settings-note">{{ t("tokenWorkspaces.hint") }}</div>
       <input
         v-if="names.length > SEARCH_MIN_COUNT"
         v-model="query"
         class="form-input"
         type="text"
-        aria-label="Filter workspaces"
-        placeholder="Filter"
+        :aria-label="t('tokenWorkspaces.filterLabel')"
+        :placeholder="t('tokenWorkspaces.filterPlaceholder')"
         autocomplete="off"
       />
       <div class="token-workspaces-list">
         <label v-for="name in visibleNames" :key="name" class="form-check-label">
           <input v-model="selected" type="checkbox" :value="name" /> {{ name }}
         </label>
-        <div v-if="!visibleNames.length" class="token-workspaces-empty">No matching workspaces</div>
+        <div v-if="!visibleNames.length" class="token-workspaces-empty">{{ t("tokenWorkspaces.noMatch") }}</div>
       </div>
       <div class="token-workspaces-buttons">
-        <button type="button" class="dialog-btn" :disabled="!selected.length" @click="selected = []">Clear</button>
+        <button type="button" class="dialog-btn" :disabled="!selected.length" @click="selected = []">{{ t("common.clear") }}</button>
         <span class="token-workspaces-spacer"></span>
-        <button type="button" class="dialog-btn dialog-btn-ok" @click="open = false">Done</button>
+        <button type="button" class="dialog-btn dialog-btn-ok" @click="open = false">{{ t("common.done") }}</button>
       </div>
     </div>
   </BaseDialog>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, ref, watch } from "vue";
 import BaseDialog from "./BaseDialog.vue";
 import DialogCloseButton from "./DialogCloseButton.vue";

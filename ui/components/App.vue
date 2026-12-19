@@ -2,7 +2,7 @@
   <div v-if="fatalError" class="fatal-error-overlay">
     <span class="mdi mdi-alert-circle-outline fatal-error-icon"></span>
     <span class="fatal-error-msg">{{ fatalError }}</span>
-    <button class="fatal-error-reload" @click="location.reload()">Reload</button>
+    <button class="fatal-error-reload" @click="location.reload()">{{ t("app.reload") }}</button>
   </div>
   <ScreenPair v-if="pairInfo" :pairing-id="pairInfo.id" :pairing-token="pairInfo.token" />
   <template v-else>
@@ -18,6 +18,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, onMounted, onErrorCaptured } from "vue";
 import ScreenLogin from "./ScreenLogin.vue";
 import ScreenMain from "./ScreenMain.vue";

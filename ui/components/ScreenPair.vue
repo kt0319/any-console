@@ -4,24 +4,25 @@
       <h2>any-console</h2>
       <div class="pair-claim-status" v-if="claiming">
         <span class="mdi mdi-loading spin"></span>
-        Signing in...
+        {{ t("login.signingIn") }}
       </div>
       <template v-else-if="errorMessage">
         <div class="pair-claim-status pair-claim-error">
           <span class="mdi mdi-alert-circle-outline"></span>
           {{ errorMessage }}
         </div>
-        <button type="button" class="primary" @click="goToTokenLogin">Enter token instead</button>
+        <button type="button" class="primary" @click="goToTokenLogin">{{ t("pair.enterTokenInstead") }}</button>
       </template>
       <div class="pair-claim-status pair-claim-success" v-else>
         <span class="mdi mdi-check-circle"></span>
-        Signed in. Redirecting...
+        {{ t("pair.signedIn") }}
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, onMounted } from "vue";
 import { useAuthStore } from "../stores/auth.ts";
 
@@ -42,14 +43,14 @@ function goToTokenLogin() {
 onMounted(async () => {
   if (!props.pairingToken) {
     claiming.value = false;
-    errorMessage.value = "This link is missing its pairing code.";
+    errorMessage.value = t("pair.missingCode");
     return;
   }
   // claimPairing の戻りは成功形（ok/deviceId/name）と失敗形（ok/error）のユニオン。ok と error だけ使うため共通形で受ける。
   const result: { ok: boolean; error?: string } = await auth.claimPairing(props.pairingId, props.pairingToken);
   claiming.value = false;
   if (!result.ok) {
-    errorMessage.value = result.error || "Pairing failed.";
+    errorMessage.value = result.error || t("login.pairingFailed");
     return;
   }
   // cookie発行済み。pairingToken付きURLを履歴・共有スクショに残さないよう replace で "/" へ遷移する（hrefへの代入だとBackで消費済みリンクへ戻り「期限切れ」になる）。

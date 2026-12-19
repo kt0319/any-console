@@ -27,6 +27,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, nextTick } from "vue";
 import { TOAST_DEFAULT_DURATION_MS, TOAST_SWIPE_DISMISS_PX, TOAST_TAP_MAX_DELTA_PX, TOAST_TOP_GAP_PX } from "../utils/constants.ts";
 import { emit } from "../app-bridge.ts";
@@ -118,7 +119,7 @@ function dismissByKey(key: string) {
 
 // duration が 0 のトーストは自動で消えない（key を付けて dismissByKey で消す）。
 function show(message: string | { message?: string } | null | undefined, type = "error", duration = TOAST_DEFAULT_DURATION_MS, action: ToastAction | null = null, key: string | null = null) {
-  const text = typeof message === "string" ? message : String(message?.message || message || "Unknown error");
+  const text = typeof message === "string" ? message : String(message?.message || message || t("app.unknownError"));
   const id = ++idCounter;
   const toast: ToastItem = { id, message: text, lines: text.split("\n"), type, top: toastBaseTop(), action, key, swipeDy: 0 };
   toasts.value.push(toast);

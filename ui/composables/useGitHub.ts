@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { ref, computed, type Ref } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useApi } from "./useApi.ts";
@@ -100,8 +101,8 @@ export function useGitHub() {
     stateRef.value = asyncLoading();
     try {
       const { ok, data } = await getWithRetry(apiGet, wsEndpoint(workspace, endpoint));
-      if (!ok) { stateRef.value = asyncError("Failed to fetch"); return; }
-      if (data.status !== "ok") { stateRef.value = asyncError(data.message || "Failed to fetch"); return; }
+      if (!ok) { stateRef.value = asyncError(t("github.fetchFailed")); return; }
+      if (data.status !== "ok") { stateRef.value = asyncError(data.message || t("github.fetchFailed")); return; }
       const result = (data.data || []).map(mapper);
       stateRef.value = asyncReady(result);
       setCountCache(workspace, countKey, result.length);

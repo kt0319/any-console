@@ -1,12 +1,12 @@
 <template>
   <div class="github-pane-wrapper pane-fill">
     <div class="modal-scroll-body">
-      <div v-if="!githubUrl" class="text-muted-center">No GitHub repository configured</div>
+      <div v-if="!githubUrl" class="text-muted-center">{{ t("github.noRepository") }}</div>
       <template v-else>
         <div class="github-section-body">
-          <div v-if="isLoading" class="github-loading loading-dots">Loading</div>
+          <div v-if="isLoading" class="github-loading loading-dots">{{ t("common.loadingDots") }}</div>
           <div v-else-if="error" class="github-error">{{ error }}</div>
-          <div v-else-if="!items.length" class="text-muted-center">No open pull requests</div>
+          <div v-else-if="!items.length" class="text-muted-center">{{ t("github.noOpenPullRequests") }}</div>
           <a
             v-for="item in items"
             :key="item.number"
@@ -18,7 +18,7 @@
           >
             <span class="github-item-number">#{{ item.number }}</span>
             <span class="github-item-title text-ellipsis-flex">{{ item.title }}</span>
-            <span v-if="item.isDraft" class="github-draft">Draft</span>
+            <span v-if="item.isDraft" class="github-draft">{{ t("github.draft") }}</span>
             <span v-if="item.headRefName" class="github-branch">{{ item.headRefName }}</span>
             <span v-if="item.author" class="github-item-author">{{ item.author }}</span>
             <span v-if="item.labels?.length" class="github-labels">
@@ -37,6 +37,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { onExternalLinkClick } from "../utils/open-external.ts";
 import { useGitHubPane } from "../composables/useGitHubPane.ts";
 import { useGitHub, labelStyle } from "../composables/useGitHub.ts";

@@ -1,11 +1,12 @@
+import { t } from "./i18n.ts";
 import { dispatchWorkspaceLabel } from "./dispatch-request.ts";
 import { baseWorkspaceName, findWorkspaceByName, groupTabsByBaseWorkspace } from "./worktree.ts";
 import { buildPillFields, type PillFieldsContext } from "./pill-fields.ts";
 
 /** 色のみで状態を示さないためアイコンとラベルを併記する。idle はバッジを出さない。 */
 export const AGENT_STATE_META = Object.freeze({
-  working: Object.freeze({ icon: "mdi-autorenew", label: "Working", className: "agent-state-working" }),
-  blocked: Object.freeze({ icon: "mdi-alert-circle-outline", label: "Blocked", className: "agent-state-blocked" }),
+  working: Object.freeze({ icon: "mdi-autorenew", get label() { return t("agentState.working"); }, className: "agent-state-working" }),
+  blocked: Object.freeze({ icon: "mdi-alert-circle-outline", get label() { return t("agentState.blocked"); }, className: "agent-state-blocked" }),
 });
 
 /** idle は null。 */

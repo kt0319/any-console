@@ -6,21 +6,21 @@
       type="button"
       class="detached-sessions-li"
       :data-session-id="s.session_id || null"
-      :data-tooltip="s.external ? 'Adopt into any-console (rename tmux session)' : 'Open as tab'"
-      :aria-label="s.external ? 'Adopt into any-console (rename tmux session)' : 'Open as tab'"
+      :data-tooltip="s.external ? t('detached.adoptTooltip') : t('detached.openAsTab')"
+      :aria-label="s.external ? t('detached.adoptTooltip') : t('detached.openAsTab')"
       @click="s.external ? adoptDetached(s) : openDetached(s)"
     >
       <span class="mdi detached-sessions-icon" :class="s.external ? 'mdi-import' : 'mdi-tab-plus'"></span>
       <span class="detached-sessions-label">
         {{ s.workspace || s.job_label || s.job_name || (s.external ? s.tmux_name : "terminal") }}
       </span>
-      <span v-if="s.external" class="detached-sessions-tag">external</span>
+      <span v-if="s.external" class="detached-sessions-tag">{{ t("detached.external") }}</span>
       <span
         class="row-danger-btn"
         role="button"
         tabindex="0"
-        aria-label="Close session"
-        data-tooltip="Close session"
+        :aria-label="t('detached.closeSession')"
+        :data-tooltip="t('detached.closeSession')"
         @click.stop="closeDetached(s)"
         @keydown.enter.space.stop.prevent="closeDetached(s)"
       ><span class="mdi mdi-close"></span></span>
@@ -29,6 +29,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { useDetachedSessions } from "../composables/useDetachedSessions.ts";
 
 // SessionOpenHome.vue の「Detached Sessions」カテゴリの中身。行全体が Open/Adopt のボタン（RecentJobsList.vue と同じ）。

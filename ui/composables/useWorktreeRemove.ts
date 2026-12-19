@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { useApi } from "./useApi.ts";
 import { emit } from "../app-bridge.ts";
 import { buildActionResult } from "../utils/git-remote.ts";
@@ -12,9 +13,9 @@ export function useWorktreeRemove() {
     const { ok } = await apiDelete(wsEndpoint(workspace, "worktrees"), {
       body: { path: wt.path },
       checkStatus: true,
-      errorMessage: "Failed to remove worktree",
+      errorMessage: t("worktree.removeFailed"),
     });
-    if (ok) emit("git:actionResult", { wsName: workspace, result: buildActionResult("Worktree removed", worktreeConfirmLabel(wt)) });
+    if (ok) emit("git:actionResult", { wsName: workspace, result: buildActionResult(t("worktree.removed"), worktreeConfirmLabel(wt)) });
     return ok;
   }
 

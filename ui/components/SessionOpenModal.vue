@@ -5,7 +5,7 @@
     :title="modalTitle"
     :branch="modalBranch"
     :can-back="canNavigateBack"
-    close-label="Close open session"
+    :close-label="t('openSession.closeLabel')"
     @back="onBack"
     @close="close"
     @overlay="close"
@@ -16,6 +16,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { provideModalView } from "../composables/useModalView.ts";
 import ModalShell from "./ModalShell.vue";

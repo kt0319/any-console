@@ -3,26 +3,26 @@
     <div class="icon-picker-mode-row">
       <label class="icon-picker-mode-option">
         <input type="radio" name="icon-picker-mode" value="mdi" v-model="mode" @change="onModeChange" />
-        MDI Icon
+        {{ t("iconPicker.modeMdi") }}
       </label>
       <label class="icon-picker-mode-option">
         <input type="radio" name="icon-picker-mode" value="favicon" v-model="mode" @change="onModeChange" />
-        Favicon URL
+        {{ t("iconPicker.modeFavicon") }}
       </label>
       <label class="icon-picker-mode-option">
         <input type="radio" name="icon-picker-mode" value="image" v-model="mode" @change="onModeChange" />
-        Image
+        {{ t("iconPicker.modeImage") }}
       </label>
     </div>
 
     <template v-if="mode === 'mdi'">
-      <div class="icon-picker-section-label">Icon</div>
+      <div class="icon-picker-section-label">{{ t("iconPicker.sectionIcon") }}</div>
       <input
         ref="searchRef"
         v-model="searchQuery"
         type="text"
         class="form-input icon-picker-search"
-        placeholder="Search icons..."
+        :placeholder="t('iconPicker.searchPlaceholder')"
         autocomplete="off"
       />
       <div class="icon-picker-grid">
@@ -36,11 +36,11 @@
           :data-tooltip="name"
           @click="selectMdiIcon(`mdi-${name}`)"
         ><span :class="`mdi mdi-${name}`"></span></button>
-        <div v-if="gridModel.remaining > 0" class="icon-picker-more">and {{ gridModel.remaining }} more... use search to filter</div>
-        <div v-if="gridModel.items.length === 0" class="icon-picker-more">No matching icons</div>
+        <div v-if="gridModel.remaining > 0" class="icon-picker-more">{{ t("iconPicker.more", { count: gridModel.remaining }) }}</div>
+        <div v-if="gridModel.items.length === 0" class="icon-picker-more">{{ t("iconPicker.noMatch") }}</div>
       </div>
 
-      <div class="icon-picker-section-label">Color</div>
+      <div class="icon-picker-section-label">{{ t("iconPicker.sectionColor") }}</div>
       <div class="color-palette">
         <button
           v-for="preset in ICON_PRESET_COLORS"
@@ -57,7 +57,7 @@
     </template>
 
     <template v-else-if="mode === 'favicon'">
-      <div class="icon-picker-section-label">Favicon URL</div>
+      <div class="icon-picker-section-label">{{ t("iconPicker.modeFavicon") }}</div>
       <input
         v-model="faviconUrl"
         type="text"
@@ -69,9 +69,9 @@
     </template>
 
     <template v-else>
-      <div class="icon-picker-section-label">Image</div>
+      <div class="icon-picker-section-label">{{ t("iconPicker.modeImage") }}</div>
       <button type="button" class="icon-picker-upload-btn" @click="triggerUpload">
-        <span class="mdi mdi-image-plus"></span> Choose Image
+        <span class="mdi mdi-image-plus"></span> {{ t("iconPicker.chooseImage") }}
       </button>
       <input
         ref="uploadRef"
@@ -84,18 +84,19 @@
 
     <div class="icon-picker-footer">
       <span class="icon-picker-footer-preview" v-html="previewHtml"></span>
-      <button type="button" class="icon-picker-clear-btn" @click="clearAndClose">Clear</button>
+      <button type="button" class="icon-picker-clear-btn" @click="clearAndClose">{{ t("iconPicker.clear") }}</button>
       <button
         type="button"
         class="primary icon-picker-select-btn"
         :disabled="!canSubmit"
         @click="submit"
-      >Select</button>
+      >{{ t("iconPicker.select") }}</button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, ref, onMounted } from "vue";
 import { useModalView } from "../composables/useModalView.ts";
 import { useIconUpload } from "../composables/useIconUpload.ts";
@@ -107,7 +108,7 @@ import MDI_ICONS from "../data/mdi-icons.ts";
 import { ICON_PRESET_COLORS } from "../data/icon-preset-colors.ts";
 
 const { modalTitle, viewState, popView } = useModalView();
-modalTitle!.value = "Icon Picker";
+modalTitle!.value = t("iconPicker.title");
 
 const { readIconFile } = useIconUpload();
 

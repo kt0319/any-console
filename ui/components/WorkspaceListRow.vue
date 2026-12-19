@@ -5,19 +5,19 @@
         <span v-html="renderIconStr(ws.icon || 'mdi-console', ws.icon_color, 18)"></span>
         <span class="ws-list-header-text">
           <span class="ws-list-name">
-            <span v-if="ws.worktree" class="mdi mdi-file-tree ws-list-wt-icon" aria-label="worktree" data-tooltip="worktree"></span>
+            <span v-if="ws.worktree" class="mdi mdi-file-tree ws-list-wt-icon" :aria-label="t('workspaceRow.worktree')" :data-tooltip="t('workspaceRow.worktree')"></span>
             {{ ws.worktree ? workspaceDisplayName(ws) : ws.name }}
           </span>
           <span class="ws-list-branch">{{ ws.branch || '-' }}</span>
         </span>
       </button>
       <div class="ws-list-top-meta" @click.stop>
-        <button v-if="ws.is_git_repo && ws.clean === false" type="button" class="git-badge dirty" aria-label="Open changes" data-tooltip="Open changes" v-html="dirtyBadgeHtml(ws)" @click.stop="$emit('openChanges', ws)"></button>
+        <button v-if="ws.is_git_repo && ws.clean === false" type="button" class="git-badge dirty" :aria-label="t('workspaceRow.openChanges')" :data-tooltip="t('workspaceRow.openChanges')" v-html="dirtyBadgeHtml(ws)" @click.stop="$emit('openChanges', ws)"></button>
         <template v-if="ws.is_git_repo">
-          <GitActionBtn v-if="ws.behind > 0" icon="pull" title="Pull" :count="ws.behind" :running="isRunning(ws.name, 'pull')" btn-class="ws-list-mini-btn pull-btn has-count" @action="$emit('gitAction', ws, 'pull')" />
-          <GitActionBtn v-if="ws.ahead > 0" icon="push" title="Push" :count="ws.ahead" :running="isRunning(ws.name, pushActionFor(ws))" btn-class="ws-list-mini-btn push-btn has-count" @action="$emit('gitAction', ws, pushActionFor(ws))" />
+          <GitActionBtn v-if="ws.behind > 0" icon="pull" :title="t('git.pull')" :count="ws.behind" :running="isRunning(ws.name, 'pull')" btn-class="ws-list-mini-btn pull-btn has-count" @action="$emit('gitAction', ws, 'pull')" />
+          <GitActionBtn v-if="ws.ahead > 0" icon="push" :title="t('git.push')" :count="ws.ahead" :running="isRunning(ws.name, pushActionFor(ws))" btn-class="ws-list-mini-btn push-btn has-count" @action="$emit('gitAction', ws, pushActionFor(ws))" />
         </template>
-        <button type="button" class="ws-list-job-btn hover-bg-text" aria-label="Select job" data-tooltip="Select job" @click.stop="$emit('selectJob', ws)">
+        <button type="button" class="ws-list-job-btn hover-bg-text" :aria-label="t('workspaceRow.selectJob')" :data-tooltip="t('workspaceRow.selectJob')" @click.stop="$emit('selectJob', ws)">
           <span class="mdi mdi-play-circle-outline" aria-hidden="true"></span>
         </button>
       </div>
@@ -28,11 +28,11 @@
           <button type="button" class="ws-list-worktree-open hover-bg" @click="$emit('tap', wt)">
             <span class="ws-list-wt-icon-wrap">
               <span class="mdi mdi-file-tree ws-list-wt-child-icon"></span>
-              <span v-if="wt.clean === false" class="dirty-badge ws-list-wt-dirty" aria-label="uncommitted changes"></span>
+              <span v-if="wt.clean === false" class="dirty-badge ws-list-wt-dirty" :aria-label="t('workspaceRow.uncommittedChanges')"></span>
             </span>
             <span class="ws-list-worktree-branch">{{ worktreeBranchLabel(wt.worktree_branch || wt.branch) }}</span>
           </button>
-          <button type="button" class="ws-list-worktree-del" aria-label="Remove worktree" data-tooltip="Remove worktree" @click.stop="$emit('removeWorktree', ws, wt)">
+          <button type="button" class="ws-list-worktree-del" :aria-label="t('workspaceRow.removeWorktree')" :data-tooltip="t('workspaceRow.removeWorktree')" @click.stop="$emit('removeWorktree', ws, wt)">
             <span class="mdi mdi-delete-outline"></span>
           </button>
         </div>
@@ -42,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { type PropType } from "vue";
 import GitActionBtn from "./GitActionBtn.vue";
 import { renderIconStr } from "../utils/render-icon.ts";
