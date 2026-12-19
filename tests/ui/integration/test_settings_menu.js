@@ -25,8 +25,8 @@ describe("SettingsMenu: Preview Server のバッジ", () => {
     });
     await flushPromises();
     const item = wrapper.findAll("button").find((b) => /Preview Server|プレビューサーバ/.test(b.text()));
-    const badge = item.find(".settings-state-dot");
-    const result = { text: badge.attributes("aria-label"), on: badge.classes().includes("settings-state-dot-on") };
+    const badge = item.find(".state-checkbox");
+    const result = { text: badge.attributes("aria-label"), on: badge.classes().includes("state-checkbox-on") };
     wrapper.unmount();
     return result;
   }

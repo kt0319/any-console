@@ -26,7 +26,7 @@
             >
               <span :class="`mdi ${item.icon} screen-empty-menu-icon`"></span>
               <span class="screen-empty-menu-label">{{ item.label }}</span>
-              <span v-if="item.done" class="mdi mdi-check-circle screen-empty-menu-check" :aria-label="t('screenEmpty.setupDone')" :data-tooltip="t('screenEmpty.setupDone')"></span>
+              <StateCheckbox v-if="item.done" class="screen-empty-menu-check" on :label="t('screenEmpty.setupDone')" />
             </button>
           </template>
         </div>
@@ -76,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import StateCheckbox from "./StateCheckbox.vue";
 import { t } from "../utils/i18n.ts";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRecentJobs } from "../composables/useRecentJobs.ts";
@@ -350,9 +351,6 @@ function openTerminal() {
 
 .screen-empty-menu-check {
   margin-left: auto;
-  font-size: 16px;
-  color: var(--success);
-  flex-shrink: 0;
 }
 
 .screen-empty-menu-label {

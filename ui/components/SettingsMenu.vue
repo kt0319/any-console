@@ -28,15 +28,15 @@
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('CircleKeypadConfig')">
           <span class="mdi mdi-gesture-tap"></span> {{ t("settings.circleKeypad") }}
-          <SettingsStateDot :on="circleKeypad.enabled" />
+          <StateCheckbox class="settings-menu-state" :on="circleKeypad.enabled" :label="circleKeypad.enabled ? t('settings.on') : t('settings.off')" />
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('PreviewConfig')">
           <span class="mdi mdi-server"></span> {{ t("settings.previewServer") }}
-          <SettingsStateDot :on="previewEnabled" />
+          <StateCheckbox class="settings-menu-state" :on="previewEnabled" :label="previewEnabled ? t('settings.on') : t('settings.off')" />
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('NotificationConfig')">
           <span class="mdi mdi-bell-outline"></span> {{ t("settings.notifications") }}
-          <SettingsStateDot :on="isPushSubscribed" />
+          <StateCheckbox class="settings-menu-state" :on="isPushSubscribed" :label="isPushSubscribed ? t('settings.on') : t('settings.off')" />
         </button>
       </div>
 
@@ -67,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import SettingsStateDot from "./SettingsStateDot.vue";
+import StateCheckbox from "./StateCheckbox.vue";
 import { t } from "../utils/i18n.ts";
 import { ref, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
@@ -127,6 +127,10 @@ onMounted(async () => {
 
 /* .settings-menu-item / .settings-menu-version の見た目は
    ui/styles/settings-form.css（グローバル）で定義する。 */
+.settings-menu-state {
+  margin-left: auto;
+}
+
 .settings-menu-group .settings-menu-item:last-child {
   border-bottom: none;
 }
