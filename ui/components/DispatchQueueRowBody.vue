@@ -3,7 +3,7 @@
     <span v-if="outcome" class="dispatch-queue-recent-head">
       <span v-if="isDirectRunResult" class="mdi mdi-flash-outline dispatch-queue-direct" role="img" :aria-label="t('dispatch.directRun', { outcome: outcomeHint })" :data-tooltip="t('dispatch.directRunTooltip', { outcome: outcomeHint })"></span>
       <span v-else class="mdi" :class="outcomeIcon" role="img" :aria-label="outcomeHint" :data-tooltip="outcomeHint"></span>
-      <span class="dispatch-queue-ws">{{ headLabel }}</span>
+      <span v-if="headLabel" class="dispatch-queue-ws">{{ headLabel }}</span>
     </span>
     <span v-else-if="request.branch" class="dispatch-queue-ws">{{ request.branch }}</span>
     <span v-if="timeLabel" class="dispatch-queue-time" :data-tooltip="timeTooltip">
@@ -21,7 +21,7 @@ import { formatClockDateTime, formatMinutesAgo } from "../utils/format.ts";
 
 // Dispatch Queue 一覧の1行分の本文。ワークスペースは親タブで絞られているため、ワークスペース名・ジョブ名は出さない。
 // pending 行と履歴行で表示ルールを共有する。outcome がある時だけ先頭に結果アイコンを付ける。
-// アイコンの右にはブランチ → worktree → ジョブ名 → 結果ラベルの順で最初に取れたものを出す。
+// アイコンの右にはブランチ → worktree → ジョブ名の順で最初に取れたものを出す。
 
 const props = defineProps({
   request: { type: Object, required: true },
@@ -60,7 +60,7 @@ const outcomeLabel = computed(() => t(OUTCOME_LABEL_KEYS[props.outcome] || OUTCO
 
 const outcomeHint = computed(() => outcomeLabel.value.toLocaleLowerCase());
 
-const headLabel = computed(() => props.request.branch || props.request.worktree || props.jobLabel || outcomeLabel.value);
+const headLabel = computed(() => props.request.branch || props.request.worktree || props.jobLabel || "");
 
 const timeTooltip = computed(() => {
   const label = props.outcome ? t("dispatch.decidedAt") : t("dispatch.receivedAt");

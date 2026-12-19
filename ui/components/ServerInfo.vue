@@ -10,7 +10,10 @@
         <div v-for="(row, i) in section.rows" :key="i" class="si-row">
           <span class="si-label"><span v-if="row.warn" class="mdi mdi-alert si-warn" :aria-label="t('sysinfo.certNeedsAttention')" :data-tooltip="t('sysinfo.certNeedsAttention')"></span>{{ row.label }}</span>
           <span class="si-vals">
-            <span v-for="v in row.values" :key="v">{{ v }}</span>
+            <template v-for="v in row.values" :key="String(v)">
+              <StateCheckbox v-if="typeof v === 'boolean'" :on="v" :label="v ? t('sysinfo.yes') : t('sysinfo.no')" />
+              <span v-else>{{ v }}</span>
+            </template>
           </span>
         </div>
       </div>
@@ -71,6 +74,7 @@
 
 <script setup lang="ts">
 import { t, tp, tHtml } from "../utils/i18n.ts";
+import StateCheckbox from "./StateCheckbox.vue";
 import { ref, reactive, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
@@ -131,7 +135,7 @@ async function updApply() {
   }
   upd.applying = false;
 }
-type SiRow = { label: string, values: (string | number)[], warn?: boolean };
+type SiRow = { label: string, values: (string | number | boolean)[], warn?: boolean };
 type SiSection = {
   label: string,
   rows: SiRow[],
@@ -157,7 +161,7 @@ function parseBrowser(ua: string) {
   return ua.slice(0, 50);
 }
 
-const row = (label: string, value: string | number | undefined | null): SiRow => ({ label, values: [value ?? ""] });
+const row = (label: string, value: string | number | boolean | undefined | null): SiRow => ({ label, values: [value ?? ""] });
 
 function formatAuth(auth: Record<string, any> | null) {
   if (!auth) return "-";
@@ -225,9 +229,9 @@ async function load() {
         row(t("sysinfo.windowHeight"), t("sysinfo.windowHeightValue", { inner: Math.round(window.innerHeight), outer: Math.round(window.outerHeight) })),
         row(t("sysinfo.heightUnits"), readViewportUnitHeights()),
         row(t("sysinfo.bodyHeight"), `${Math.round(document.body.getBoundingClientRect().height)}`),
-        row(t("sysinfo.touch"), layoutStore.isTouchDevice ? t("sysinfo.yes") : t("sysinfo.no")),
-        row(t("sysinfo.pwa"), layoutStore.isPwa ? t("sysinfo.yes") : t("sysinfo.no")),
-        row(t("sysinfo.online"), navigator.onLine ? t("sysinfo.yes") : t("sysinfo.no")),
+        row(t("sysinfo.touch"), layoutStore.isTouchDevice),
+        row(t("sysinfo.pwa"), layoutStore.isPwa),
+        row(t("sysinfo.online"), navigator.onLine),
         row(t("sysinfo.language"), navigator.language),
       ],
     },

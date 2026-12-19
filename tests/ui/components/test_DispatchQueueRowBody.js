@@ -12,7 +12,6 @@ describe("DispatchQueueRowBody", () => {
   it("日本語では、結果のラベルと日時のツールチップが日本語になる", () => {
     setLocalePreference("ja");
     const wrapper = mount(DispatchQueueRowBody, { props: { request: { text: "echo hi" }, outcome: "failed" } });
-    expect(wrapper.find(".dispatch-queue-ws").text()).toBe("失敗");
     expect(wrapper.find(".dispatch-queue-recent-head .mdi").attributes("aria-label")).toBe("失敗");
     wrapper.unmount();
   });
@@ -33,13 +32,10 @@ describe("DispatchQueueRowBody", () => {
     wrapper.unmount();
   });
 
-  it.each([
-    ["executed", "Executed"],
-    ["failed", "Failed"],
-    ["discarded", "Discarded"],
-  ])("outcome=%s でブランチ指定が無い行は、アイコンの右に %s を出す", (outcome, label) => {
+  it.each(["executed", "failed", "discarded"])("outcome=%s でブランチ・worktree・ジョブが無い行は、結果をアイコンだけで示す（文字は出さない）", (outcome) => {
     const wrapper = mount(DispatchQueueRowBody, { props: { request: { text: "echo hi" }, outcome } });
-    expect(wrapper.find(".dispatch-queue-recent-head .dispatch-queue-ws").text()).toBe(label);
+    expect(wrapper.find(".dispatch-queue-recent-head .dispatch-queue-ws").exists()).toBe(false);
+    expect(wrapper.find(".dispatch-queue-recent-head .mdi").attributes("aria-label")).toBe(outcome);
   });
 
   it("ブランチ指定がある行はアイコンの右にブランチ名を出す", () => {

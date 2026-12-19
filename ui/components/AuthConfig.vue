@@ -4,14 +4,8 @@
     <template v-else>
       <div class="settings-category-head">
         <span class="settings-category-title">{{ tokenConfigured ? t("authConfig.replaceUserToken") : t("authConfig.userToken") }}</span>
-        <span v-if="enabled && tokenConfigured" class="security-token-status configured">
-          <span class="mdi mdi-check-circle"></span>
-          {{ t("authConfig.configured") }}
-        </span>
-        <span v-else-if="enabled" class="security-token-status missing">
-          <span class="mdi mdi-alert-circle-outline"></span>
-          {{ t("authConfig.notSet") }}
-        </span>
+        <StateCheckbox v-if="enabled && tokenConfigured" class="security-token-status configured" on :label="t('authConfig.configured')" />
+        <span v-else-if="enabled" class="security-token-status missing mdi mdi-alert-circle-outline" role="img" :aria-label="t('authConfig.notSet')" :data-tooltip="t('authConfig.notSet')"></span>
       </div>
       <label class="settings-item settings-toggle">
         <input type="checkbox" v-model="enabled" @change="onToggle" />
@@ -77,6 +71,7 @@
 
 <script setup lang="ts">
 import { t } from "../utils/i18n.ts";
+import StateCheckbox from "./StateCheckbox.vue";
 import { ref, onMounted } from "vue";
 import AuthDevicesSection from "./AuthDevicesSection.vue";
 import { useApi } from "../composables/useApi.ts";
@@ -236,14 +231,10 @@ onMounted(async () => {
 .settings-category-head .security-token-status {
   margin: 0;
   flex-shrink: 0;
-  font-size: 12px;
 }
 
-.security-token-status .mdi {
+.security-token-status.missing {
   font-size: 18px;
-  flex-shrink: 0;
+  color: var(--warning);
 }
-
-.security-token-status.configured { color: var(--accent); }
-.security-token-status.missing { color: var(--warning); }
 </style>
