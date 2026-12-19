@@ -147,7 +147,7 @@ describe("AuthConfig: API Tokens", () => {
     wrapper.unmount();
   });
 
-  it("scope の既定は dispatch で、direct を選んだときだけ回数・ワークスペースの入力が出る（期限は両方）", async () => {
+  it("scope の既定は dispatch で、direct / orchestrator を選んだときだけ回数・ワークスペースの入力が出る（期限は全スコープ）", async () => {
     stubFetch([
       [EP_SETTINGS_AUTH, "GET", () => jsonResponse({ auth_required: true })],
       ["/devices", "GET", () => jsonResponse([])],
@@ -158,7 +158,7 @@ describe("AuthConfig: API Tokens", () => {
     await flushPromises();
 
     const radios = wrapper.findAll('input[type="radio"]');
-    expect(radios.map((r) => r.element.value)).toEqual(["dispatch", "direct", "remote"]);
+    expect(radios.map((r) => r.element.value)).toEqual(["dispatch", "direct", "orchestrator"]);
     expect(radios[0].element.checked).toBe(true);
     expect(wrapper.find('input[type="datetime-local"]').exists()).toBe(true);
     expect(wrapper.find('input[type="number"]').exists()).toBe(false);
@@ -169,6 +169,10 @@ describe("AuthConfig: API Tokens", () => {
     const options = wrapper.findAll(".api-token-limits select option");
     expect(options.map((o) => o.text())).toEqual(["All workspaces", "proj", "other"]);
     expect(wrapper.findAll('.api-token-limits input[type="checkbox"]')).toHaveLength(0);
+
+    await radios[2].setValue(true);
+    expect(wrapper.find('input[type="number"]').exists()).toBe(true);
+    expect(wrapper.find(".api-token-limits select").exists()).toBe(true);
     wrapper.unmount();
   });
 

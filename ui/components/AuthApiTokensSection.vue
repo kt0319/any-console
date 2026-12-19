@@ -6,7 +6,7 @@
     <div class="settings-note" style="margin-bottom: 8px;">
       Scoped tokens for external integrations.
       <b>dispatch</b> tokens can only queue a request for approval on <code>POST /dispatch</code>. <b>direct</b> tokens run an agent job immediately there, in a new session on a worktree, within the limits below, and every run sends a push notification.
-      <b>remote</b> tokens read the open tabs and type anything into them, so they are as powerful as your user token. They only work from this machine and always expire (90 days by default).
+      <b>orchestrator</b> tokens do the same runs as direct, and also read the open tabs and type anything into them, within the workspace below. They only work from this machine and always expire (90 days by default).
     </div>
     <div class="api-token-form">
       <input
@@ -21,14 +21,14 @@
         <legend class="api-token-scope-legend">Scope</legend>
         <label class="form-check-label"><input v-model="newTokenScope" type="radio" value="dispatch" /> dispatch</label>
         <label class="form-check-label"><input v-model="newTokenScope" type="radio" value="direct" /> direct</label>
-        <label class="form-check-label"><input v-model="newTokenScope" type="radio" value="remote" /> remote</label>
+        <label class="form-check-label"><input v-model="newTokenScope" type="radio" value="orchestrator" /> orchestrator</label>
       </fieldset>
       <div class="api-token-limits">
         <label class="api-token-limit-row">
-          <span class="ws-settings-label">Expires at ({{ newTokenScope === "remote" ? "default 90 days" : "optional" }})</span>
+          <span class="ws-settings-label">Expires at ({{ newTokenScope === "orchestrator" ? "default 90 days" : "optional" }})</span>
           <input v-model="newTokenExpiresAt" type="datetime-local" class="form-input" />
         </label>
-        <template v-if="newTokenScope === 'direct'">
+        <template v-if="hasRunLimits">
           <label class="api-token-limit-row">
             <span class="ws-settings-label">Max runs per day (0 = unlimited)</span>
             <input v-model.number="newTokenMaxPerDay" type="number" min="0" step="1" class="form-input api-token-number" />
@@ -122,7 +122,8 @@ type ApiToken = {
 const workspaceStore = useWorkspaceStore();
 const workspaceNames = computed<string[]>(() => workspaceStore.allWorkspaces.map((w) => w.name));
 const DEFAULT_MAX_PER_DAY = 10;
-const newTokenScope = ref<"dispatch" | "direct" | "remote">("dispatch");
+const newTokenScope = ref<"dispatch" | "direct" | "orchestrator">("dispatch");
+const hasRunLimits = computed(() => newTokenScope.value === "direct" || newTokenScope.value === "orchestrator");
 const newTokenMaxPerDay = ref<number>(DEFAULT_MAX_PER_DAY);
 const newTokenExpiresAt = ref("");
 const newTokenWorkspace = ref("");
@@ -135,7 +136,7 @@ const expiresAtEpoch = computed(() => {
 const limitsValid = computed(() => {
   const expires = expiresAtEpoch.value;
   const expiresOk = expires === null || (!Number.isNaN(expires) && expires * 1000 > Date.now());
-  const maxOk = newTokenScope.value !== "direct"
+  const maxOk = !hasRunLimits.value
     || (Number.isInteger(newTokenMaxPerDay.value) && newTokenMaxPerDay.value >= 0);
   return maxOk && expiresOk;
 });
@@ -145,7 +146,7 @@ function tokenSub(t: ApiToken): string {
   const expires = t.expires_at
     ? `${t.expires_at * 1000 <= Date.now() ? "Expired" : "Expires"} ${formatClockDateTime(t.expires_at)}`
     : "No expiry";
-  if (t.scope !== "direct") return t.expires_at ? `${expires} · ${lastUsed}` : lastUsed;
+  if (t.scope !== "direct" && t.scope !== "orchestrator") return t.expires_at ? `${expires} · ${lastUsed}` : lastUsed;
   const workspaces = t.allowed_workspaces?.length ? t.allowed_workspaces.join(", ") : "all";
   const maxPerDay = t.max_per_day ?? DEFAULT_MAX_PER_DAY;
   const limit = maxPerDay === 0 ? "Unlimited runs" : `Max ${maxPerDay}/day`;
@@ -172,7 +173,7 @@ async function createApiToken() {
   creatingToken.value = true;
   const body: Record<string, unknown> = { name, scope: newTokenScope.value };
   if (expiresAtEpoch.value !== null) body.expires_at = expiresAtEpoch.value;
-  if (newTokenScope.value === "direct") {
+  if (hasRunLimits.value) {
     body.max_per_day = newTokenMaxPerDay.value;
     if (newTokenWorkspace.value) body.allowed_workspaces = [newTokenWorkspace.value];
   }

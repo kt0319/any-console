@@ -213,20 +213,20 @@ Keep the token in a file readable only by you. Be especially careful before plac
 | `403` | Workspace is not in the token's `allowed_workspaces` |
 | `429` | The token reached `max_per_day` |
 
-## Remote API
+## Orchestrator API
 
-`remote`-scope tokens (Settings > Auth) let a companion process **on the same machine** see the open tabs and type into them, e.g. a relay for a hardware remote.
+`orchestrator`-scope tokens (Settings > Auth) let an agent **on the same machine** drive other workspaces: start agent jobs (same rules and limits as `direct`, via `POST /dispatch`), see the open tabs and type into them. Everything is limited to the token's `allowed_workspaces`.
 
 | Endpoint | Description |
 |---|---|
-| `GET /remote/sessions` | `{"sessions": [{"id", "workspace", "job", "state"}]}` — `state` is `working` / `blocked` / `idle` |
-| `POST /remote/sessions/{id}/keys` | `{"text": "p", "enter": true}` types the string as is; `{"key": "Escape"}` sends a tmux key name |
+| `GET /orchestrator/sessions` | `{"sessions": [{"id", "workspace", "job", "state"}]}` — `state` is `working` / `blocked` / `idle`. Sessions outside `allowed_workspaces` are not listed |
+| `POST /orchestrator/sessions/{id}/keys` | `{"text": "p", "enter": true}` types the string as is; `{"key": "Escape"}` sends a tmux key name. `403` outside `allowed_workspaces` |
 
 ```bash
-curl -s http://127.0.0.1:8888/remote/sessions -H "Authorization: Bearer $(cat ~/.config/any-console/remote.token)"
+curl -s http://127.0.0.1:8888/orchestrator/sessions -H "Authorization: Bearer $(cat ~/.config/any-console/orchestrator.token)"
 ```
 
-A `remote` token can type any command, so treat it like your user token. Requests are rejected unless they come straight from this machine (loopback peer, loopback `Host`, no forwarding headers), the token always expires (90 days by default), and everything it sends is written to the server log. Use `https://` if the server itself serves TLS.
+Inside its workspaces an `orchestrator` token can type any command, so treat it like a shell. Requests are rejected unless they come straight from this machine (loopback peer, loopback `Host`, no forwarding headers), the token always expires (90 days by default), and everything it types is written to the server log. Use `https://` if the server itself serves TLS.
 
 ## HTTPS
 

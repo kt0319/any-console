@@ -430,6 +430,51 @@ async fn direct_token_is_limited_to_its_allowed_workspaces() {
 }
 
 #[tokio::test]
+async fn orchestrator_token_starts_jobs_like_direct_but_only_from_this_machine() {
+    if common::skip_if_no_tmux() {
+        return;
+    }
+    let front = spawn_front().await;
+    front.add_worktree("auto/ci-fix", "proj-wt");
+    let expires_at = now_epoch() + 3600;
+    let token_for = |workspaces: Vec<String>| {
+        front
+            .state
+            .auth
+            .create_orchestrator_api_token(
+                "boss",
+                &DirectTokenLimits {
+                    allowed_workspaces: Some(workspaces),
+                    ..Default::default()
+                },
+                expires_at,
+            )
+            .1
+    };
+
+    let outside = token_for(vec!["somewhere-else".to_string()]);
+    assert_eq!(front.dispatch(&outside, direct_body()).await.status(), 403);
+
+    let token = token_for(vec!["proj".to_string()]);
+    let proxied = common::client()
+        .post(front.url("/dispatch"))
+        .bearer_auth(&token)
+        .header("x-forwarded-for", "100.64.0.1")
+        .json(&direct_body())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(proxied.status(), 403);
+
+    let resp = front.dispatch(&token, direct_body()).await;
+    assert_eq!(resp.status(), 200);
+    let body: Value = resp.json().await.unwrap();
+    assert_eq!(body["status"], "executed");
+    let recent = front.state.dispatch.recent.lock().await;
+    assert_eq!(recent[0]["auth"], "direct:boss");
+}
+
+#[tokio::test]
 async fn direct_token_daily_limit_returns_429() {
     let front = spawn_front().await;
     let token = front.direct_token(

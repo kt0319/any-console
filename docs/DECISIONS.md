@@ -427,10 +427,18 @@
 
 ### 36. 同じマシンからのみ使える remote スコープのトークンで、タブの状態取得とキー送信を許可する
 
-- **Status**: Accepted
+- **Status**: Deprecated（2026-12 に orchestrator スコープへ置き換え。ADR 37）
 - **Date**: 2026-12
 - **Context**: ハードウェアのリモコン（esp-remote）から、開いているタブの状態を見て返事を送りたい。dispatch は承認キューに積むだけで状態を読めず（ADR 27）、direct は常に新しいセッションを起動する（ADR 34）ため、どちらでもできない。
 - **Decision**: 別スコープ `remote` を追加し、`GET /remote/sessions` と `POST /remote/sessions/{id}/keys` だけを許可する。送れる内容は任意の文字列と tmux のキー名で、制限しない。素のシェルのタブへ入力できる以上、権限はメイントークン相当とみなし、(1) 接続元が loopback で、`Host` も loopback、転送ヘッダが無いリクエストだけを受け付ける（Tailscale Serve 経由も接続元は loopback になるため、接続元だけでは判別できない）、(2) 有効期限を必ず持たせる（省略時 90 日）、(3) 送った内容をトークン名・セッションとともにログへ残す。端末側にはトークンを置かず、同じマシンの中継プロセスが持つ。
 - **Consequences**: 中継プロセスは any-console と同じマシンで動かす必要がある。転送ヘッダを付けず `Host` を書き換えるローカルの中継（開発サーバの proxy など）を 8888 に向けると、接続元の確認は通ってしまう（any-console のポートプレビューは自ポートを中継しない）。ログには送った文字列（先頭 200 文字）が残るため、秘密の値を送ると記録される。状態は要求のたびに hooks と manifest から判定するので、エージェントではないタブは常に idle になる。
 - **Alternatives considered**: **送れるキーを固定する** — 権限は小さくなるが、短い指示を自由に返せないため採らなかった。**エージェントのタブに限る** — エージェントはシェルを実行できる（Claude Code の `!` など）ので、権限の上限は変わらない。**メイントークンを中継に渡す** — 個別に失効できず、期限も接続元の制限も掛けられない。
 
+### 37. remote スコープを orchestrator スコープへ置き換え、起動・状態取得・キー送信を範囲つきの1トークンにまとめる
+
+- **Status**: Accepted（ADR 36 を置き換える）
+- **Date**: 2026-12
+- **Context**: 複数のワークスペースを束ね、指示だけで子のエージェントを進める司令塔（orchestrator）には、起動（direct。ADR 34）・タブの状態取得・キー送信（remote。ADR 36）の3つが要る。2 つのトークンに分かれていると、司令塔に渡す鍵が増える。remote は範囲を絞れず権限がメイントークン相当で、司令塔に持たせるには広すぎた。remote を使う利用者は居なかった。
+- **Decision**: `remote` スコープを廃止し、`orchestrator` スコープに置き換える（互換や移行は設けない）。(1) `POST /dispatch` は direct と同じ検証・制限（`direct: true`・agent ジョブ・worktree 必須・新規セッションのみ・1日の上限・期限・`allowed_workspaces`）で起動する。履歴の `auth` は `direct:<トークン名>` のまま。(2) `GET /orchestrator/sessions` と `POST /orchestrator/sessions/{id}/keys`（ADR 36 の API をパスだけ変えて引き継ぐ）は、`allowed_workspaces` の範囲内のセッションだけを見せ、送れるようにする。範囲外のキー送信は 403。範囲が未指定なら全セッション。(3) 接続元の制限（loopback の接続元・`Host`・転送ヘッダ無し）は起動も含めて全操作に適用する。(4) 有効期限は必須（省略時 90 日）。(5) 送った内容はトークン名・セッションとともにログへ残す。
+- **Consequences**: 司令塔の鍵が1つになり、範囲外のワークスペースへの起動・閲覧・入力が `allowed_workspaces` でサーバ側から止まる。範囲内のワークスペースでは、キー送信がシェルへの入力と同等の権限になる点は ADR 36 と同じで、`allowed_workspaces` は OS の隔離ではない。ワークスペースを持たないセッション（素の tmux）は、範囲を指定したトークンからは見えない。`/remote/*` は削除した（破壊的変更）。auth.json に `scope: "remote"` のトークンが残っていても認証は通らず、Settings > Auth の一覧から Revoke で消す。
+- **Alternatives considered**: **remote と direct を別のまま司令塔に2つ渡す** — 鍵が増え、remote は範囲を絞れない。**メイントークンを司令塔に渡す** — 全 API が解錠される（ADR 3）。**remote を残して orchestrator を足す** — 利用者が居ないスコープが残り、認証の分岐が増える。

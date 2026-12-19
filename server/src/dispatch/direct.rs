@@ -2,7 +2,7 @@
 
 use super::*;
 
-fn workspace_allowed(state: &AppState, requested: &str, allowed: &[String]) -> bool {
+pub(crate) fn workspace_allowed(state: &AppState, requested: &str, allowed: &[String]) -> bool {
     if allowed.iter().any(|w| w == requested) {
         return true;
     }
