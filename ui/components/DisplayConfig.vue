@@ -5,6 +5,13 @@
       {{ t("display.deviceOnly") }}
     </div>
     <div class="settings-item">
+      <label class="settings-item-label" for="display-language-select">{{ t("language.title") }}</label>
+      <select id="display-language-select" class="form-input" :value="localePreference" @change="setLocalePreference(($event.target as HTMLSelectElement).value as LocalePreference)">
+        <option v-for="option in languageOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+      </select>
+      <span class="settings-note">{{ t("language.hint") }}</span>
+    </div>
+    <div class="settings-item">
       <span class="settings-item-label">{{ t("display.wideScreen") }}</span>
       <span class="settings-note">{{ t("display.wideAppliesTo", { width: MOBILE_BREAKPOINT_PX }) }}</span>
       <div class="display-settings-field">
@@ -82,7 +89,8 @@
 </template>
 
 <script setup lang="ts">
-import { t } from "../utils/i18n.ts";
+import { t, useLocale, setLocalePreference, SUPPORTED_LOCALES, LOCALE_LABELS } from "../utils/i18n.ts";
+import type { LocalePreference } from "../utils/i18n.ts";
 import { computed, onMounted, ref } from "vue";
 import DisplayToggleChoice from "./DisplayToggleChoice.vue";
 import { useDebugMode, useDebugLevels } from "../composables/useDebugMode.ts";
@@ -102,6 +110,12 @@ const { modalTitle } = useModalView();
 const debugMode = useDebugMode();
 const debugLevels = useDebugLevels();
 const layoutPrefs = useLayoutPrefs();
+const { preference: localePreference } = useLocale();
+
+const languageOptions = computed<{ value: LocalePreference, label: string }[]>(() => [
+  { value: "auto", label: t("language.auto") },
+  ...SUPPORTED_LOCALES.map((value) => ({ value, label: LOCALE_LABELS[value] })),
+]);
 
 const infoPillConfig = useInfoPillConfigStore();
 if (!infoPillConfig.loaded) infoPillConfig.load();
