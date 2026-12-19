@@ -7,6 +7,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import SettingsMenu from "../../../ui/components/SettingsMenu.vue";
 import { EP_SETTINGS_PREVIEW } from "../../../ui/utils/endpoints.ts";
+import { setLocalePreference } from "../../../ui/utils/i18n.ts";
 
 describe("SettingsMenu: Preview Server のバッジ", () => {
   function stubFetch(preview) {
@@ -23,9 +24,9 @@ describe("SettingsMenu: Preview Server のバッジ", () => {
       global: { provide: { modalTitle: ref(""), modalBranch: ref(""), pushView: () => {}, popView: () => {}, updateViewState: () => {} } },
     });
     await flushPromises();
-    const item = wrapper.findAll("button").find((b) => b.text().includes("Preview Server"));
-    const badge = item.find(".settings-menu-version");
-    const result = { text: badge.text(), on: badge.classes().includes("settings-menu-version-on") };
+    const item = wrapper.findAll("button").find((b) => /Preview Server|プレビューサーバ/.test(b.text()));
+    const badge = item.find(".settings-state-dot");
+    const result = { text: badge.attributes("aria-label"), on: badge.classes().includes("settings-state-dot-on") };
     wrapper.unmount();
     return result;
   }
@@ -44,5 +45,15 @@ describe("SettingsMenu: Preview Server のバッジ", () => {
   it("無効なら、HTTPS が有効でも Off", async () => {
     stubFetch({ enabled: false, https: true });
     expect(await previewBadge()).toEqual({ text: "Off", on: false });
+  });
+
+  it("日本語では、読み上げ用のラベルが「有効」「無効」になる", async () => {
+    setLocalePreference("ja");
+    try {
+      stubFetch({ enabled: true, https: false });
+      expect(await previewBadge()).toEqual({ text: "有効", on: true });
+    } finally {
+      setLocalePreference("en");
+    }
   });
 });

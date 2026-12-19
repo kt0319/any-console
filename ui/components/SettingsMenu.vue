@@ -28,15 +28,15 @@
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('CircleKeypadConfig')">
           <span class="mdi mdi-gesture-tap"></span> {{ t("settings.circleKeypad") }}
-          <span class="settings-menu-version" :class="{ 'settings-menu-version-on': circleKeypad.enabled }">{{ circleKeypad.enabled ? t("settings.on") : t("settings.off") }}</span>
+          <SettingsStateDot :on="circleKeypad.enabled" />
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('PreviewConfig')">
           <span class="mdi mdi-server"></span> {{ t("settings.previewServer") }}
-          <span class="settings-menu-version" :class="{ 'settings-menu-version-on': previewEnabled }">{{ previewEnabled ? t("settings.on") : t("settings.off") }}</span>
+          <SettingsStateDot :on="previewEnabled" />
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('NotificationConfig')">
           <span class="mdi mdi-bell-outline"></span> {{ t("settings.notifications") }}
-          <span class="settings-menu-version" :class="{ 'settings-menu-version-on': isPushSubscribed }">{{ isPushSubscribed ? t("settings.on") : t("settings.off") }}</span>
+          <SettingsStateDot :on="isPushSubscribed" />
         </button>
       </div>
 
@@ -67,6 +67,7 @@
 </template>
 
 <script setup lang="ts">
+import SettingsStateDot from "./SettingsStateDot.vue";
 import { t } from "../utils/i18n.ts";
 import { ref, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
@@ -147,7 +148,4 @@ onMounted(async () => {
   font-size: 14px;
 }
 
-.settings-menu-version-on {
-  color: var(--accent);
-}
 </style>
