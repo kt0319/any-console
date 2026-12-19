@@ -72,8 +72,8 @@ Launch it from there from now on, not from a Safari tab.
 ## 3. Enable notifications (optional but recommended)
 
 Once installed as an app (step 2 is required first — push notifications
-don't work from a regular Safari tab on iOS), the Setup checklist shows
-**Enable notifications**. Tap it and accept the system permission prompt.
+don't work from a regular Safari tab on iOS), turn on push notifications from
+the notification settings and accept the system permission prompt.
 
 You'll now get a push notification when an agent session is waiting for
 your input (a permission prompt, a blocked command), when a dispatch
@@ -97,8 +97,7 @@ app open.
 - **"Install as app" / notifications don't show up** — confirm you're on
   `https://` (not `http://`) and that `tailscale serve` is running on the
   host (`tailscale serve status`).
-- **"Enable notifications" is missing from the checklist** — it is hidden
-  when the notification permission was previously denied. Allow
+- **Notifications can't be enabled** — the notification permission may have been denied. Allow
   notifications for the installed app from iOS **Settings →
   Notifications**, or remove the Home Screen app and add it again, then
   relaunch.

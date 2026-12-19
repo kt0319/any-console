@@ -86,9 +86,7 @@ import { certExpiryStatus } from "../utils/cert-expiry.ts";
 import { globalShortcutLabel as formatGlobalShortcutLabel, isMobileUserAgent } from "../utils/device.ts";
 import { EP_SYSTEM_INFO, EP_SETTINGS_AUTH, EP_DEVICES } from "../utils/endpoints.ts";
 import { useLayoutStore } from "../stores/layout.ts";
-import { usePushNotification } from "../composables/usePushNotification.ts";
 import { usePwaInstall } from "../composables/usePwaInstall.ts";
-import { useToast } from "../composables/useToast.ts";
 import { SCREEN_EMPTY_PINNED_JOBS_MAX } from "../utils/constants.ts";
 import StatusOverlay from "./StatusOverlay.vue";
 import RecentJobsList from "./RecentJobsList.vue";
@@ -123,14 +121,6 @@ const donePwaInstall = computed(() => layoutStore.isPwa);
 
 const { promptInstall } = usePwaInstall();
 
-// PWA未インストールの間はブラウザ通知の信頼性が低いため、インストール後に出す。
-const push = usePushNotification();
-const toast = useToast();
-const eligibleEnableNotifications = computed(() =>
-  layoutStore.isPwa && push.isSupported && push.permission.value !== "denied"
-);
-const doneEnableNotifications = computed(() => push.isSubscribed.value);
-
 const eligibleGhAuth = computed(() => true);
 const doneGhAuth = computed(() => serverInfo.value?.gh_authenticated === true);
 
@@ -152,7 +142,6 @@ const setupItems = computed(() => [
   { eligible: eligibleCertExpiry.value, done: doneCertExpiry.value, icon: "mdi-certificate-outline", label: "HTTPS certificate", onClick: showCertExpiry },
   { eligible: eligiblePwaInstall.value, done: donePwaInstall.value, icon: "mdi-cellphone-arrow-down", label: "Install as app", onClick: installPwa },
   { eligible: eligiblePhonePairing.value, done: donePhonePairing.value, icon: "mdi-cellphone", label: "Open on your phone", onClick: openPhonePairing },
-  { eligible: eligibleEnableNotifications.value, done: doneEnableNotifications.value, icon: "mdi-bell-outline", label: "Enable notifications", onClick: enableNotifications },
   { eligible: eligibleFullDiskAccess.value, done: doneFullDiskAccess.value, icon: "mdi-folder-key-outline", label: "Full Disk Access", onClick: showFullDiskAccessInstructions },
   { eligible: eligibleGhAuth.value, done: doneGhAuth.value, icon: "mdi-github", label: "Log in to GitHub CLI", onClick: showGhAuthInstructions },
 ].filter((item) => item.eligible));
@@ -167,7 +156,7 @@ watch(allSetupDone, (done) => { setupExpanded.value = !done; });
 
 onMounted(async () => {
   loadRecentJobs();
-  await Promise.all([push.init(), loadServerInfo(), loadPhonePairingEligibility()]);
+  await Promise.all([loadServerInfo(), loadPhonePairingEligibility()]);
   setupExpanded.value = !allSetupDone.value;
   setupChecked.value = true;
 });
@@ -245,11 +234,6 @@ async function installPwa() {
     ? "Tap the Share icon, then \"Add to Home Screen\"."
     : "Open your browser's menu and choose \"Install\" (or \"Add to Home Screen\").";
   await confirm(instructions, { ok: { label: "Got it" } });
-}
-
-async function enableNotifications() {
-  const result = await push.subscribe();
-  if (!result.ok) toast.error(result.message);
 }
 
 function openTerminal() {
