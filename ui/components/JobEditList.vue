@@ -1,9 +1,9 @@
 <template>
   <div class="modal-scroll-body edit-jobs">
     <button type="button" class="list-outline-btn" @click="addJob">
-      <span class="mdi mdi-plus" aria-hidden="true"></span> Add job
+      <span class="mdi mdi-plus" aria-hidden="true"></span> {{ t("jobEdit.add") }}
     </button>
-    <div v-if="isLoading" class="workspace-list-empty loading-dots">Loading</div>
+    <div v-if="isLoading" class="workspace-list-empty loading-dots">{{ t("common.loadingDots") }}</div>
     <template v-else>
       <section v-for="category in categories" :key="category.key">
         <div class="ws-group-header">
@@ -17,11 +17,11 @@
           <component :is="job.builtin ? 'div' : 'button'" :type="job.builtin ? undefined : 'button'" class="job-item" :class="{ 'edit-job-builtin': job.builtin }" @click="editJob(category.workspace, job)">
             <span class="job-item-icon" v-html="renderIconStr(job.icon || 'mdi-play', job.icon_color, 18)"></span>
             <span class="job-item-label">{{ job.label || job.name }}</span>
-            <span v-if="job.default" class="job-default-badge" data-tooltip="Runs when a workspace is tapped">default</span>
+            <span v-if="job.default" class="job-default-badge" :data-tooltip="t('jobEdit.defaultTooltip')">{{ t("jobEdit.defaultBadge") }}</span>
           </component>
         </div>
       </section>
-      <div v-if="categories.length === 0" class="workspace-list-empty">No jobs to display</div>
+      <div v-if="categories.length === 0" class="workspace-list-empty">{{ t("jobEdit.none") }}</div>
     </template>
   </div>
 </template>
@@ -75,7 +75,7 @@ const customGlobalJobs = computed(() =>
 // デフォルトジョブが無いとき、ワークスペースのタップは素のターミナルを開く（SessionOpenHome.vue の tapWorkspace）。
 const terminalJob = computed<Job>(() => ({
   name: "terminal",
-  label: "Terminal",
+  label: t("common.terminalJob"),
   icon: "mdi-console",
   builtin: true,
   default: !customGlobalJobs.value.some((job) => job.default),
@@ -87,7 +87,7 @@ const globalJobs = computed(() => [terminalJob.value, ...customGlobalJobs.value]
 // ワークスペース単位にはワークスペース固有のジョブだけを出し、共通ジョブは別カテゴリで出す。
 // ジョブがあるカテゴリだけ表示する。
 const categories = computed(() => [
-  { key: "global", collapseKey: "job:global", title: "Global", icon: GLOBAL_JOB_ICON, iconColor: "", workspace: null as Record<string, any> | null, jobs: globalJobs.value },
+  { key: "global", collapseKey: "job:global", title: t("jobEdit.global"), icon: GLOBAL_JOB_ICON, iconColor: "", workspace: null as Record<string, any> | null, jobs: globalJobs.value },
   ...workspaceStore.allWorkspaces.map((workspace) => ({
     key: workspace.name,
     collapseKey: `job:${workspace.name}`,

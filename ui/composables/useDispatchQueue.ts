@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { ref } from "vue";
 import { useApi } from "./useApi.ts";
 import { useConfirm } from "./useConfirm.ts";
@@ -79,7 +80,7 @@ export function useDispatchQueue() {
     const { ok, data } = await apiPost(dispatchDecisionPath(id), {
       executed: true,
       ...overrides,
-    }, { errorMessage: "Failed to run dispatch" });
+    }, { errorMessage: t("dispatch.runFailed") });
     if (!ok) return false;
     // WS ブロードキャストでも消えるが、切断中でも一覧へ即時反映する。
     removeFromQueue(id);
@@ -91,15 +92,15 @@ export function useDispatchQueue() {
   // pending の item のみ対象。
   async function rejectItem(id: string): Promise<boolean> {
     const { ok } = await apiPost(dispatchDecisionPath(id), { executed: false },
-      { errorMessage: "Failed to discard dispatch (it may have already been decided elsewhere)" });
+      { errorMessage: t("dispatch.discardFailed") });
     if (ok) removeFromQueue(id);
     return ok;
   }
 
   async function discardItem(id: string, label: string): Promise<boolean> {
-    if (!await confirm(`Discard dispatch for "${label}"? This cannot be undone.`)) return false;
+    if (!await confirm(t("dispatch.discardConfirm", { label }))) return false;
     const ok = await rejectItem(id);
-    if (ok) toast.success(`Dispatch discarded (${label})`);
+    if (ok) toast.success(t("dispatch.discarded", { label }));
     return ok;
   }
 

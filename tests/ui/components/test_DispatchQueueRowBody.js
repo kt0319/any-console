@@ -1,11 +1,22 @@
 // @vitest-environment happy-dom
 // @ts-check
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import DispatchQueueRowBody from "../../../ui/components/DispatchQueueRowBody.vue";
+import { setLocalePreference } from "../../../ui/utils/i18n.ts";
 import { expectNoA11yViolations } from "./axe-helper.js";
 
 describe("DispatchQueueRowBody", () => {
+  afterEach(() => setLocalePreference("en"));
+
+  it("日本語では、結果のラベルと日時のツールチップが日本語になる", () => {
+    setLocalePreference("ja");
+    const wrapper = mount(DispatchQueueRowBody, { props: { request: { text: "echo hi" }, outcome: "failed" } });
+    expect(wrapper.find(".dispatch-queue-ws").text()).toBe("失敗");
+    expect(wrapper.find(".dispatch-queue-recent-head .mdi").attributes("aria-label")).toBe("失敗");
+    wrapper.unmount();
+  });
+
   it.each([
     ["executed", "mdi-check-circle-outline"],
     ["failed", "mdi-alert-circle-outline"],

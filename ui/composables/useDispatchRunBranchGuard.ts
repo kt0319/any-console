@@ -1,3 +1,4 @@
+import { t, tp } from "../utils/i18n.ts";
 import { computed, type ComputedRef, type Ref } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { excludeCurrentBranch } from "../utils/git.ts";
@@ -50,7 +51,7 @@ export function useDispatchRunBranchGuard(options: {
     if (branchesState.value.status !== "ready") return "";
     const target = branch.value.trim();
     if (!target || localBranches.value.includes(target) || remoteOnlyBranches.value.includes(target)) return "";
-    return `Branch "${target}" does not exist in this workspace.`;
+    return t("dispatch.missingBranch", { name: target });
   });
 
   const isSwitchingBranch = computed(() => {
@@ -63,13 +64,13 @@ export function useDispatchRunBranchGuard(options: {
   const selectableRemoteBranches = computed(() => (createMode.value === "" ? remoteOnlyBranches.value : []));
   const currentBranchLabel = computed(() => {
     const current = currentBranchName.value;
-    return current ? `${current} (current)` : "(current branch)";
+    return current ? t("dispatch.currentBranchNamed", { name: current }) : t("dispatch.currentBranch");
   });
   const workspaceChangedFiles = computed(() => targetWorkspaceEntry.value?.changed_files || 0);
   const dirtyBlockReason = computed(() => {
     if (!isSwitchingBranch.value || workspaceChangedFiles.value <= 0) return "";
     const n = workspaceChangedFiles.value;
-    return `Workspace has uncommitted changes (${n} file${n === 1 ? "" : "s"}). Commit or stash them, or clear the branch to run on the current branch.`;
+    return tp("dispatch.dirtyWorkspace", n);
   });
 
   return {

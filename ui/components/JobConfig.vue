@@ -2,62 +2,57 @@
   <div class="modal-scroll-body">
     <div class="ws-settings-section">
       <div v-if="isNew" class="ws-settings-row">
-        <span class="ws-settings-label">Scope</span>
+        <span class="ws-settings-label">{{ t("jobConfig.scope") }}</span>
         <select v-model="scopeSelection" class="form-input">
-          <option value="">(Common job)</option>
+          <option value="">{{ t("jobConfig.commonJob") }}</option>
           <option v-for="w in workspaceOptions" :key="w.name" :value="w.name">{{ w.name }}</option>
         </select>
       </div>
       <div class="ws-settings-row">
-        <span class="ws-settings-label">Label</span>
-        <input type="text" class="form-input" v-model="form.label" placeholder="Display name" autocomplete="off" />
+        <span class="ws-settings-label">{{ t("jobConfig.label") }}</span>
+        <input type="text" class="form-input" v-model="form.label" :placeholder="t('jobConfig.displayName')" autocomplete="off" />
       </div>
       <div class="ws-settings-row">
-        <span class="ws-settings-label">Icon</span>
+        <span class="ws-settings-label">{{ t("jobConfig.icon") }}</span>
         <button type="button" class="icon-select-btn" @click="openIconPicker">
           <span class="icon-select-preview">
             <span v-html="renderIconStr(form.icon || 'mdi-play', form.icon_color, 18)"></span>
-            <span class="icon-select-label">{{ form.icon || 'Default' }}</span>
+            <span class="icon-select-label">{{ form.icon || t('jobConfig.default') }}</span>
           </span>
         </button>
       </div>
       <div class="ws-settings-row ws-settings-row-stack">
-        <span class="ws-settings-label">Command</span>
-        <textarea class="form-input job-command-input" v-model="form.command" placeholder="Command to execute (multi-line shell script supported)" autocomplete="off" rows="3" spellcheck="false"></textarea>
-        <div class="job-command-hint">
-          Use <code v-text="'[[name]]'"></code> to prompt for a value at launch
-          (e.g. <code v-text="'claude [[prompt]]'"></code>). Values are quoted automatically.
-        </div>
+        <span class="ws-settings-label">{{ t("jobConfig.command") }}</span>
+        <textarea class="form-input job-command-input" v-model="form.command" :placeholder="t('jobConfig.commandPlaceholder')" autocomplete="off" rows="3" spellcheck="false"></textarea>
+        <div class="job-command-hint" v-html="tHtml('jobConfig.commandHint')"></div>
       </div>
       <div class="job-section-divider"></div>
       <div class="ws-settings-row" style="gap:8px">
-        <label class="form-check-label"><input type="checkbox" class="form-checkbox" v-model="form.confirm" /> Confirm dialog</label>
-        <label class="form-check-label"><input type="checkbox" class="form-checkbox" v-model="form.detached" /> Run detached</label>
+        <label class="form-check-label"><input type="checkbox" class="form-checkbox" v-model="form.confirm" /> {{ t("jobConfig.confirmDialog") }}</label>
+        <label class="form-check-label"><input type="checkbox" class="form-checkbox" v-model="form.detached" /> {{ t("jobConfig.runDetached") }}</label>
       </div>
       <div v-if="isCommon" class="ws-settings-row ws-settings-row-stack">
-        <label class="form-check-label"><input type="checkbox" class="form-checkbox" v-model="form.default" /> Default job</label>
-        <div class="job-command-hint">Tapping a workspace in Open Session runs this job there. Only one job can be the default.</div>
+        <label class="form-check-label"><input type="checkbox" class="form-checkbox" v-model="form.default" /> {{ t("jobConfig.defaultJob") }}</label>
+        <div class="job-command-hint">{{ t("jobConfig.defaultJobHint") }}</div>
       </div>
       <div class="ws-settings-row ws-settings-row-stack">
-        <span class="ws-settings-label">Notify phrase <span class="job-label-note">(PWA only)</span></span>
+        <span class="ws-settings-label">{{ t("jobConfig.notifyPhrase") }} <span class="job-label-note">{{ t("jobConfig.notifyPhraseNote") }}</span></span>
         <input type="text" class="form-input" v-model="form.notify_phrase"
-          placeholder="Phrase to watch in output" spellcheck="false" autocomplete="off" />
+          :placeholder="t('jobConfig.notifyPlaceholder')" spellcheck="false" autocomplete="off" />
         <div class="notify-phrase-hint">
-          Push notification when this phrase appears in output
-          (delay configurable in Notifications settings).
-          e.g. {{ NOTIFY_EXAMPLES.join(", ") }}
+          {{ t("jobConfig.notifyHint", { examples: NOTIFY_EXAMPLES.join(", ") }) }}
         </div>
       </div>
       <div class="ws-settings-row" style="gap:8px">
         <button type="button" class="primary" :disabled="saving" @click="saveJob">
-          {{ saving ? 'Saving...' : 'Save' }}
+          {{ saving ? t("common.saving") : t("common.save") }}
         </button>
       </div>
       <div v-if="formError" class="job-config-error">{{ formError }}</div>
       <div v-if="!isNew" class="ws-settings-row ws-delete-row">
         <button type="button" class="ws-delete-btn" @click="deleteJob">
           <span class="mdi mdi-delete-outline"></span>
-          Delete Job
+          {{ t("jobConfig.delete") }}
         </button>
       </div>
     </div>
@@ -66,7 +61,7 @@
 
 <script setup lang="ts">
 import { extractApiError } from "../utils/api-error.ts";
-import { t } from "../utils/i18n.ts";
+import { t, tHtml } from "../utils/i18n.ts";
 import { ref, computed, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { useModalView } from "../composables/useModalView.ts";
@@ -156,12 +151,12 @@ function openIconPicker() {
 }
 
 onMounted(() => {
-  modalTitle.value = isNew ? "Add Job" : "Edit Job";
+  modalTitle.value = isNew ? t("jobConfig.addTitle") : t("jobConfig.editTitle");
 });
 
 async function saveJob() {
   const f = form.value;
-  if (!f.command.trim()) { formError.value = "Please enter a command"; return; }
+  if (!f.command.trim()) { formError.value = t("jobConfig.commandRequired"); return; }
   saving.value = true;
   formError.value = "";
   try {
@@ -182,7 +177,7 @@ async function saveJob() {
       formError.value = extractApiError(data, t("common.saveFailed"));
     } else {
       popView(true);
-      toast.success(`Saved "${f.label.trim() || jobEntry?.name || f.command.trim()}"`);
+      toast.success(t("jobConfig.saved", { label: f.label.trim() || jobEntry?.name || f.command.trim() }));
     }
   } catch (e) {
     formError.value = e.message || t("common.errorOccurred");
@@ -194,13 +189,13 @@ async function saveJob() {
 async function deleteJob() {
   if (isNew || !jobEntry) return;
   const label = jobEntry.job.label || jobEntry.name;
-  if (!await confirmIrreversible(confirm, `Delete job "${label}"?`)) return;
+  if (!await confirmIrreversible(confirm, t("jobConfig.deleteConfirm", { label }))) return;
   const baseUrl = isCommon.value ? EP_COMMON_JOBS : workspaceApiPath(workspaceName.value, "/jobs");
   const url = `${baseUrl}/${encodeURIComponent(jobEntry.name)}`;
   const { ok, data } = await apiDelete(url, { errorMessage: t("common.deleteFailed") });
   if (ok) {
     popView(true);
-    toast.info(`Deleted "${label}"`);
+    toast.info(t("jobConfig.deleted", { label }));
   } else if (data?.detail) {
     formError.value = data.detail;
   }

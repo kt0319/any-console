@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { computed, ref, watch, type Ref } from "vue";
 import { useApi } from "./useApi.ts";
 import { type AsyncState, asyncError, asyncIdle, asyncLoading, asyncReady, asyncValueOr } from "../utils/async-state.ts";
@@ -33,7 +34,7 @@ export function useDispatchRunOptions(options: {
     if (superseded) return;
     jobsState.value = res.ok && res.data
       ? asyncReady(Object.entries(res.data as Record<string, any>).map(([key, def]) => ({ key, label: def.label || key })))
-      : asyncError("Failed to load jobs");
+      : asyncError(t("dispatch.loadJobsFailed"));
     if (options.selectedJob.value !== "terminal" && !jobs.value.some((j) => j.key === options.selectedJob.value)) {
       options.selectedJob.value = "terminal";
     }
@@ -53,7 +54,7 @@ export function useDispatchRunOptions(options: {
       const rest = res.data.filter((b) => !b.current).map((b) => b.name);
       branchesState.value = asyncReady(current ? [current.name, ...rest] : rest);
     } else {
-      branchesState.value = asyncError("Failed to load branches");
+      branchesState.value = asyncError(t("dispatch.loadBranchesFailed"));
     }
     if (options.baseBranch.value && !localBranches.value.includes(options.baseBranch.value)) {
       options.baseBranch.value = "";

@@ -4,7 +4,7 @@
       <div class="job-item-row hover-bg">
         <button type="button" class="job-item" @click="openTerminal">
           <span class="mdi mdi-console job-item-icon" aria-hidden="true"></span>
-          <span class="job-item-label">Terminal</span>
+          <span class="job-item-label">{{ t("common.terminalJob") }}</span>
         </button>
       </div>
       <template v-for="section in jobSections" :key="section.keyPrefix">
@@ -21,7 +21,7 @@
             <span class="job-item-icon" v-html="renderIconStr(job.icon || 'mdi-play', job.icon_color, 18)"></span>
             <span class="job-item-label">{{ job.label || job.name }}</span>
           </button>
-          <button v-if="props.editMode" type="button" class="job-item-edit-btn" data-tooltip="Edit" aria-label="Edit" @click.stop="startEditJob(job, section.isCommon)">
+          <button v-if="props.editMode" type="button" class="job-item-edit-btn" :data-tooltip="t('common.edit')" :aria-label="t('common.edit')" @click.stop="startEditJob(job, section.isCommon)">
             <span class="mdi mdi-pencil-outline" aria-hidden="true"></span>
           </button>
         </div>
@@ -31,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, computed, inject, onMounted, watch } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useRecentJobs } from "../composables/useRecentJobs.ts";
@@ -80,7 +81,7 @@ const localJobs = ref<Job[]>([]);
 
 const jobSections = computed(() => [
   { keyPrefix: "c-", jobs: commonJobs.value, isCommon: true, header: "" },
-  { keyPrefix: "l-", jobs: localJobs.value, isCommon: false, header: "Workspace jobs" },
+  { keyPrefix: "l-", jobs: localJobs.value, isCommon: false, header: t("jobs.workspaceJobs") },
 ]);
 
 const workspace = computed(() => props.workspace || workspaceStore.selectedWorkspace);

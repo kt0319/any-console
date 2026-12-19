@@ -113,4 +113,11 @@ describe("共通の部品の多言語表示", () => {
     setLocalePreference("ja");
     expect((await auth.claimPairing("id", "tok")).error).toBe("このペアリングのリンクは、期限が切れたか、すでに使われています");
   });
+
+  it("Dispatch の未 commit の警告は、件数で複数形を選ぶ", () => {
+    expect(tp("dispatch.dirtyWorkspace", 1)).toContain("(1 file)");
+    expect(tp("dispatch.dirtyWorkspace", 3)).toContain("(3 files)");
+    setLocalePreference("ja");
+    expect(tp("dispatch.dirtyWorkspace", 3)).toContain("3 件のファイル");
+  });
 });

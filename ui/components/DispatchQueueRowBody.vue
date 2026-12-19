@@ -1,8 +1,8 @@
 <template>
   <span class="dispatch-queue-head-row">
     <span v-if="outcome" class="dispatch-queue-recent-head">
-      <span v-if="isDirectRunResult" class="mdi mdi-flash-outline dispatch-queue-direct" role="img" :aria-label="`Direct run: ${outcome}`" :data-tooltip="`Direct run (no approval): ${outcome}`"></span>
-      <span v-else class="mdi" :class="outcomeIcon" role="img" :aria-label="outcome" :data-tooltip="outcome"></span>
+      <span v-if="isDirectRunResult" class="mdi mdi-flash-outline dispatch-queue-direct" role="img" :aria-label="t('dispatch.directRun', { outcome: outcomeHint })" :data-tooltip="t('dispatch.directRunTooltip', { outcome: outcomeHint })"></span>
+      <span v-else class="mdi" :class="outcomeIcon" role="img" :aria-label="outcomeHint" :data-tooltip="outcomeHint"></span>
       <span class="dispatch-queue-ws">{{ headLabel }}</span>
     </span>
     <span v-else-if="request.branch" class="dispatch-queue-ws">{{ request.branch }}</span>
@@ -14,6 +14,7 @@
 </template>
 
 <script setup lang="ts">
+import { t, type MessageKey } from "../utils/i18n.ts";
 import { computed } from "vue";
 import { isDirectRun } from "../utils/dispatch-request.ts";
 import { formatClockDateTime, formatMinutesAgo } from "../utils/format.ts";
@@ -50,17 +51,19 @@ const OUTCOME_ICONS: Record<string, string> = {
 };
 const outcomeIcon = computed(() => OUTCOME_ICONS[props.outcome] || OUTCOME_ICONS.discarded);
 
-const OUTCOME_LABELS: Record<string, string> = {
-  executed: "Executed",
-  failed: "Failed",
-  discarded: "Discarded",
+const OUTCOME_LABEL_KEYS: Record<string, MessageKey> = {
+  executed: "dispatch.outcomeExecuted",
+  failed: "dispatch.outcomeFailed",
+  discarded: "dispatch.outcomeDiscarded",
 };
-const outcomeLabel = computed(() => OUTCOME_LABELS[props.outcome] || OUTCOME_LABELS.discarded);
+const outcomeLabel = computed(() => t(OUTCOME_LABEL_KEYS[props.outcome] || OUTCOME_LABEL_KEYS.discarded!));
+
+const outcomeHint = computed(() => outcomeLabel.value.toLocaleLowerCase());
 
 const headLabel = computed(() => props.request.branch || props.request.worktree || props.jobLabel || outcomeLabel.value);
 
 const timeTooltip = computed(() => {
-  const label = props.outcome ? "Decided at" : "Received at";
+  const label = props.outcome ? t("dispatch.decidedAt") : t("dispatch.receivedAt");
   const absolute = formatClockDateTime(relevantAt.value);
   return absolute ? `${label}: ${absolute}` : label;
 });

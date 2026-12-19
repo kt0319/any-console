@@ -1,36 +1,36 @@
 <template>
   <div class="modal-scroll-body">
     <div class="dispatch-run-header">
-      <button type="button" class="dispatch-run-back-btn" aria-label="Back to dispatch list" data-tooltip="Back" @click="emits('back')">
+      <button type="button" class="dispatch-run-back-btn" :aria-label="t('dispatch.backToList')" :data-tooltip="t('common.back')" @click="emits('back')">
         <span class="mdi mdi-arrow-left"></span>
       </button>
-      <span class="dispatch-run-title">{{ isRerun ? "Rerun Dispatch" : "Run Dispatch" }}</span>
+      <span class="dispatch-run-title">{{ isRerun ? t("dispatch.rerun") : t("dispatch.runDispatch") }}</span>
     </div>
     <div v-if="request" class="ws-settings-section">
       <div class="ws-settings-row">
-        <span class="ws-settings-label">Session</span>
+        <span class="ws-settings-label">{{ t("dispatch.session") }}</span>
         <select v-model="selectedSessionId" class="form-input" :disabled="isAsyncPending(sessionsState) || selectedCreateWorktree">
-          <option :value="NEW_SESSION_VALUE">+ New session</option>
+          <option :value="NEW_SESSION_VALUE">{{ t("dispatch.newSession") }}</option>
           <option v-for="s in sessions" :key="s.session_id" :value="s.session_id">
-            {{ s.workspace ? `${s.workspace} / ${s.job_label || s.job_name || 'Terminal'}` : (s.job_label || s.job_name || 'Terminal') }}{{ s.session_id === currentSessionId ? ' (this session)' : '' }}
+            {{ s.workspace ? `${s.workspace} / ${s.job_label || s.job_name || t('common.terminalJob')}` : (s.job_label || s.job_name || t('common.terminalJob')) }}{{ s.session_id === currentSessionId ? ` ${t('dispatch.thisSession')}` : '' }}
           </option>
         </select>
       </div>
 
       <div class="ws-settings-row">
-        <span class="ws-settings-label">Workspace</span>
+        <span class="ws-settings-label">{{ t("openSession.workspace") }}</span>
         <select v-model="selectedWorkspace" class="form-input" :disabled="!isNewSession">
           <option v-for="w in workspaceOptions" :key="w.name" :value="w.name">{{ w.name }}</option>
         </select>
       </div>
       <dl v-if="showWorktreeInfo" class="dispatch-run-meta">
-        <dt>Worktree</dt>
+        <dt>{{ t("dispatch.worktree") }}</dt>
         <dd>{{ request.worktree }}</dd>
       </dl>
       <div class="ws-settings-row">
-        <span class="ws-settings-label">Job</span>
+        <span class="ws-settings-label">{{ t("dispatch.job") }}</span>
         <select v-model="selectedJob" class="form-input" :disabled="!isNewSession">
-          <option value="terminal">Terminal</option>
+          <option value="terminal">{{ t("common.terminalJob") }}</option>
           <option v-for="job in jobs" :key="job.key" :value="job.key">
             {{ job.label }}
           </option>
@@ -39,33 +39,33 @@
 
       <template v-if="hasBranchField">
         <div class="ws-settings-row" style="gap:8px">
-          <label class="form-check-label"><input type="radio" v-model="createMode" value="" /> Change branch</label>
-          <label class="form-check-label"><input type="radio" v-model="createMode" value="branch" /> Create branch</label>
-          <label class="form-check-label"><input type="radio" v-model="createMode" value="worktree" /> Create worktree</label>
+          <label class="form-check-label"><input type="radio" v-model="createMode" value="" /> {{ t("dispatch.changeBranch") }}</label>
+          <label class="form-check-label"><input type="radio" v-model="createMode" value="branch" /> {{ t("dispatch.createBranch") }}</label>
+          <label class="form-check-label"><input type="radio" v-model="createMode" value="worktree" /> {{ t("dispatch.createWorktree") }}</label>
         </div>
         <div v-if="createMode" class="ws-settings-row">
-          <span class="ws-settings-label">New branch</span>
+          <span class="ws-settings-label">{{ t("dispatch.newBranch") }}</span>
           <input
             v-model="newBranchName"
             type="text"
             class="form-input"
-            placeholder="New branch name"
+            :placeholder="t('dispatch.newBranchName')"
             autocomplete="off"
             spellcheck="false"
           />
         </div>
         <div class="ws-settings-row">
-          <span class="ws-settings-label">{{ createMode ? "Base branch" : "Branch" }}</span>
+          <span class="ws-settings-label">{{ createMode ? t("dispatch.baseBranch") : t("dispatch.branch") }}</span>
           <select v-model="branchSelectValue" class="form-input">
             <option value="">{{ currentBranchLabel }}</option>
             <option v-for="b in selectableBranches" :key="b" :value="b">{{ b }}</option>
-            <option v-for="b in selectableRemoteBranches" :key="`remote:${b}`" :value="b">{{ b }} (remote)</option>
+            <option v-for="b in selectableRemoteBranches" :key="`remote:${b}`" :value="b">{{ t("dispatch.remoteBranch", { name: b }) }}</option>
           </select>
         </div>
       </template>
 
       <div class="ws-settings-row ws-settings-row-stack">
-        <span class="ws-settings-label">Input</span>
+        <span class="ws-settings-label">{{ t("dispatch.input") }}</span>
         <textarea
           v-model="text"
           class="form-input dispatch-run-input"
@@ -82,17 +82,17 @@
               <button
                 type="button"
                 class="dispatch-run-image-remove"
-                aria-label="Remove image"
-                data-tooltip="Remove image"
+                :aria-label="t('dispatch.removeImage')"
+                :data-tooltip="t('dispatch.removeImage')"
                 @click="removeImage(path)"
               >
                 <span class="mdi mdi-close"></span>
               </button>
             </li>
           </ul>
-          <p class="dispatch-run-image-hint">Images are sent as file path references appended to the text, not as binary data.</p>
+          <p class="dispatch-run-image-hint">{{ t("dispatch.imageHint") }}</p>
         </template>
-        <p v-else-if="imagesExpired" class="dispatch-run-image-hint">Attached images have expired and were removed.</p>
+        <p v-else-if="imagesExpired" class="dispatch-run-image-hint">{{ t("dispatch.imageExpired") }}</p>
       </div>
 
       <div v-if="missingBranchBlockReason" class="job-config-error">{{ missingBranchBlockReason }}</div>
@@ -105,7 +105,7 @@
           :disabled="running || infoLoading || !!dirtyBlockReason || !!missingBranchBlockReason || (selectedCreateWorktree && !newBranchName.trim())"
           @click="run"
         >
-          <span class="mdi mdi-play"></span> {{ running ? "Running..." : "Run" }}
+          <span class="mdi mdi-play"></span> {{ running ? t("dispatch.running") : t("dispatch.run") }}
         </button>
       </div>
       <div v-if="runError" class="job-config-error">{{ runError }}</div>
@@ -114,13 +114,14 @@
     <div v-if="request && !isRerun" class="ws-settings-section ws-delete-section">
       <button type="button" class="ws-delete-btn" :disabled="discarding" @click="discard">
         <span class="mdi mdi-close"></span>
-        {{ discarding ? "Discarding..." : "Discard dispatch" }}
+        {{ discarding ? t("dispatch.discarding") : t("dispatch.discard") }}
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, onMounted, ref, watch, type PropType } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { useDispatchImagePaste } from "../composables/useDispatchImagePaste.ts";
@@ -260,7 +261,7 @@ onMounted(() => {
         selectedSessionId.value = NEW_SESSION_VALUE;
       }
     } else {
-      sessionsState.value = asyncError("Failed to load sessions");
+      sessionsState.value = asyncError(t("dispatch.loadSessionsFailed"));
     }
   });
 });
@@ -331,7 +332,7 @@ async function run() {
       const { ok, data } = await apiCommand(
         wsEndpoint(selectedWorkspace.value, "worktrees"),
         { branch: newBranchName.value.trim(), base: baseBranch.value || null },
-        { errorMessage: "Failed to create worktree" },
+        { errorMessage: t("dispatch.worktreeCreateFailed") },
       );
       if (!ok) return;
       const createdName = data?.workspace?.name;

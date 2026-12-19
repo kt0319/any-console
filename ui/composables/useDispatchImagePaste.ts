@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { onBeforeUnmount, ref } from "vue";
 import { useAuthStore } from "../stores/auth.ts";
 import { uploadImageFile } from "../utils/upload-image.ts";
@@ -30,7 +31,7 @@ export function useDispatchImagePaste() {
     e.preventDefault();
     const uploaded = await uploadImageFile({ file: imageFile, apiFetch: auth.apiFetch.bind(auth) });
     if (!uploaded) {
-      toast.show("Image upload failed", "error");
+      toast.show(t("dispatch.imageUploadFailed"), "error");
       return;
     }
     imagePaths.value = [...imagePaths.value, uploaded.path];

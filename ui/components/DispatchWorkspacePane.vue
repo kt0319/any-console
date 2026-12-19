@@ -1,9 +1,9 @@
 <template>
   <div class="modal-scroll-body dispatch-queue-tab">
-    <div v-if="pending.length === 0 && recent.length === 0" class="dispatch-queue-hint">No dispatch requests for this workspace</div>
+    <div v-if="pending.length === 0 && recent.length === 0" class="dispatch-queue-hint">{{ t("dispatch.noRequests") }}</div>
     <template v-else>
       <template v-if="pending.length">
-        <div class="settings-section-label">Pending dispatches</div>
+        <div class="settings-section-label">{{ t("dispatch.pending") }}</div>
         <ul class="dispatch-queue-list">
           <li v-for="item in pending" :key="item.id" class="dispatch-queue-row">
             <button type="button" class="dispatch-queue-row-main dispatch-queue-pending-row" @click="emits('select', item.id)">
@@ -12,8 +12,8 @@
             <button
               type="button"
               class="row-danger-btn"
-              aria-label="Discard dispatch"
-              data-tooltip="Discard dispatch"
+              :aria-label="t('dispatch.discard')"
+              :data-tooltip="t('dispatch.discard')"
               :disabled="discardingIds.has(item.id)"
               @click="discard(item)"
             >
@@ -42,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, reactive } from "vue";
 import { useDispatchQueue } from "../composables/useDispatchQueue.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
