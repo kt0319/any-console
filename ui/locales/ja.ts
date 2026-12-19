@@ -577,8 +577,6 @@ const ja: Record<MessageKey, string> = {
   "keyboard.placeholderFocused": "↑↓ 履歴",
   "keyboard.placeholderTap": "タップして入力",
   "keyboard.placeholderTapHardware": "タップ（または Shift+Space）して入力",
-  "keyboard.refresh": "更新",
-  "keyboard.reload": "再読み込み",
   "keyboard.snippetTab": "スニペット",
   "link.next": "次のリンク",
   "link.previous": "前のリンク",

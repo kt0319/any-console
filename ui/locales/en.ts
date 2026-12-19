@@ -574,8 +574,6 @@ const en = {
   "keyboard.placeholderFocused": "↑↓ history",
   "keyboard.placeholderTap": "Tap to input",
   "keyboard.placeholderTapHardware": "Tap (or Shift+Space) to input",
-  "keyboard.refresh": "Refresh",
-  "keyboard.reload": "Reload",
   "keyboard.snippetTab": "Snippet",
   "link.next": "Next link",
   "link.previous": "Previous link",

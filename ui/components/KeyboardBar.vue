@@ -33,7 +33,22 @@
         :external-fn-view="showFnView"
         :panel-view="snippetPanelView"
         @dismiss="hideInput"
-      />
+      >
+        <template #row-3-start>
+          <div
+            class="quick-key quick-flick-arrow"
+            :class="{ 'quick-key-latched': modifierState.shift || modifierState.capsLock }"
+            @touchstart.prevent="shiftFlick.onStart"
+            @touchmove.prevent="shiftFlick.onMove"
+            @touchend.prevent="shiftFlick.onEnd"
+            @touchcancel="onQuickKeyCancel($event)"
+            @click="toggleShift"
+          >
+            <span class="flick-hint-top">Caps</span>
+            <span class="flick-main"><span class="mdi" :class="modifierState.capsLock ? 'mdi-apple-keyboard-caps' : 'mdi-arrow-up-bold'"></span></span>
+          </div>
+        </template>
+      </KeyboardQwertyKey>
       <!-- History/Snippet表示中も行は残す。v-ifで着脱するとフリック用DOMが差し替わり、onMountedで張ったリスナが失効するため visibility:hidden で隠す -->
       <div class="keyboard-bar-row" :class="{ 'keyboard-bar-row-hidden': showSnippetView }">
         <KeyboardInput
@@ -48,16 +63,15 @@
         <div v-if="isFullKeyboard" class="keyboard-bar-modifier-keys">
           <div
             class="quick-key quick-flick-arrow quick-modifier"
-            :class="{ active: modifierState.shift }"
-            @touchstart.prevent="shiftFlick.onStart"
-            @touchmove.prevent="shiftFlick.onMove"
-            @touchend.prevent="shiftFlick.onEnd"
+            :class="{ 'alt-active': modifierState.alt }"
+            @touchstart.prevent="escFlick.onStart"
+            @touchmove.prevent="escFlick.onMove"
+            @touchend.prevent="escFlick.onEnd"
             @touchcancel="onQuickKeyCancel($event)"
-            @click="toggleShift"
+            @click="sendEscape"
           >
-            <span class="flick-hint-top">{{ t("keyboard.refresh") }}</span>
-            <span class="flick-main"><span class="mdi mdi-arrow-up-bold"></span></span>
-            <span class="flick-hint-bottom">{{ t("keyboard.reload") }}</span>
+            <span class="flick-hint-top">Alt</span>
+            <span class="flick-main">Esc</span>
           </div>
           <div
             class="quick-key quick-flick-arrow quick-modifier"
@@ -153,7 +167,7 @@ const props = defineProps({
 // 表示要否は layout store（Settings > Display）で決まり、分割モードとは独立。
 const isVisible = computed(() => props.visible);
 
-const { clearModifiers, sendKeyToTerminal, modifierState, setupFlickRepeat, getActiveTerminalTab } = useKeyboard();
+const { clearModifiers, sendKeyToTerminal, modifierState, setupFlickRepeat } = useKeyboard();
 
 const keyboardInput = ref<InstanceType<typeof KeyboardInput> | null>(null);
 const barArrowFlickEl = ref<HTMLElement | null>(null);
@@ -169,8 +183,8 @@ const {
 const { historyPrev, historyNext } = useInputDraftHistory(draft);
 const { snippetPrev, snippetNext } = useSnippetCycle(draft);
 
-function doReload() {
-  window.location.replace(window.location.pathname + "?_=" + Date.now());
+function sendEscape() {
+  sendKeyToTerminal({ key: "Escape" });
 }
 
 function onQuickKeyCancel(e: Event) {
@@ -182,15 +196,13 @@ function onQuickKeyCancel(e: Event) {
 const {
   showFnView,
   toggleShift, toggleCtrl, toggleFnView, sendSpace,
-  shiftFlick, ctrlFlick, spaceFlick,
+  shiftFlick, ctrlFlick, escFlick, spaceFlick,
 } = useQwertyKeyViews({
   modifierState,
   showSnippetView,
   dismissSnippetView: closeSnippetPanel,
   closeSnippetView: closeSnippetPanel,
   sendKeyToTerminal,
-  getActiveTerminalTab,
-  onReload: doReload,
 });
 
 // フルキーボードを閉じたら fn ビュー・History/Snippet も閉じ、再度開いた時は QWERTY グリッドから始める。

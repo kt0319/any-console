@@ -1,11 +1,9 @@
 import type { ComputedRef } from "vue";
 import { ref, watch } from "vue";
-import { emit } from "../app-bridge.ts";
 import { createFlickHandlers } from "../utils/flick-handlers.ts";
-import type { TerminalTab } from "../stores/terminal.ts";
 
-type ModifierState = { ctrl: boolean, shift: boolean };
-type KeyDef = { key: string, ctrl?: boolean, shift?: boolean };
+type ModifierState = { ctrl: boolean, shift: boolean, alt: boolean, capsLock: boolean };
+type KeyDef = { key: string, ctrl?: boolean, shift?: boolean, alt?: boolean };
 
 export function useQwertyKeyViews({
   modifierState,
@@ -13,16 +11,12 @@ export function useQwertyKeyViews({
   dismissSnippetView,
   closeSnippetView,
   sendKeyToTerminal,
-  getActiveTerminalTab,
-  onReload,
 }: {
   modifierState: ModifierState,
   showSnippetView: ComputedRef<boolean>,
   dismissSnippetView: () => void,
   closeSnippetView: () => void,
   sendKeyToTerminal: (keyDef: KeyDef) => void,
-  getActiveTerminalTab: () => TerminalTab | null,
-  onReload: () => void,
 }) {
   const showFnView = ref(false);
 
@@ -32,6 +26,17 @@ export function useQwertyKeyViews({
     dismissSnippetView();
     modifierState.shift = !modifierState.shift;
     if (modifierState.shift) { showFnView.value = false; }
+  }
+
+  function toggleCapsLock() {
+    dismissSnippetView();
+    modifierState.capsLock = !modifierState.capsLock;
+  }
+
+  function toggleAlt() {
+    dismissSnippetView();
+    modifierState.alt = !modifierState.alt;
+    if (modifierState.alt) showFnView.value = false;
   }
 
   function toggleCtrl() {
@@ -51,14 +56,8 @@ export function useQwertyKeyViews({
 
   function sendSpace() { sendKeyToTerminal({ key: " " }); }
 
-  function doRefresh() {
-    const tab = getActiveTerminalTab();
-    if (tab) emit("tab:reconnect", { tab });
-  }
-
   const shiftFlick = createFlickHandlers({
-    up: doRefresh,
-    down: onReload,
+    up: toggleCapsLock,
     left: () => sendKeyToTerminal({ key: "u", ctrl: true }),
     right: () => sendKeyToTerminal({ key: "k", ctrl: true }),
     tap: toggleShift,
@@ -70,6 +69,11 @@ export function useQwertyKeyViews({
     left: () => sendKeyToTerminal({ key: "l", ctrl: true }),
     right: () => sendKeyToTerminal({ key: "r", ctrl: true }),
     tap: toggleCtrl,
+  });
+
+  const escFlick = createFlickHandlers({
+    up: toggleAlt,
+    tap: () => sendKeyToTerminal({ key: "Escape" }),
   });
 
   const spaceFlick = createFlickHandlers({
@@ -88,6 +92,7 @@ export function useQwertyKeyViews({
     sendSpace,
     shiftFlick,
     ctrlFlick,
+    escFlick,
     spaceFlick,
   };
 }

@@ -10,16 +10,7 @@
     <div class="quick-extra-stack">
       <div class="quick-extra-layer quick-extra-layer-qwerty" :class="{ 'layer-hidden': inputFocused || showFnView || panelView !== 'none' }">
         <div v-for="(row, ri) in qwertyRows" :key="ri" class="quick-extra-row">
-          <div
-            v-if="ri === 2"
-            class="quick-key"
-            @touchstart.prevent="onModifierKeyStart"
-            @touchend.prevent="(e) => onModifierKeyEnd(e, () => sendKeyToTerminal({ key: 'Escape' }))"
-            @touchcancel="onQuickKeyCancel($event)"
-            @click="sendKeyToTerminal({ key: 'Escape' })"
-          >
-            <span class="flick-main">Esc</span>
-          </div>
+          <slot v-if="ri === 2" name="row-3-start" />
           <template v-for="(keyDef, ci) in row" :key="ci">
             <div
               class="quick-key"
@@ -138,7 +129,7 @@ watch(() => props.active, (active) => {
 });
 
 function displayLabel(keyDef: QwertyKeyDef) {
-  return qwertyDisplayLabel(keyDef, modifierState.shift);
+  return qwertyDisplayLabel(keyDef, modifierState.shift || modifierState.capsLock);
 }
 
 function onQuickKeyCancel(e: Event) {

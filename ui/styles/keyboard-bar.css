@@ -169,6 +169,11 @@
   border-color: var(--accent);
 }
 
+.quick-modifier.alt-active .flick-hint-top {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .quick-flick-arrow,
 .quick-flick-enter {
   position: relative;
@@ -535,6 +540,7 @@
 }
 
 .quick-qwerty-panel .quick-key-toggle.active,
+.quick-qwerty-panel .quick-key-latched,
 .quick-qwerty-panel .quick-modifier.active {
   background: var(--bg-tertiary);
   color: color-mix(in srgb, var(--accent) 90%, transparent);
