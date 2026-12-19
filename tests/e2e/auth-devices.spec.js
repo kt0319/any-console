@@ -1,5 +1,5 @@
 /**
- * Auth ビューのデバイス Revoke・API トークン作成/失効と確認ダイアログの E2E。
+ * Auth ビューのデバイス Revoke と、Tokens ビューの API トークン作成/失効、確認ダイアログの E2E。
  * ユニーク名で自分が作った分だけを操作し、afterEach で API からも後始末する。
  */
 import { test, expect, BASE_URL, loadToken, login, bearerHeaders, openSettingsModal, openSettingsView, TOKEN_REQUIRED_MSG } from "./helpers.js";
@@ -79,6 +79,10 @@ test.describe("auth devices and api tokens", () => {
   test("API トークンを作成すると一度だけ表示され、確認ダイアログ付きで Revoke できる", async ({ page }) => {
     tokenName = `e2e-token-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
+    await page.locator(".modal-title-wrap").click();
+    await openSettingsView(page, "Tokens");
+    await expect(page.locator(".modal-title")).toHaveText("Tokens", { timeout: 10_000 });
+
     const createBtn = page.locator("button", { hasText: "Create" });
     await expect(createBtn).toBeDisabled();
 
@@ -89,7 +93,7 @@ test.describe("auth devices and api tokens", () => {
     expect(await createdInput.inputValue()).toBeTruthy();
     const row = page.locator(".device-row", { has: page.locator(".device-name", { hasText: tokenName }) });
     await expect(row).toBeVisible({ timeout: 10_000 });
-    await expect(row.locator(".device-tag")).toHaveText("dispatch");
+    await expect(row.locator(".device-tag")).toHaveText("Ask me before running");
 
     await row.locator('[aria-label="Revoke API token"]').click();
     const dialog = page.locator(".confirm-dialog");
