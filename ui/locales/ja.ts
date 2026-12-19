@@ -940,6 +940,7 @@ const ja: Record<MessageKey, string> = {
   "circleKeypadPreset.wheeldown": "ホイール下",
   "circleKeypadPreset.wheelup": "ホイール上",
   "circleKeypadPreset.workspace": "ワークスペース",
+  "keyboard.reload": "再読込",
   "error.workspace.directoryNotFound": "ディレクトリが存在しません: {path}",
   "error.workspace.nameTaken": "「{name}」は登録済みです",
   "error.workspace.pathRequired": "パスを入力してください",

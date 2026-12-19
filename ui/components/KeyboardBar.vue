@@ -72,6 +72,7 @@
           >
             <span class="flick-hint-top">Caps</span>
             <span class="flick-main"><span class="mdi" :class="modifierState.capsLock ? 'mdi-apple-keyboard-caps' : 'mdi-arrow-up-bold'"></span></span>
+            <span class="flick-hint-bottom">{{ t("keyboard.reload") }}</span>
           </div>
           <div
             class="quick-key quick-flick-arrow quick-modifier"

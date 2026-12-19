@@ -937,6 +937,7 @@ const en = {
   "circleKeypadPreset.wheeldown": "Wheel Down",
   "circleKeypadPreset.wheelup": "Wheel Up",
   "circleKeypadPreset.workspace": "Workspace",
+  "keyboard.reload": "Reload",
   "error.workspace.directoryNotFound": "Directory does not exist: {path}",
   "error.workspace.nameTaken": "'{name}' is already registered",
   "error.workspace.pathRequired": "Path is required",
