@@ -50,6 +50,7 @@
     </div>
 
     <TokenWorkspacesDialog v-model="newTokenWorkspaces" v-model:open="workspaceDialogOpen" :names="workspaceNames" />
+    <TokenWorkspacesDialog v-model="editingWorkspaces" v-model:open="editDialogOpen" :names="workspaceNames" />
 
     <div v-if="createdToken" class="api-token-created">
       <div class="settings-note">Copy this token now — it will not be shown again.</div>
@@ -80,6 +81,16 @@
           <span class="device-tag">{{ tokenPurposeLabel(t.scope) }}</span>
         </template>
         <template #action>
+          <button
+            v-if="hasWorkspaceScope(t.scope)"
+            type="button"
+            class="icon-btn-square"
+            aria-label="Edit workspaces"
+            data-tooltip="Edit workspaces"
+            @click="startEditWorkspaces(t)"
+          >
+            <span class="mdi mdi-cog-outline"></span>
+          </button>
           <button
             type="button"
             class="icon-btn-square danger"
@@ -114,7 +125,7 @@ import { useOrchestratorWorkspaces } from "../composables/useOrchestratorWorkspa
 
 useModalView().modalTitle!.value = "Tokens";
 
-const { apiGet, apiPost, apiDelete } = useApi();
+const { apiGet, apiPost, apiPatch, apiDelete } = useApi();
 const { setTokens: setOrchestratorTokens } = useOrchestratorWorkspaces();
 const { confirm } = useConfirm();
 
@@ -231,6 +242,37 @@ async function createApiToken() {
   resetForm();
   await loadApiTokens();
 }
+
+// 発行済みトークンのワークスペースの差し替え。ダイアログを閉じた時点で、変更があれば保存する。
+const editingToken = ref<ApiToken | null>(null);
+const editingWorkspaces = ref<string[]>([]);
+const editDialogOpen = ref(false);
+
+function hasWorkspaceScope(scope: string): boolean {
+  return scope === "direct" || scope === "orchestrator";
+}
+
+function startEditWorkspaces(t: ApiToken) {
+  editingToken.value = t;
+  editingWorkspaces.value = [...(t.allowed_workspaces ?? [])];
+  editDialogOpen.value = true;
+}
+
+async function saveEditedWorkspaces() {
+  const token = editingToken.value;
+  editingToken.value = null;
+  if (!token) return;
+  const before = [...(token.allowed_workspaces ?? [])].sort().join("\n");
+  const after = [...editingWorkspaces.value].sort().join("\n");
+  if (before === after) return;
+  const allowed = editingWorkspaces.value.length ? editingWorkspaces.value : null;
+  const { ok } = await apiPatch(apiTokenPath(token.id), { allowed_workspaces: allowed }, { errorMessage: "Failed to update workspaces" });
+  if (ok) await loadApiTokens();
+}
+
+watch(editDialogOpen, (open) => {
+  if (!open) saveEditedWorkspaces();
+});
 
 function resetForm() {
   newTokenName.value = "";

@@ -104,6 +104,12 @@ struct TokenCache {
     loaded: bool,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub enum UpdateApiTokenError {
+    NotFound,
+    UnsupportedScope,
+}
+
 /// direct スコープのトークンの制限（orchestrator は `allowed_workspaces` だけが効く）。未指定フィールドの既定値は `Default`。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DirectTokenLimits {
@@ -425,6 +431,36 @@ impl Auth {
             .map(crate::devices::strip_secret_hash)
     }
 
+    /// direct / orchestrator トークンの `allowed_workspaces` を差し替える（None は全ワークスペース）。
+    /// 範囲の判定はリクエストのたびに保存値を読むため、使用中のトークンにもすぐ効く。
+    pub fn update_api_token_workspaces(
+        &self,
+        token_id: &str,
+        workspaces: Option<Vec<String>>,
+    ) -> Result<Value, UpdateApiTokenError> {
+        let _guard = self.auth_file_lock.lock().expect("auth_file lock poisoned");
+        let mut tokens = self.load_api_tokens_unlocked();
+        let entry = tokens
+            .iter_mut()
+            .find(|t| !token_id.is_empty() && t.get("id").and_then(Value::as_str) == Some(token_id))
+            .ok_or(UpdateApiTokenError::NotFound)?;
+        let scope = entry.get("scope").and_then(Value::as_str).unwrap_or("");
+        if scope != API_TOKEN_SCOPE_DIRECT && scope != API_TOKEN_SCOPE_ORCHESTRATOR {
+            return Err(UpdateApiTokenError::UnsupportedScope);
+        }
+        let Value::Object(map) = entry else {
+            return Err(UpdateApiTokenError::NotFound);
+        };
+        match workspaces {
+            Some(items) => map.insert("allowed_workspaces".to_string(), json!(items)),
+            None => map.remove("allowed_workspaces"),
+        };
+        let updated = crate::devices::strip_secret_hash(Value::Object(map.clone()));
+        self.save_api_tokens_unlocked(&tokens);
+        tracing::info!("api token workspaces updated id={token_id}");
+        Ok(updated)
+    }
+
     pub fn revoke_api_token(&self, token_id: &str) -> bool {
         if token_id.is_empty() {
             return false;
@@ -508,27 +544,29 @@ fn validate_expires_at(expires_at: Option<i64>) -> Result<(), crate::errors::Api
     }
 }
 
+fn clean_allowed_workspaces(items: &[String]) -> Result<Vec<String>, crate::errors::ApiError> {
+    let cleaned: Vec<String> = items.iter().map(|w| w.trim().to_string()).collect();
+    if cleaned.is_empty()
+        || cleaned.len() > DIRECT_TOKEN_MAX_ALLOWED_WORKSPACES
+        || cleaned.iter().any(String::is_empty)
+    {
+        return Err(crate::errors::bad_request(
+            "allowed_workspaces must be a non-empty list of workspace names",
+        ));
+    }
+    Ok(cleaned)
+}
+
 fn direct_limits_from_body(
     body: &CreateApiTokenBody,
 ) -> Result<DirectTokenLimits, crate::errors::ApiError> {
-    use crate::errors::bad_request;
     let max_per_day = body.max_per_day.unwrap_or(DIRECT_TOKEN_DEFAULT_MAX_PER_DAY);
     validate_expires_at(body.expires_at)?;
-    let allowed_workspaces = match &body.allowed_workspaces {
-        None => None,
-        Some(items) => {
-            let cleaned: Vec<String> = items.iter().map(|w| w.trim().to_string()).collect();
-            if cleaned.is_empty()
-                || cleaned.len() > DIRECT_TOKEN_MAX_ALLOWED_WORKSPACES
-                || cleaned.iter().any(String::is_empty)
-            {
-                return Err(bad_request(
-                    "allowed_workspaces must be a non-empty list of workspace names",
-                ));
-            }
-            Some(cleaned)
-        }
-    };
+    let allowed_workspaces = body
+        .allowed_workspaces
+        .as_deref()
+        .map(clean_allowed_workspaces)
+        .transpose()?;
     Ok(DirectTokenLimits {
         max_per_day,
         allowed_workspaces,
@@ -582,6 +620,60 @@ pub async fn create_api_token(
         map.insert("token".to_string(), json!(raw_token));
     }
     Ok(Json(meta))
+}
+
+#[derive(serde::Deserialize)]
+pub struct UpdateApiTokenBody {
+    /// ワークスペース名のリスト。`null` は全ワークスペース。キーの省略は受け付けない。
+    pub allowed_workspaces: Value,
+}
+
+/// direct / orchestrator トークンの `allowed_workspaces` を差し替える（メイントークンのみ）。
+pub async fn update_api_token(
+    State(state): State<std::sync::Arc<crate::state::AppState>>,
+    axum::extract::Path(token_id): axum::extract::Path<String>,
+    _auth: RequireAuth,
+    crate::util::JsonBody(body): crate::util::JsonBody<UpdateApiTokenBody>,
+) -> Result<Json<Value>, crate::errors::ApiError> {
+    let workspaces = match body.allowed_workspaces {
+        Value::Null => None,
+        Value::Array(items) => {
+            let names: Option<Vec<String>> = items
+                .iter()
+                .map(|v| v.as_str().map(str::to_string))
+                .collect();
+            let names = names.ok_or_else(|| {
+                crate::errors::bad_request("allowed_workspaces must be a list of workspace names")
+            })?;
+            Some(clean_allowed_workspaces(&names)?)
+        }
+        _ => {
+            return Err(crate::errors::bad_request(
+                "allowed_workspaces must be a list of workspace names or null",
+            ))
+        }
+    };
+    let updated = state
+        .auth
+        .update_api_token_workspaces(&token_id, workspaces)
+        .map_err(|e| match e {
+            UpdateApiTokenError::NotFound => crate::errors::not_found("API token not found"),
+            UpdateApiTokenError::UnsupportedScope => crate::errors::bad_request(
+                "Only direct and orchestrator tokens have allowed_workspaces",
+            ),
+        })?;
+    crate::activity::log_activity(
+        &state.paths.data_dir,
+        None,
+        "api_token_workspaces_updated",
+        crate::git_helpers::activity_fields(&[
+            ("token_id", updated["id"].clone()),
+            ("name", updated["name"].clone()),
+            ("scope", updated["scope"].clone()),
+            ("allowed_workspaces", updated["allowed_workspaces"].clone()),
+        ]),
+    );
+    Ok(Json(updated))
 }
 
 pub async fn list_api_tokens(

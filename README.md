@@ -226,6 +226,8 @@ Keep the token in a file readable only by you. Be especially careful before plac
 curl -s http://127.0.0.1:8888/orchestrator/sessions -H "Authorization: Bearer $(cat ~/.config/any-console/orchestrator.token)"
 ```
 
+To change the workspaces of an issued `direct` / `orchestrator` token without reissuing it, use the gear button in Settings > Tokens (or `PATCH /api-tokens/{id}` with `{"allowed_workspaces": ["name", ...]}`; `null` means all workspaces; main token only).
+
 Inside its workspaces an `orchestrator` token can type any command, so treat it like a shell. Requests are rejected unless they come straight from this machine (loopback peer, loopback `Host`, no forwarding headers), the token has no expiry (revoke it when you no longer need it), and everything it types is written to the server log. Use `https://` if the server itself serves TLS.
 
 ## HTTPS

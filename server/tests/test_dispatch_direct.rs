@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 
 use axum::extract::State as AxumState;
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use serde_json::{json, Value};
 
@@ -124,6 +124,7 @@ fn direct_router(state: Arc<AppState>) -> Router {
             "/api-tokens",
             get(auth::list_api_tokens).post(auth::create_api_token),
         )
+        .route("/api-tokens/{token_id}", patch(auth::update_api_token))
         .route("/terminal/ws/{session_id}", get(terminal::terminal_ws))
         .with_state(state)
 }
@@ -464,6 +465,71 @@ async fn orchestrator_token_starts_jobs_like_direct_but_only_from_this_machine()
     assert_eq!(body["status"], "executed");
     let recent = front.state.dispatch.recent.lock().await;
     assert_eq!(recent[0]["auth"], "direct:boss");
+}
+
+#[tokio::test]
+async fn token_workspaces_can_be_replaced_with_the_main_token_only() {
+    let front = spawn_front().await;
+    let (meta, token) = front
+        .state
+        .auth
+        .create_orchestrator_api_token("boss", Some(&["somewhere-else".to_string()]));
+    let id = meta["id"].as_str().unwrap().to_string();
+    let patch = |token: &str, id: &str, body: Value| {
+        let req = common::client()
+            .patch(front.url(&format!("/api-tokens/{id}")))
+            .bearer_auth(token)
+            .json(&body);
+        async move { req.send().await.unwrap() }
+    };
+
+    // 範囲外のワークスペースは 403。範囲を差し替えると、使用中のトークンにもすぐ効く。
+    assert_eq!(front.dispatch(&token, direct_body()).await.status(), 403);
+    let res = patch(TOKEN, &id, json!({"allowed_workspaces": ["proj"]})).await;
+    assert_eq!(res.status(), 200);
+    let updated: Value = res.json().await.unwrap();
+    assert_eq!(updated["allowed_workspaces"], json!(["proj"]));
+    assert!(updated.get("secret_hash").is_none());
+    assert_ne!(front.dispatch(&token, direct_body()).await.status(), 403);
+
+    // null は全ワークスペース（制限を外す）。
+    let res = patch(TOKEN, &id, json!({"allowed_workspaces": null})).await;
+    assert_eq!(res.status(), 200);
+    let cleared: Value = res.json().await.unwrap();
+    assert!(cleared.get("allowed_workspaces").is_none());
+
+    for bad in [
+        json!({}),
+        json!({"allowed_workspaces": []}),
+        json!({"allowed_workspaces": [""]}),
+        json!({"allowed_workspaces": [1]}),
+        json!({"allowed_workspaces": "proj"}),
+    ] {
+        let status = patch(TOKEN, &id, bad.clone()).await.status();
+        assert!(status == 400 || status == 422, "{bad}: {status}");
+    }
+    assert_eq!(
+        patch(TOKEN, "tok_missing", json!({"allowed_workspaces": null}))
+            .await
+            .status(),
+        404
+    );
+    // dispatch スコープには範囲が無いので変更できない。
+    let (dispatch_meta, _) = front.state.auth.create_dispatch_api_token("ci", None);
+    let dispatch_id = dispatch_meta["id"].as_str().unwrap();
+    assert_eq!(
+        patch(TOKEN, dispatch_id, json!({"allowed_workspaces": ["proj"]}))
+            .await
+            .status(),
+        400
+    );
+    // トークン自身では、自分の範囲を広げられない。
+    assert_eq!(
+        patch(&token, &id, json!({"allowed_workspaces": null}))
+            .await
+            .status(),
+        401
+    );
 }
 
 #[tokio::test]

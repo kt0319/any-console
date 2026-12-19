@@ -495,7 +495,10 @@ fn auth_routes() -> AppRouter {
             "/api-tokens",
             post(auth::create_api_token).get(auth::list_api_tokens),
         )
-        .route("/api-tokens/{token_id}", delete(auth::revoke_api_token))
+        .route(
+            "/api-tokens/{token_id}",
+            delete(auth::revoke_api_token).patch(auth::update_api_token),
+        )
         .route(
             "/settings/auth",
             get(auth::get_auth_settings).put(auth::put_auth_settings),

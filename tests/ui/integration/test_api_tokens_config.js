@@ -401,3 +401,73 @@ describe("ApiTokensConfig: 複数のワークスペース", () => {
     wrapper.unmount();
   });
 });
+
+describe("ApiTokensConfig: 発行済みトークンのワークスペース編集", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.innerHTML = "";
+  });
+
+  function setup(tokens) {
+    setActivePinia(createPinia());
+    const json = (data) => Promise.resolve({ ok: true, status: 200, json: async () => data });
+    const fetchMock = vi.fn((url, opts = {}) => {
+      const method = opts.method || "GET";
+      if (url === EP_API_TOKENS && method === "GET") return json(tokens);
+      if (url.startsWith(`${EP_API_TOKENS}/`) && method === "PATCH") return json({});
+      if (url === "/workspaces") return json([{ name: "proj" }, { name: "other" }]);
+      return json({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  const patchCalls = (fetchMock) => fetchMock.mock.calls.filter(([, opts]) => opts?.method === "PATCH");
+
+  it("direct / orchestrator の行だけに編集ボタンがあり、閉じると変更を PATCH する", async () => {
+    const fetchMock = setup([
+      { id: "tok_o", name: "boss", scope: "orchestrator", allowed_workspaces: ["proj"], last_used: null },
+      { id: "tok_d", name: "cron", scope: "direct", max_per_day: 3, last_used: null },
+      { id: "tok_p", name: "ci", scope: "dispatch", last_used: null },
+    ]);
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
+    await flushPromises();
+    const edits = wrapper.findAll('[aria-label="Edit workspaces"]');
+    expect(edits).toHaveLength(2);
+
+    await edits[0].trigger("click");
+    const boxes = wrapper.findAll('.token-workspaces-dialog input[type="checkbox"]');
+    expect(boxes.map((b) => b.element.checked)).toEqual([true, false]);
+    await boxes[1].setValue(true);
+    await wrapper.find(".token-workspaces-dialog .dialog-btn-ok").trigger("click");
+    await flushPromises();
+
+    const calls = patchCalls(fetchMock);
+    expect(calls).toHaveLength(1);
+    expect(calls[0][0]).toBe(`${EP_API_TOKENS}/tok_o`);
+    expect(JSON.parse(calls[0][1].body)).toEqual({ allowed_workspaces: ["proj", "other"] });
+    wrapper.unmount();
+  });
+
+  it("変更が無ければ PATCH せず、全て外すと null（全ワークスペース）を送る", async () => {
+    const fetchMock = setup([
+      { id: "tok_o", name: "boss", scope: "orchestrator", allowed_workspaces: ["proj"], last_used: null },
+    ]);
+    const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
+    await flushPromises();
+
+    await wrapper.find('[aria-label="Edit workspaces"]').trigger("click");
+    await wrapper.find(".token-workspaces-dialog .dialog-btn-ok").trigger("click");
+    await flushPromises();
+    expect(patchCalls(fetchMock)).toHaveLength(0);
+
+    await wrapper.find('[aria-label="Edit workspaces"]').trigger("click");
+    await wrapper.find(".token-workspaces-dialog .dialog-btn:not(.dialog-btn-ok)").trigger("click");
+    await wrapper.find(".token-workspaces-dialog .dialog-btn-ok").trigger("click");
+    await flushPromises();
+    const calls = patchCalls(fetchMock);
+    expect(calls).toHaveLength(1);
+    expect(JSON.parse(calls[0][1].body)).toEqual({ allowed_workspaces: null });
+    wrapper.unmount();
+  });
+});
