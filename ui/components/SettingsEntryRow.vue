@@ -34,6 +34,8 @@ defineProps({
 }
 
 .device-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 14px;
   color: var(--text-primary);
   display: flex;
@@ -42,6 +44,7 @@ defineProps({
 }
 
 .device-sub {
+  overflow-wrap: anywhere;
   font-size: 12px;
   color: var(--text-muted);
 }

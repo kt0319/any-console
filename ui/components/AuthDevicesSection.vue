@@ -116,6 +116,7 @@ onMounted(loadDevices);
 }
 
 .device-tag {
+  flex-shrink: 0;
   font-size: 11px;
   padding: 1px 6px;
   border-radius: 8px;
