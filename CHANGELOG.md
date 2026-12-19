@@ -5,6 +5,61 @@ All notable changes to this project will be documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.0](https://github.com/kt0319/any-console/compare/v0.25.0...v0.26.0) (2026-12-19)
+
+
+### Features
+
+* Add Workspace で存在しないディレクトリを作って登録し、作成したことをトーストで知らせる ([a310545](https://github.com/kt0319/any-console/commit/a3105456384aa60bd1aa9f91b0562d47f7c6bf4b))
+* Dispatch の実行・一覧とジョブの編集を多言語に対応させ、日本語の翻訳を追加する ([07a9d77](https://github.com/kt0319/any-console/commit/07a9d77199fd6d8759817504cb76407fb4063a59))
+* Open Session・タブ・Git・ログイン・認証とトークンの設定を多言語に対応させ、日本語の翻訳を追加する ([09ac323](https://github.com/kt0319/any-console/commit/09ac323420dd9ae45027d0b08a58316fc442fbd8))
+* orchestrator トークンの回数制限と期限をなくし、Tokens の発行フォームを Scope 先頭の構成にする ([dba7ce0](https://github.com/kt0319/any-console/commit/dba7ce0056350c4684d2ea89f76023d6a1ac5909))
+* orchestrator トークンの範囲内のワークスペースを、セッションが無くてもサイドバーに薄い行で出す ([40081e5](https://github.com/kt0319/any-console/commit/40081e5d14731a15860e68395609b61191ab56ad))
+* remote スコープを orchestrator スコープに置き換え、起動・状態取得・キー送信をワークスペース範囲つきにする ([7a52824](https://github.com/kt0319/any-console/commit/7a5282485aeed8e09956f465ec92fd63ee8cabb0))
+* Shift の下フリックを再読み込みに戻し、サークルキーパッドの四隅の名前を翻訳する ([155ef9e](https://github.com/kt0319/any-console/commit/155ef9e89db71a9ceb1a763c99671e85c9ebb5ff))
+* Tokens の発行フォームを用途のラジオ選択にし、ワークスペースを複数選択ダイアログで指定できるようにする ([cde1714](https://github.com/kt0319/any-console/commit/cde1714b86b7e3352c2bd165de47e8be322aca9d))
+* Tokens 画面の Manage workspaces を Set up にし、トークンを作業ディレクトリの .env へ保存する ([b9381bf](https://github.com/kt0319/any-console/commit/b9381bf1c3a59203a24259a58cbf160c16475c07))
+* エージェントが作った worktree でも作成元に Worktree created のピークを出す ([8f677c2](https://github.com/kt0319/any-console/commit/8f677c20d632c06f94baa560f9bf695a82ca2960))
+* キーボードバーの Esc と Shift を入れ替え、Shift の上を Caps Lock、Esc の上を Alt にする ([116de7c](https://github.com/kt0319/any-console/commit/116de7c8bf34d2f4bebc1cb96a99cb8882e58022))
+* システム情報・ワークスペースの編集・URL から開く確認などを多言語に対応させ、日本語の翻訳を追加する ([64ce135](https://github.com/kt0319/any-console/commit/64ce135c91d88f0a757224c6a00def8d82e0cce5))
+* セットアップ済みと設定メニューの状態を、青い四角いチェックで表示する ([e2e83fb](https://github.com/kt0319/any-console/commit/e2e83fb0005708733708117ad16ebed4383fadcc))
+* ターミナル・キーボードバー・送信・分割を多言語に対応させ、日本語の翻訳を追加する ([adc6bd3](https://github.com/kt0319/any-console/commit/adc6bd31b3d5820cc4901c9c12e40202a785bcb1))
+* トークンで管理されているワークスペースに、一覧で鍵を表示する ([f71a353](https://github.com/kt0319/any-console/commit/f71a353d62ab31870bbeee675ba09758eb595380))
+* ファイルブラウザとファイル操作を多言語に対応させ、日本語の翻訳を追加する ([717ce0b](https://github.com/kt0319/any-console/commit/717ce0b48d9bad823ec5b71d2a7c8458cde99792))
+* 共通の部品と設定メニューを多言語に対応させ、日本語の翻訳を追加する ([fa165ea](https://github.com/kt0319/any-console/commit/fa165ea5b4f1c62f184c94ab4d76a57148241e02))
+* 多言語対応の基盤を追加し、サーバのエラーに翻訳用のコードを付けられるようにする ([cae5b1b](https://github.com/kt0319/any-console/commit/cae5b1b900c43828fce9b4671b066ecb7aaf9943))
+* 情報ピル・コマンドパレット・ワークスペース詳細を多言語に対応させ、日本語の翻訳を追加する ([8dd1c69](https://github.com/kt0319/any-console/commit/8dd1c69d7bc415c4b36ee91d8ebb9e858a441cf6))
+* 発行済みトークンのワークスペースを Tokens 画面から差し替えられるようにする ([0c13078](https://github.com/kt0319/any-console/commit/0c13078c59b32c3bf0dea404c0fa56ca3a5379dd))
+* 表示・通知・エディタ・Preview・サークルキーパッド・サーバのプロセスの設定を多言語に対応させ、日本語の翻訳を追加する ([7e9a245](https://github.com/kt0319/any-console/commit/7e9a2458a7ec1b94b9236a3199817d7e6e284d89))
+* 設定メニューの On / Off の表示を、文字から塗りと空の点に変える ([58b5bd3](https://github.com/kt0319/any-console/commit/58b5bd302f57117a5d8ec194a227b1ab173c4c09))
+* 認証の設定状態・システム情報の真偽値・Dispatch の結果を、文字から印で示す ([242cbd8](https://github.com/kt0319/any-console/commit/242cbd8ab81793885c75102f6f1c2a34b46ce4c2))
+
+
+### Bug Fixes
+
+* Shift の下フリックに「再読込」の表示を戻す ([2e8a843](https://github.com/kt0319/any-console/commit/2e8a843724325891a89829451e95b0811f2869a2))
+* ターミナルの再接続の理由を翻訳して表示する ([12f481b](https://github.com/kt0319/any-console/commit/12f481bf7f5169606cb271ec57bdc12730fd3e7b))
+* タブの返信待ち・通知の点滅を青から無彩色にする ([65e536a](https://github.com/kt0319/any-console/commit/65e536a0627a9770fdbc2b82d283fa0f6f534268))
+* 名前が長いとき設定画面の一覧行が横にはみ出すのを修正 ([4c19a66](https://github.com/kt0319/any-console/commit/4c19a667d58543e8312a82704b199b432d7c0b54))
+
+
+### Refactor
+
+* Settings の API Tokens を Auth から独立した画面に分ける ([8e8643c](https://github.com/kt0319/any-console/commit/8e8643c88dd51b3b02e9227528c6511d2f7b583e))
+* Settings の項目名を API Tokens から Tokens に変える ([26ea4fe](https://github.com/kt0319/any-console/commit/26ea4fe31299eb15919f1d054b497232270a9eeb))
+* Setup チェックリストから Enable notifications を削除する ([123427d](https://github.com/kt0319/any-console/commit/123427d9f41d408ff4765e5c149b5120d4db1a34))
+
+
+### Tests
+
+* E2E の後始末で一時 data ディレクトリの削除を再試行する ([2db6a60](https://github.com/kt0319/any-console/commit/2db6a60cde07eb330d4e44392709cf4ac43c47cc))
+* Tokens 画面の分離に合わせて API トークンの E2E を直す ([22539e6](https://github.com/kt0319/any-console/commit/22539e6ed72578badaa964400c71d7db0f7b3e64))
+
+
+### CI
+
+* CI 失敗時の dispatch を、全ブランチで承認キューに積む形にする ([f8c8820](https://github.com/kt0319/any-console/commit/f8c882085ef9a0fc588e92b871d852452d08a720))
+
 ## [0.25.0](https://github.com/kt0319/any-console/compare/v0.24.0...v0.25.0) (2026-12-18)
 
 
