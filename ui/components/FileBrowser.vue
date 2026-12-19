@@ -2,6 +2,7 @@
   <div
     class="file-browser"
     :class="{ 'file-browser-drop-active': isDropActive }"
+    :data-drop-label="t('files.dropToUpload')"
     @dragenter="onDragEnter"
     @dragover="onDragOver"
     @dragleave="onDragLeave"
@@ -19,8 +20,8 @@
         >{{ seg }}</button>
         <span v-else class="file-browser-crumb-current">{{ seg }}</span>
       </template>
-      <span v-if="props.diffFile" class="file-browser-crumb-badge">Diff</span>
-      <span v-if="showHistory" class="file-browser-crumb-badge">History</span>
+      <span v-if="props.diffFile" class="file-browser-crumb-badge">{{ t("files.diffBadge") }}</span>
+      <span v-if="showHistory" class="file-browser-crumb-badge">{{ t("files.historyBadge") }}</span>
       <span ref="actionsEl" class="file-browser-header-actions" :style="fadeStyle" @scroll="updateScrollFade">
         <input v-if="!props.diffFile && !fileContent && !showHistory" ref="uploadInputEl" type="file" multiple class="file-browser-upload-input" @change="onUploadInputChange">
         <button
@@ -46,7 +47,7 @@
     </template>
 
     <template v-else>
-      <div :class="{ 'file-content-message': isFileBrowserLoading, 'loading-dots': isFileBrowserLoading }" role="status" aria-live="polite">{{ isFileBrowserLoading ? "Loading" : "" }}</div>
+      <div :class="{ 'file-content-message': isFileBrowserLoading, 'loading-dots': isFileBrowserLoading }" role="status" aria-live="polite">{{ isFileBrowserLoading ? t("common.loadingDots") : "" }}</div>
       <div :class="{ 'file-content-message': fileBrowserError }" role="alert">{{ fileBrowserError }}</div>
 
       <template v-if="!isFileBrowserLoading && !fileBrowserError">
@@ -66,7 +67,7 @@
               />
             </template>
           </ul>
-          <div v-if="entries.length === 0" class="file-content-message">No files</div>
+          <div v-if="entries.length === 0" class="file-content-message">{{ t("files.noFiles") }}</div>
         </template>
 
         <FileTextViewer v-else :fileContent="fileContent" :fileName="currentPath" allow-table />
@@ -76,6 +77,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, ref, toRef, watch, onMounted, onBeforeUnmount, type ComputedRef } from "vue";
 import FileTextViewer from "./FileTextViewer.vue";
 import FileHistoryPane from "./FileHistoryPane.vue";
@@ -182,7 +184,7 @@ const visibleEntries = computed<FileEntry[]>(() => {
   if (showGitignored.value) return all;
   return all.filter((e) => !e.gitignored);
 });
-const rootLabel = computed(() => props.rootLabel || workspaceStore.selectedWorkspace || "root");
+const rootLabel = computed(() => props.rootLabel || workspaceStore.selectedWorkspace || t("files.root"));
 
 const {
   displayPathSegments: rawDisplayPathSegments, onCrumbClick,
@@ -213,20 +215,20 @@ interface HeaderAction {
   onClick: () => void | Promise<void>;
 }
 
-const editorAction = (onClick: () => void | Promise<void>): HeaderAction => ({ icon: "mdi-file-edit-outline", label: "Editor", ariaLabel: "Open in editor", onClick });
+const editorAction = (onClick: () => void | Promise<void>): HeaderAction => ({ icon: "mdi-file-edit-outline", label: t("files.editor"), ariaLabel: t("files.openInEditor"), onClick });
 const githubAction = (onClick: () => void | Promise<void>): HeaderAction => ({ icon: "mdi-github", label: "GitHub", ariaLabel: "GitHub", onClick });
-const moveAction = (): HeaderAction => ({ icon: "mdi-file-move-outline", label: "Move", ariaLabel: "Rename or move", onClick: moveCurrentPath });
-const deleteAction = (onClick: () => void | Promise<void>): HeaderAction => ({ icon: "mdi-delete-outline", label: "Delete", ariaLabel: "Delete", danger: true, onClick });
+const moveAction = (): HeaderAction => ({ icon: "mdi-file-move-outline", label: t("files.move"), ariaLabel: t("files.moveLabel"), onClick: moveCurrentPath });
+const deleteAction = (onClick: () => void | Promise<void>): HeaderAction => ({ icon: "mdi-delete-outline", label: t("common.delete"), ariaLabel: t("common.delete"), danger: true, onClick });
 
 const headerActions = computed<HeaderAction[]>(() => {
   if (props.diffFile) {
     return [
-      { icon: "mdi-folder-open-outline", label: "Show in Files", ariaLabel: "Show in Files", onClick: browseToDiffFolder },
+      { icon: "mdi-folder-open-outline", label: t("files.showInFiles"), ariaLabel: t("files.showInFiles"), onClick: browseToDiffFolder },
       ...(showEditorButton.value ? [editorAction(openDiffFileInEditor)] : []),
       ...(diffGitHubUrl.value ? [githubAction(openDiffFileGitHub)] : []),
       ...(props.diffIsWorkingTree
         ? [
-            { icon: "mdi-undo", label: "Discard", ariaLabel: "Discard", danger: true, onClick: discardDiffFile },
+            { icon: "mdi-undo", label: t("files.discard"), ariaLabel: t("files.discard"), danger: true, onClick: discardDiffFile },
             deleteAction(deleteDiffFile),
           ]
         : []),
@@ -236,12 +238,12 @@ const headerActions = computed<HeaderAction[]>(() => {
     return [
       {
         icon: showHistory.value ? "mdi-file-document-outline" : "mdi-history",
-        label: showHistory.value ? "Show file" : "History",
-        ariaLabel: showHistory.value ? "Show file" : "Show history",
+        label: showHistory.value ? t("files.showFile") : t("files.history"),
+        ariaLabel: showHistory.value ? t("files.showFile") : t("files.showHistory"),
         onClick: toggleHistory,
       },
       ...(showEditorButton.value ? [editorAction(openCurrentFileInEditor)] : []),
-      { icon: "mdi-download", label: "Download", ariaLabel: "Download", onClick: () => downloadFile(currentPath.value) },
+      { icon: "mdi-download", label: t("files.download"), ariaLabel: t("files.download"), onClick: () => downloadFile(currentPath.value) },
       ...(openFileGitHubUrl.value ? [githubAction(openCurrentFileGitHub)] : []),
       moveAction(),
       deleteAction(deleteCurrentPath),
@@ -250,14 +252,14 @@ const headerActions = computed<HeaderAction[]>(() => {
   return [
     {
       icon: showGitignored.value ? "mdi-eye-outline" : "mdi-eye-off-outline",
-      label: showGitignored.value ? "Hide ignored" : "Show ignored",
-      ariaLabel: showGitignored.value ? "Hide gitignored files" : "Show gitignored files",
+      label: showGitignored.value ? t("files.hideIgnored") : t("files.showIgnored"),
+      ariaLabel: showGitignored.value ? t("files.hideIgnoredLabel") : t("files.showIgnoredLabel"),
       onClick: () => { showGitignored.value = !showGitignored.value; },
     },
     ...(showEditorButton.value ? [editorAction(openDirInEditor)] : []),
-    { icon: "mdi-folder-plus-outline", label: "New folder", ariaLabel: "New folder", onClick: createDirectory },
-    { icon: "mdi-upload", label: "Upload", ariaLabel: "Upload files", onClick: () => uploadInputEl.value?.click() },
-    { icon: "mdi-download", label: "Download", ariaLabel: "Download folder", tooltip: "Download folder as zip", onClick: () => downloadFile(currentPath.value) },
+    { icon: "mdi-folder-plus-outline", label: t("files.newFolder"), ariaLabel: t("files.newFolder"), onClick: createDirectory },
+    { icon: "mdi-upload", label: t("files.upload"), ariaLabel: t("files.uploadFiles"), onClick: () => uploadInputEl.value?.click() },
+    { icon: "mdi-download", label: t("files.download"), ariaLabel: t("files.downloadFolder"), tooltip: t("files.downloadFolderTooltip"), onClick: () => downloadFile(currentPath.value) },
     ...(currentPath.value
       ? [
           moveAction(),
@@ -326,7 +328,7 @@ defineExpose({ load: () => navigateToPath(""), navigateToPath, openFileAt });
 }
 
 .file-browser.file-browser-drop-active::after {
-  content: "Drop files to upload";
+  content: attr(data-drop-label);
   position: absolute;
   inset: 12px;
   border: 2px dashed var(--accent);

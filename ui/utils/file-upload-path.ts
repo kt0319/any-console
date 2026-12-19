@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 // フォルダドロップ由来のrelativePath（例: "src/app.js"）を、既存の
 // upload API（path=ディレクトリ, file=ファイル本体, ファイル名に"/"は不可）
 // に渡せる形へ分解・合成するための純粋関数群。
@@ -21,8 +22,8 @@ export type UploadFailure = { name: string, reason: string };
 export function formatUploadFailures(failures: UploadFailure[]): string {
   const shown = failures.slice(0, UPLOAD_FAILURE_TOAST_MAX).map((f) => `${f.name} (${f.reason})`);
   const remaining = failures.length - shown.length;
-  const list = shown.join("; ") + (remaining > 0 ? `; … and ${remaining} more` : "");
-  return `${failures.length} file(s) failed to upload: ${list}`;
+  const list = shown.join("; ") + (remaining > 0 ? `; ${t("files.andMore", { count: remaining })}` : "");
+  return t("files.uploadFailures", { count: failures.length, list });
 }
 
 /** アップロード済みのうち閾値以上の大きいファイルを列挙する警告文。無ければ null。 */
@@ -31,11 +32,11 @@ export function formatLargeUploadWarning(uploaded: { name: string, size: number 
   if (large.length === 0) return null;
   const shown = large.slice(0, UPLOAD_FAILURE_TOAST_MAX).map((f) => `${f.name} (${formatSize(f.size)})`);
   const remaining = large.length - shown.length;
-  return `Large file uploaded: ${shown.join("; ")}${remaining > 0 ? `; … and ${remaining} more` : ""}`;
+  return t("files.uploadLarge", { list: shown.join("; ") + (remaining > 0 ? `; ${t("files.andMore", { count: remaining })}` : "") });
 }
 
 /** サーバの上限を超えるファイルは送る前に弾く。送れるなら null。 */
 export function uploadTooLargeReason(size: number): string | null {
   if (size <= MAX_UPLOAD_BYTES) return null;
-  return `File too large (max ${MAX_UPLOAD_BYTES / (1024 * 1024)}MB)`;
+  return t("files.tooLargeMax", { max: MAX_UPLOAD_BYTES / (1024 * 1024) });
 }

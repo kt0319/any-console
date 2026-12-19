@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { useAuthStore } from "../stores/auth.ts";
 import { useApi } from "./useApi.ts";
 import { useWorkspace } from "./useWorkspace.ts";
@@ -25,7 +26,7 @@ export function useWorkspaceFile({ getTerminalSessionId = () => "" }: { getTermi
       triggerBlobDownload(blob, serverFilename || basename(filePath) || "download");
       return true;
     } catch {
-      toast.error("Download failed");
+      toast.error(t("files.downloadFailed"));
       return false;
     }
   }
@@ -41,8 +42,8 @@ export function useWorkspaceFile({ getTerminalSessionId = () => "" }: { getTermi
     return await fetchAndSaveDownload(terminalSessionOpenPathDownload(sessionId, filePath), filePath);
   }
 
-  async function deleteWorkspaceFile(filePath: string, { errorMessage = "Delete failed" }: { errorMessage?: string } = {}) {
-    const text = `Deleted ${basename(filePath)}`;
+  async function deleteWorkspaceFile(filePath: string, { errorMessage = t("common.deleteFailed") }: { errorMessage?: string } = {}) {
+    const text = t("files.deleted", { name: basename(filePath) });
     const sessionId = getTerminalSessionId();
     if (sessionId) {
       const { ok } = await apiCommand(terminalSessionDeleteFilePath(sessionId), { path: filePath }, { errorMessage });

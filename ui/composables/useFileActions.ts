@@ -40,17 +40,17 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
   const toast = useToast();
 
   async function renameFile(src: string, dest: string, afterPath?: string) {
-    const text = `Renamed ${basename(dest)}`;
+    const text = t("files.renamed", { name: basename(dest) });
     const sessionId = getTerminalSessionId();
     if (sessionId) {
-      const { ok } = await apiPost(terminalSessionRenamePath(sessionId), { src, dest }, { errorMessage: "Rename failed" });
+      const { ok } = await apiPost(terminalSessionRenamePath(sessionId), { src, dest }, { errorMessage: t("files.rename") });
       if (!ok) return;
       toast.success(text);
       await navigateToPath(afterPath ?? getCurrentPath());
       return;
     }
     await withWorkspace(async (workspace) => {
-      const { ok } = await apiPost(wsEndpoint(workspace, "rename"), { src, dest }, { errorMessage: "Rename failed" });
+      const { ok } = await apiPost(wsEndpoint(workspace, "rename"), { src, dest }, { errorMessage: t("files.rename") });
       if (!ok) return;
       emit("files:opDone", { wsName: workspace, text });
       await navigateToPath(afterPath ?? getCurrentPath());
@@ -67,8 +67,8 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
     const filePath = getCurrentPath();
     if (!filePath) return;
     const destPath = await prompt({
-      title: "Move",
-      message: "Enter destination path.",
+      title: t("files.move"),
+      message: t("files.enterDestination"),
       initialValue: filePath,
       placeholder: filePath,
     });
@@ -77,12 +77,12 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
   }
 
   async function createDirectory() {
-    const name = (await prompt({ title: "New folder", message: "Enter folder name.", placeholder: "folder-name" }))?.trim();
+    const name = (await prompt({ title: t("files.newFolder"), message: t("files.enterFolderName"), placeholder: t("files.folderNamePlaceholder") }))?.trim();
     if (!name) return;
     const dir = getCurrentPath();
     const path = joinEntryPath(dir, name);
-    const options = { errorMessage: "Failed to create folder" };
-    const text = `Created ${name}`;
+    const options = { errorMessage: t("files.createFolderFailed") };
+    const text = t("files.created", { name });
     const sessionId = getTerminalSessionId();
     if (sessionId) {
       const { ok } = await apiPost(terminalSessionMkdirPath(sessionId), { path }, options);
@@ -103,7 +103,7 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
     const filePath = getCurrentPath();
     if (!filePath) return;
     const fileName = basename(filePath);
-    if (!await confirmIrreversible(confirm, `Delete "${fileName}"?`)) return;
+    if (!await confirmIrreversible(confirm, t("files.deleteConfirm", { name: fileName }))) return;
     const ok = await deleteWorkspaceFile(filePath, { errorMessage: t("common.deleteFailed") });
     if (ok) await navigateToPath(dirname(filePath));
   }
@@ -125,8 +125,8 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
     if (conflicts.length === 0) return { targets: all, overwrite: false, skippedCount: 0 };
 
     const names = conflicts.map(normalizedName);
-    const list = names.slice(0, 5).join(", ") + (names.length > 5 ? `, … and ${names.length - 5} more` : "");
-    const overwrite = (await confirm(`Overwrite existing file(s)? ${list}`)) === true;
+    const list = names.slice(0, 5).join(", ") + (names.length > 5 ? `, ${t("files.andMore", { count: names.length - 5 })}` : "");
+    const overwrite = (await confirm(t("files.overwriteConfirm", { list }))) === true;
     if (overwrite) return { targets: all, overwrite: true, skippedCount: 0 };
     return {
       targets: all.filter((f) => !existing.has(normalizedName(f))),
@@ -144,10 +144,10 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
     formData.append("file", file);
     if (overwrite) formData.append("overwrite", "true");
     const pendingKey = file.size >= LARGE_UPLOAD_WARN_BYTES ? `upload:${uploadPath}/${file.name}` : null;
-    if (pendingKey) toast.showPending(`Uploading ${file.name} (${formatSize(file.size)})`, pendingKey);
+    if (pendingKey) toast.showPending(t("files.uploading", { name: file.name, size: formatSize(file.size) }), pendingKey);
     try {
       const res = await auth.apiFetch(target.uploadEndpoint, { method: "POST", body: formData });
-      if (!res) return "Unauthorized";
+      if (!res) return t("files.unauthorized");
       if (res.ok) return null;
       const body = await res.json().catch(() => null);
       return body?.detail || `HTTP ${res.status}`;
@@ -161,7 +161,7 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
   function emitUploadResult(target: UploadTarget, successCount: number, failures: UploadFailure[], skippedCount: number) {
     if (successCount > 0) target.reportSuccess(successCount);
     if (failures.length > 0) toast.error(formatUploadFailures(failures));
-    if (skippedCount > 0) toast.error(`${skippedCount} file(s) skipped (overwrite declined)`);
+    if (skippedCount > 0) toast.error(t("files.skipped", { count: skippedCount }));
   }
 
   // entries: { file: File, relativePath: string }[]。フォルダのドロップ時は relativePath に階層（例: "src/app.js"）が入る。
@@ -173,14 +173,14 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
       await uploadToTarget({
         uploadEndpoint: terminalSessionUploadPath(sessionId),
         listingPath: (dir) => terminalSessionFilesPath(sessionId, dir),
-        reportSuccess: (count) => toast.success(`${count} file(s) uploaded`),
+        reportSuccess: (count) => toast.success(t("files.uploaded", { count })),
       }, entries);
       return;
     }
     await withWorkspace((workspace) => uploadToTarget({
       uploadEndpoint: wsEndpoint(workspace, "upload"),
       listingPath: (dir) => workspaceFilesPath(workspace, dir),
-      reportSuccess: (count) => emit("files:opDone", { wsName: workspace, text: `${count} file(s) uploaded` }),
+      reportSuccess: (count) => emit("files:opDone", { wsName: workspace, text: t("files.uploaded", { count }) }),
     }, entries));
   }
 

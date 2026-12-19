@@ -18,18 +18,18 @@
       </div>
     </div>
     <div v-else-if="fileContent.audio && fileContent.data_url" class="file-content-audio-box">
-      <audio :src="fileContent.data_url" class="file-content-audio" controls preload="metadata" :aria-label="fileName || 'Audio preview'"></audio>
+      <audio :src="fileContent.data_url" class="file-content-audio" controls preload="metadata" :aria-label="fileName || t('files.audioPreview')"></audio>
     </div>
     <div v-else-if="fileContent.video && fileContent.media_url" class="file-content-video-box">
-      <video :src="fileContent.media_url" class="file-content-video" controls playsinline preload="metadata" :aria-label="fileName || 'Video preview'"></video>
+      <video :src="fileContent.media_url" class="file-content-video" controls playsinline preload="metadata" :aria-label="fileName || t('files.videoPreview')"></video>
     </div>
-    <div v-else-if="fileContent.binary" class="file-content-message">Binary file ({{ formatSize(fileContent.size) }})</div>
-    <div v-else-if="fileContent.too_large" class="file-content-message">File too large ({{ formatSize(fileContent.size) }})</div>
+    <div v-else-if="fileContent.binary" class="file-content-message">{{ t("files.binary", { size: formatSize(fileContent.size) }) }}</div>
+    <div v-else-if="fileContent.too_large" class="file-content-message">{{ t("files.tooLarge", { size: formatSize(fileContent.size) }) }}</div>
     <div v-else-if="showTable && table" class="csv-viewer">
       <div class="csv-toolbar">
-        <button type="button" class="csv-mode-btn" :class="{ active: tableMode }" :aria-pressed="tableMode" @click="tableMode = true">Table</button>
-        <button type="button" class="csv-mode-btn" :class="{ active: !tableMode }" :aria-pressed="!tableMode" @click="tableMode = false">Raw</button>
-        <span v-if="table.truncated" class="csv-note">First {{ CSV_TABLE_MAX_ROWS }} rows. Use Raw for the rest.</span>
+        <button type="button" class="csv-mode-btn" :class="{ active: tableMode }" :aria-pressed="tableMode" @click="tableMode = true">{{ t("files.csvTable") }}</button>
+        <button type="button" class="csv-mode-btn" :class="{ active: !tableMode }" :aria-pressed="!tableMode" @click="tableMode = false">{{ t("files.csvRaw") }}</button>
+        <span v-if="table.truncated" class="csv-note">{{ t("files.csvTruncated", { count: CSV_TABLE_MAX_ROWS }) }}</span>
       </div>
       <div v-if="tableMode" class="csv-scroll">
         <table class="csv-table">
@@ -50,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, nextTick, ref, watch } from "vue";
 import { imageSourceOf } from "../utils/media-preview.ts";
 import hljs from "highlight.js/lib/core";

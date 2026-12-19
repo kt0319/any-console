@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
+import { setLocalePreference } from "../../ui/utils/i18n.ts";
 import { splitRelativePath, resolveUploadTargetDir, formatUploadFailures, formatLargeUploadWarning, uploadTooLargeReason } from "../../ui/utils/file-upload-path.ts";
 
 describe("splitRelativePath", () => {
@@ -75,5 +76,18 @@ describe("uploadTooLargeReason", () => {
 
   it("上限を超えたらサーバと同じ文言の理由を返す", () => {
     expect(uploadTooLargeReason(10 * MB + 1)).toBe("File too large (max 10MB)");
+  });
+});
+
+describe("アップロードの文言の言語", () => {
+  afterEach(() => setLocalePreference("en"));
+
+  it("日本語では、失敗の一覧と「ほか N 件」が日本語になる", () => {
+    setLocalePreference("ja");
+    const failures = Array.from({ length: 9 }, (_, i) => ({ name: `f${i}`, reason: "x" }));
+    const message = formatUploadFailures(failures);
+    expect(message).toContain("9 件のファイルをアップロードできませんでした");
+    expect(message).toMatch(/ほか \d+ 件$/);
+    expect(uploadTooLargeReason(10 * 1024 * 1024 + 1)).toBe("ファイルが大きすぎます（上限 10MB）");
   });
 });

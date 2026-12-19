@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { EP_UPLOAD_FILE } from "./endpoints.ts";
 
 const encoder = new TextEncoder();
@@ -11,7 +12,7 @@ export async function uploadFileToTerminal({ file, apiFetch, ws, notify }: {
 }): Promise<boolean> {
   if (!file) return false;
   if (!ws || ws.readyState !== WebSocket.OPEN) {
-    notify?.("No active terminal", "error");
+    notify?.(t("files.noActiveTerminal"), "error");
     return false;
   }
 
@@ -19,13 +20,13 @@ export async function uploadFileToTerminal({ file, apiFetch, ws, notify }: {
     const formData = new FormData();
     formData.append("file", file);
     const res = await apiFetch(EP_UPLOAD_FILE, { method: "POST", body: formData });
-    if (!res || !res.ok) throw new Error("Upload failed");
+    if (!res || !res.ok) throw new Error(t("files.uploadFailedShort"));
     const data = await res.json();
     ws.send(encoder.encode(`${data.path} `));
     return true;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    notify?.(`File upload failed: ${message}`, "error");
+    notify?.(t("files.uploadFailedMessage", { message }), "error");
     return false;
   }
 }

@@ -3,7 +3,7 @@
     <div class="path-preview-dialog dialog-box" :class="{ 'path-preview-dialog-image': isImage }" role="dialog" aria-modal="true" :aria-label="dialogTitle">
       <DialogCloseButton @close="close" />
       <div class="dialog-title dialog-title-closable path-preview-title" @click="close">{{ dialogTitle }}</div>
-      <DialogCopyField :value="path" label="path" />
+      <DialogCopyField :value="path" :label="t('common.pathLabel')" />
       <div class="path-preview-body" :class="{ 'path-preview-body-image': isImage }">
         <ul v-if="directory" class="path-preview-entries">
           <FileItem label=".." data-type="dir" :icon-html="renderFileIcon({ type: 'dir' })" @click="openPath(parentPath)" />
@@ -19,43 +19,43 @@
           />
         </ul>
         <FileTextViewer v-else-if="fileContent" :fileContent="fileContent" :fileName="path" allow-table v-model:zoom="imageZoom" />
-        <div v-else class="path-preview-loading">Loading...</div>
+        <div v-else class="path-preview-loading">{{ t("common.loading") }}</div>
       </div>
       <div class="dialog-buttons path-preview-buttons">
         <div v-if="isImage" class="path-preview-zoom">
           <button
             type="button"
             class="icon-btn-square"
-            aria-label="Zoom out"
-            data-tooltip="Zoom out"
+            :aria-label="t('files.zoomOut')"
+            :data-tooltip="t('files.zoomOut')"
             :disabled="imageZoom <= IMAGE_ZOOM_MIN"
             @click="imageZoom = stepZoom(imageZoom, -1)"
           ><span class="mdi mdi-minus"></span></button>
           <button
             type="button"
             class="path-preview-zoom-label"
-            aria-label="Reset zoom to 100%"
-            data-tooltip="Reset zoom to 100%"
+            :aria-label="t('files.resetZoom')"
+            :data-tooltip="t('files.resetZoom')"
             :disabled="imageZoom === 1"
             @click="imageZoom = 1"
           >{{ zoomLabel }}</button>
           <button
             type="button"
             class="icon-btn-square"
-            aria-label="Zoom in"
-            data-tooltip="Zoom in"
+            :aria-label="t('files.zoomIn')"
+            :data-tooltip="t('files.zoomIn')"
             :disabled="imageZoom >= IMAGE_ZOOM_MAX"
             @click="imageZoom = stepZoom(imageZoom, 1)"
           ><span class="mdi mdi-plus"></span></button>
         </div>
         <TerminalLinkSwitcher :value="requestedLink" />
-        <button v-if="filesPath" type="button" class="dialog-btn path-preview-open-files" aria-label="Open in Files" data-tooltip="Open in Files" @click="openInFiles">
+        <button v-if="filesPath" type="button" class="dialog-btn path-preview-open-files" :aria-label="t('files.openInFiles')" :data-tooltip="t('files.openInFiles')" @click="openInFiles">
           <span class="mdi mdi-folder-open-outline" aria-hidden="true"></span>
         </button>
-        <button v-if="directory" type="button" class="dialog-btn path-preview-new-folder" aria-label="New folder" data-tooltip="New folder" @click="createDirectory">
+        <button v-if="directory" type="button" class="dialog-btn path-preview-new-folder" :aria-label="t('files.newFolder')" :data-tooltip="t('files.newFolder')" @click="createDirectory">
           <span class="mdi mdi-folder-plus-outline" aria-hidden="true"></span>
         </button>
-        <button v-if="!directory" type="button" class="dialog-btn dialog-btn-ok path-preview-download" aria-label="Download" data-tooltip="Download" :disabled="!fileContent" @click="download">
+        <button v-if="!directory" type="button" class="dialog-btn dialog-btn-ok path-preview-download" :aria-label="t('files.download')" :data-tooltip="t('files.download')" :disabled="!fileContent" @click="download">
           <span class="mdi mdi-download" aria-hidden="true"></span>
         </button>
       </div>
@@ -64,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { DIALOG_Z_INDEX_TOP, IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN } from "../utils/constants.ts";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import BaseDialog from "./BaseDialog.vue";
@@ -106,7 +107,7 @@ const directory = ref<{ entries: { name: string, type: "file" | "dir", size?: nu
 const imageZoom = ref(1);
 const zoomLabel = computed(() => `${Math.round(imageZoom.value * 100)}%`);
 const isDirectory = computed(() => !!directory.value);
-const dialogTitle = computed(() => (isDirectory.value ? "Preview directory" : "Preview file"));
+const dialogTitle = computed(() => (isDirectory.value ? t("files.previewDirectory") : t("files.previewFile")));
 const parentPath = computed(() => path.value.replace(/\/[^/]*\/?$/, "") || "/");
 const isImage = computed(() => !!imageSourceOf(fileContent.value));
 
@@ -119,12 +120,12 @@ function childPath(name: string) {
 }
 
 async function createDirectory() {
-  const name = (await prompt({ title: "New folder", message: "Enter folder name.", placeholder: "folder-name" }))?.trim();
+  const name = (await prompt({ title: t("files.newFolder"), message: t("files.enterFolderName"), placeholder: t("files.folderNamePlaceholder") }))?.trim();
   const dir = path.value;
   if (!name || !dir) return;
-  const { ok } = await apiPost(terminalSessionOpenPathMkdir(sessionId.value), { path: childPath(name) }, { errorMessage: "Failed to create folder" });
+  const { ok } = await apiPost(terminalSessionOpenPathMkdir(sessionId.value), { path: childPath(name) }, { errorMessage: t("files.createFolderFailed") });
   if (!ok) return;
-  toast.success(`Created ${name}`);
+  toast.success(t("files.created", { name }));
   await openPath(dir);
 }
 
@@ -153,7 +154,7 @@ async function openPath(requested: string) {
   directory.value = null;
   filesPath.value = null;
   imageZoom.value = 1;
-  const { ok, data } = await apiGet(terminalSessionOpenPath(sessionId.value, requested), { errorMessage: `Cannot open "${requested}"` });
+  const { ok, data } = await apiGet(terminalSessionOpenPath(sessionId.value, requested), { errorMessage: t("files.openPathFailed", { path: requested }) });
   if (path.value !== requested) return;
   if (!ok) {
     close();

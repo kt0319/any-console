@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { computed } from "vue";
 import type { Ref } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
@@ -48,12 +49,12 @@ export function useDiffFileHeaderActions({ filePath, isWorkingTree, commitHash, 
 
   async function discard() {
     if (!filePath.value) return;
-    if (!await confirmIrreversible(confirm, `Discard changes to "${filePath.value}"?`)) return;
+    if (!await confirmIrreversible(confirm, t("files.discardConfirm", { path: filePath.value }))) return;
     await withWorkspace(async (workspace) => {
       const { ok } = await apiCommand(
         workspaceGitDiscardPath(workspace),
         { path: filePath.value },
-        { errorMessage: `Failed to discard ${filePath.value}` },
+        { errorMessage: t("files.discardFailed", { path: filePath.value }) },
       );
       if (ok) emit("git:clearDiffSelection");
     });
@@ -61,7 +62,7 @@ export function useDiffFileHeaderActions({ filePath, isWorkingTree, commitHash, 
 
   async function deleteFile() {
     if (!filePath.value) return;
-    if (!await confirmIrreversible(confirm, `Delete "${basename(filePath.value)}"?`)) return;
+    if (!await confirmIrreversible(confirm, t("files.deleteConfirm", { name: basename(filePath.value) }))) return;
     const ok = await deleteWorkspaceFile(filePath.value);
     if (ok) emit("git:clearDiffSelection");
   }

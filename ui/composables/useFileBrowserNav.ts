@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { ref } from "vue";
 import { useApi } from "./useApi.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
@@ -79,7 +80,7 @@ export function useFileBrowserNav({ getTerminalSessionId = () => "" }: {
     currentPath.value = path;
     fileContent.value = null;
     showHistory.value = false;
-    await fetchInto(endpoint, "Failed to load", "navigate", (data) => {
+    await fetchInto(endpoint, t("files.loadFailed"), "navigate", (data) => {
       entries.value = data.entries || [];
     });
   }
@@ -89,7 +90,7 @@ export function useFileBrowserNav({ getTerminalSessionId = () => "" }: {
     if (!endpoint) return;
     const downloadUrl = resolveDownloadUrl(path);
 
-    await fetchInto(endpoint, "Could not open file", "openFile", (data) => {
+    await fetchInto(endpoint, t("files.openFailed"), "openFile", (data) => {
       fileContent.value = withMediaUrl(data, downloadUrl);
     });
   }

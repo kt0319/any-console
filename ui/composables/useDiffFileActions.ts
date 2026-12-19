@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { computed, ref } from "vue";
 import type { Ref } from "vue";
 
@@ -31,9 +32,9 @@ export function useDiffFileActions({ selectedCommit }: { selectedCommit: Ref<Rec
     const entry = selectedCommit.value;
     if (!entry || entry.hash === "__dirty__") return;
     if (await copyText(entry.hash)) {
-      toast.success(`Copied ${entry.hash}`);
+      toast.success(t("files.copiedHash", { hash: entry.hash }));
     } else {
-      toast.error("Failed to copy hash");
+      toast.error(t("files.copyFailedHash"));
     }
   }
 
