@@ -44,35 +44,35 @@ export const CIRCLE_KEYPAD_BASE_KEYS = [
 
 // 四隅の特殊メニューに割り当て可能なアクション。"none" はコーナーボタンを表示しない（action 空文字）。
 export const CIRCLE_KEYPAD_SPECIAL_PRESETS = [
-  { id: "none",      label: "(None)",     action: "" },
-  { id: "selcopy",   label: "Sel & Copy", action: "selection:open" },
-  { id: "workspace", label: "Workspace",  action: "workspace:openModal" },
-  { id: "palette",   label: "Command Palette", action: "command-palette:open" },
-  { id: "files",     label: "Files",      action: "git:openFileModal", payload: { pane: "files" } },
-  { id: "settings",  label: "Settings",   action: "settings:open" },
-  { id: "snippets",  label: "Snippets",   action: "settings:open", payload: { view: "SendSnippet" } },
-  { id: "tabs",      label: "Tabs",       action: "settings:open", payload: { view: "SessionList" } },
-  { id: "auth",      label: "Auth",       action: "settings:open", payload: { view: "AuthConfig" } },
-  { id: "sysinfo",   label: "System",     action: "settings:open", payload: { view: "ServerInfo" } },
-  { id: "preview",   label: "Preview",    action: "settings:open", payload: { view: "PreviewPorts" } },
-  { id: "reload",    label: "Reload",     action: "app:reload" },
-  { id: "refresh",   label: "Refresh",    action: "tab:refresh" },
-  { id: "clear",     label: "Clear",      action: "terminal:clear" },
-  { id: "paste",     label: "Paste",      action: "terminal:paste" },
-  { id: "wheelup",   label: "Wheel Up",   action: "terminal:wheelUp" },
-  { id: "wheeldown", label: "Wheel Down", action: "terminal:wheelDown" },
-  { id: "scrollup",  label: "Scroll Up",  action: "terminal:scrollUp" },
-  { id: "scrolldown", label: "Scroll Down", action: "terminal:scrollDown" },
-  { id: "files",     label: "Files",      action: "git:openFileModal", payload: { pane: "files" } },
-  { id: "history",   label: "History",    action: "git:openFileModal", payload: { pane: "history" } },
-  { id: "changes",   label: "Changes",    action: "git:openFileModal", payload: { pane: "changes" } },
-  { id: "github",    label: "GitHub",     action: "git:openGitHub" },
-  { id: "closetab",  label: "Close Tab",  action: "tab:close" },
-  { id: "hidetab",   label: "Detach Tab", action: "tab:hide" },
-  { id: "nexttab",   label: "Next Tab",   action: "tab:next" },
-  { id: "prevtab",   label: "Prev Tab",   action: "tab:prev" },
-  { id: "splittoggle", label: "Split",    action: "layout:splitToggle" },
-  { id: "newterm",   label: "New Term",   action: "terminal:newForWorkspace" },
+  { id: "none", get label() { return t("circleKeypadPreset.none"); },     action: "" },
+  { id: "selcopy", get label() { return t("circleKeypadPreset.selcopy"); }, action: "selection:open" },
+  { id: "workspace", get label() { return t("circleKeypadPreset.workspace"); },  action: "workspace:openModal" },
+  { id: "palette", get label() { return t("circleKeypadPreset.palette"); }, action: "command-palette:open" },
+  { id: "files", get label() { return t("circleKeypadPreset.files"); },      action: "git:openFileModal", payload: { pane: "files" } },
+  { id: "settings", get label() { return t("circleKeypadPreset.settings"); },   action: "settings:open" },
+  { id: "snippets", get label() { return t("circleKeypadPreset.snippets"); },   action: "settings:open", payload: { view: "SendSnippet" } },
+  { id: "tabs", get label() { return t("circleKeypadPreset.tabs"); },       action: "settings:open", payload: { view: "SessionList" } },
+  { id: "auth", get label() { return t("circleKeypadPreset.auth"); },       action: "settings:open", payload: { view: "AuthConfig" } },
+  { id: "sysinfo", get label() { return t("circleKeypadPreset.sysinfo"); },     action: "settings:open", payload: { view: "ServerInfo" } },
+  { id: "preview", get label() { return t("circleKeypadPreset.preview"); },    action: "settings:open", payload: { view: "PreviewPorts" } },
+  { id: "reload", get label() { return t("circleKeypadPreset.reload"); },     action: "app:reload" },
+  { id: "refresh", get label() { return t("circleKeypadPreset.refresh"); },    action: "tab:refresh" },
+  { id: "clear", get label() { return t("circleKeypadPreset.clear"); },      action: "terminal:clear" },
+  { id: "paste", get label() { return t("circleKeypadPreset.paste"); },      action: "terminal:paste" },
+  { id: "wheelup", get label() { return t("circleKeypadPreset.wheelup"); },   action: "terminal:wheelUp" },
+  { id: "wheeldown", get label() { return t("circleKeypadPreset.wheeldown"); }, action: "terminal:wheelDown" },
+  { id: "scrollup", get label() { return t("circleKeypadPreset.scrollup"); },  action: "terminal:scrollUp" },
+  { id: "scrolldown", get label() { return t("circleKeypadPreset.scrolldown"); }, action: "terminal:scrollDown" },
+  { id: "files", get label() { return t("circleKeypadPreset.files"); },      action: "git:openFileModal", payload: { pane: "files" } },
+  { id: "history", get label() { return t("circleKeypadPreset.history"); },    action: "git:openFileModal", payload: { pane: "history" } },
+  { id: "changes", get label() { return t("circleKeypadPreset.changes"); },    action: "git:openFileModal", payload: { pane: "changes" } },
+  { id: "github", get label() { return t("circleKeypadPreset.github"); },     action: "git:openGitHub" },
+  { id: "closetab", get label() { return t("circleKeypadPreset.closetab"); },  action: "tab:close" },
+  { id: "hidetab", get label() { return t("circleKeypadPreset.hidetab"); }, action: "tab:hide" },
+  { id: "nexttab", get label() { return t("circleKeypadPreset.nexttab"); },   action: "tab:next" },
+  { id: "prevtab", get label() { return t("circleKeypadPreset.prevtab"); },   action: "tab:prev" },
+  { id: "splittoggle", get label() { return t("circleKeypadPreset.splittoggle"); },    action: "layout:splitToggle" },
+  { id: "newterm", get label() { return t("circleKeypadPreset.newterm"); },   action: "terminal:newForWorkspace" },
 ];
 
 // 8 方向のラベル（N から時計回り）。
@@ -153,4 +153,12 @@ export function defaultSpecialDefs() {
       ? { label: p.label, action: p.action, payload: p.payload || null }
       : { label: "", action: "", payload: null };
   });
+}
+
+/** 保存された四隅の設定に対応する既定の操作を探し、その表示名を返す（保存された名前は、言語を変えても更新されないため）。 */
+export function circleKeypadSpecialLabel(special: { label?: string, action?: string | null, payload?: unknown }): string {
+  const preset = CIRCLE_KEYPAD_SPECIAL_PRESETS.find((p) =>
+    p.action === special.action
+    && JSON.stringify((p as { payload?: unknown }).payload || null) === JSON.stringify(special.payload || null));
+  return preset?.label || special.label || special.action || "";
 }

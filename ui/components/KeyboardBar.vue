@@ -37,15 +37,15 @@
         <template #row-3-start>
           <div
             class="quick-key quick-flick-arrow"
-            :class="{ 'quick-key-latched': modifierState.shift || modifierState.capsLock }"
-            @touchstart.prevent="shiftFlick.onStart"
-            @touchmove.prevent="shiftFlick.onMove"
-            @touchend.prevent="shiftFlick.onEnd"
+            :class="{ 'alt-active': modifierState.alt, 'quick-key-latched': modifierState.alt }"
+            @touchstart.prevent="escFlick.onStart"
+            @touchmove.prevent="escFlick.onMove"
+            @touchend.prevent="escFlick.onEnd"
             @touchcancel="onQuickKeyCancel($event)"
-            @click="toggleShift"
+            @click="sendEscape"
           >
-            <span class="flick-hint-top">Caps</span>
-            <span class="flick-main"><span class="mdi" :class="modifierState.capsLock ? 'mdi-apple-keyboard-caps' : 'mdi-arrow-up-bold'"></span></span>
+            <span class="flick-hint-top">Alt</span>
+            <span class="flick-main">Esc</span>
           </div>
         </template>
       </KeyboardQwertyKey>
@@ -63,15 +63,15 @@
         <div v-if="isFullKeyboard" class="keyboard-bar-modifier-keys">
           <div
             class="quick-key quick-flick-arrow quick-modifier"
-            :class="{ 'alt-active': modifierState.alt }"
-            @touchstart.prevent="escFlick.onStart"
-            @touchmove.prevent="escFlick.onMove"
-            @touchend.prevent="escFlick.onEnd"
+            :class="{ active: modifierState.shift || modifierState.capsLock }"
+            @touchstart.prevent="shiftFlick.onStart"
+            @touchmove.prevent="shiftFlick.onMove"
+            @touchend.prevent="shiftFlick.onEnd"
             @touchcancel="onQuickKeyCancel($event)"
-            @click="sendEscape"
+            @click="toggleShift"
           >
-            <span class="flick-hint-top">Alt</span>
-            <span class="flick-main">Esc</span>
+            <span class="flick-hint-top">Caps</span>
+            <span class="flick-main"><span class="mdi" :class="modifierState.capsLock ? 'mdi-apple-keyboard-caps' : 'mdi-arrow-up-bold'"></span></span>
           </div>
           <div
             class="quick-key quick-flick-arrow quick-modifier"
@@ -183,6 +183,10 @@ const {
 const { historyPrev, historyNext } = useInputDraftHistory(draft);
 const { snippetPrev, snippetNext } = useSnippetCycle(draft);
 
+function doReload() {
+  window.location.replace(window.location.pathname + "?_=" + Date.now());
+}
+
 function sendEscape() {
   sendKeyToTerminal({ key: "Escape" });
 }
@@ -203,6 +207,7 @@ const {
   dismissSnippetView: closeSnippetPanel,
   closeSnippetView: closeSnippetPanel,
   sendKeyToTerminal,
+  onReload: doReload,
 });
 
 // フルキーボードを閉じたら fn ビュー・History/Snippet も閉じ、再度開いた時は QWERTY グリッドから始める。

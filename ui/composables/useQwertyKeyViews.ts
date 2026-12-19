@@ -11,12 +11,14 @@ export function useQwertyKeyViews({
   dismissSnippetView,
   closeSnippetView,
   sendKeyToTerminal,
+  onReload,
 }: {
   modifierState: ModifierState,
   showSnippetView: ComputedRef<boolean>,
   dismissSnippetView: () => void,
   closeSnippetView: () => void,
   sendKeyToTerminal: (keyDef: KeyDef) => void,
+  onReload: () => void,
 }) {
   const showFnView = ref(false);
 
@@ -58,6 +60,7 @@ export function useQwertyKeyViews({
 
   const shiftFlick = createFlickHandlers({
     up: toggleCapsLock,
+    down: onReload,
     left: () => sendKeyToTerminal({ key: "u", ctrl: true }),
     right: () => sendKeyToTerminal({ key: "k", ctrl: true }),
     tap: toggleShift,

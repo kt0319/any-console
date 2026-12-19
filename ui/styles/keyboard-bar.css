@@ -169,7 +169,7 @@
   border-color: var(--accent);
 }
 
-.quick-modifier.alt-active .flick-hint-top {
+.quick-key.alt-active .flick-hint-top {
   color: var(--accent);
   font-weight: 700;
 }

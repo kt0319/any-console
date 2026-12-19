@@ -7,6 +7,7 @@ import type { TerminalTab } from "../stores/terminal.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useCircleKeypadConfigStore } from "../stores/circle-keypad-config.ts";
 import { CIRCLE_KEYPAD_SCROLL_LINES, CIRCLE_KEYPAD_WHEEL_LINES } from "../utils/constants.ts";
+import { circleKeypadSpecialLabel } from "../utils/circle-keypad-presets.ts";
 import {
   CIRCLE_KEYPAD_ANGLES,
   SPECIAL_POSITIONS,
@@ -34,7 +35,7 @@ export function useCircleKeypad() {
 
   const specials = computed(() => config.specials.map((s, i) => ({
     id: `special:${i}`,
-    label: s.label || s.action || "",
+    label: circleKeypadSpecialLabel(s),
     action: s.action,
     payload: s.payload || null,
     offsetX: SPECIAL_POSITIONS[i].offsetX,

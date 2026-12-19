@@ -52,12 +52,14 @@ describe("Caps Lock", () => {
   it("Shift キーを上にフリックすると、Caps Lock が切り替わる", () => {
     const { modifierState, sendKeyToTerminal } = useKeyboard();
     const sent = vi.fn(sendKeyToTerminal);
+    const onReload = vi.fn();
     const views = useQwertyKeyViews({
       modifierState,
       showSnippetView: computed(() => false),
       dismissSnippetView: () => {},
       closeSnippetView: () => {},
       sendKeyToTerminal: sent,
+      onReload,
     });
     expect(modifierState.capsLock).toBe(false);
     const touch = (y) => ({ touches: [{ clientX: 0, clientY: y }], changedTouches: [{ clientX: 0, clientY: y }], currentTarget: document.createElement("div"), target: document.createElement("div") });
@@ -68,6 +70,9 @@ describe("Caps Lock", () => {
     views.shiftFlick.onEnd(touch(0));
     expect(modifierState.capsLock).toBe(false);
     expect(sent).not.toHaveBeenCalled();
+    views.shiftFlick.onStart(touch(0));
+    views.shiftFlick.onEnd(touch(60));
+    expect(onReload).toHaveBeenCalledTimes(1);
   });
 
   it("Esc キーを上にフリックすると Alt が入り、次のキーに付いて、1つ送ると解除される", () => {
@@ -78,6 +83,7 @@ describe("Caps Lock", () => {
       dismissSnippetView: () => {},
       closeSnippetView: () => {},
       sendKeyToTerminal,
+      onReload: () => {},
     });
     const touch = (y) => ({ touches: [{ clientX: 0, clientY: y }], changedTouches: [{ clientX: 0, clientY: y }], currentTarget: document.createElement("div"), target: document.createElement("div") });
     views.escFlick.onStart(touch(60));
