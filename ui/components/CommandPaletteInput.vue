@@ -5,11 +5,11 @@
     class="form-input command-palette-input"
     type="text"
     role="combobox"
-    aria-label="Search commands, tabs and jobs"
+    :aria-label="t('palette.search')"
     :aria-controls="isSearching ? 'command-palette-list' : undefined"
     :aria-expanded="isSearching"
     :aria-activedescendant="isSearching && results.length ? commandPaletteOptionId(activeIndex) : undefined"
-    placeholder="Search commands, tabs and jobs"
+    :placeholder="t('palette.search')"
     autocomplete="off"
     autocapitalize="off"
     autocorrect="off"
@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useSessionListOverlay } from "../composables/useSessionListOverlay.ts";
 import { useCommandPalette } from "../composables/useCommandPalette.ts";

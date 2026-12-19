@@ -106,16 +106,16 @@ const layoutPrefs = useLayoutPrefs();
 const infoPillConfig = useInfoPillConfigStore();
 if (!infoPillConfig.loaded) infoPillConfig.load();
 
-const PILL_TOGGLES = INFO_PILLS.map(({ key, label, note, peekIcon }) => ({ field: key, label, note, icon: peekIcon }));
+const pillToggles = computed(() => INFO_PILLS.map(({ key, label, note, peekIcon }) => ({ field: key, label, note, icon: peekIcon })));
 
 const orderedPillToggles = computed(() =>
-  infoPillConfig.order.map((field) => PILL_TOGGLES.find((t) => t.field === field)).filter((t): t is (typeof PILL_TOGGLES)[number] => !!t),
+  infoPillConfig.order.map((field) => pillToggles.value.find((toggle) => toggle.field === field)).filter((toggle): toggle is (typeof pillToggles.value)[number] => !!toggle),
 );
 
 // mouseleave/focusout は表示中が自分のフィールドの時だけクリアする（hover→focus 移行で誤って消さないため）。
 // モバイルは hover/focus が効かないので onPillToggle でも立てる。
 const activePillField = ref<string | null>(null);
-const activePillNote = computed(() => PILL_TOGGLES.find((t) => t.field === activePillField.value)?.note || "");
+const activePillNote = computed(() => pillToggles.value.find((toggle) => toggle.field === activePillField.value)?.note || "");
 
 function clearActivePillField(field: string) {
   if (activePillField.value === field) activePillField.value = null;

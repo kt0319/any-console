@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { computed, ref } from "vue";
 import { emit } from "../app-bridge.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
@@ -13,8 +14,6 @@ import { filterPaletteItems, movePaletteIndex, queryActionKinds, resolvePaletteI
 import { SETTINGS_VIEW_ENTRIES } from "../utils/settings-views.ts";
 import { tabTitleLabel, workspaceBranchLabel } from "../utils/tab-label.ts";
 import { paletteWorkspacePanes } from "../utils/workspace-panes.ts";
-
-const TAB_FALLBACK_LABEL = "Terminal";
 
 // セッションサイドバー（SessionListPanel.vue）の検索入力として統合。開き直しても保つためモジュール単位で持つ。
 const query = ref("");
@@ -45,27 +44,26 @@ export function useCommandPalette() {
   const { createBranchIn, createWorktreeIn } = useWorkspaceBranchCreate();
   const toast = useToast();
 
-  const actionItems: PaletteItem[] = [
-    { id: "action:new-terminal", group: "Actions", label: "New Terminal", icons: [{ name: "mdi-console" }], run: () => emit("terminal:launch", {}) },
-    { id: "action:open-session", group: "Actions", label: "Open Session", icons: [{ name: "mdi-plus" }], run: () => emit("workspace:openModal") },
-    { id: "action:settings", group: "Actions", label: "Settings", icons: [{ name: "mdi-cog" }], run: () => emit("settings:open") },
-  ];
-
-  const settingsItems = SETTINGS_VIEW_ENTRIES.map(({ view, label, icon }): PaletteItem => ({
-    id: `settings:${view}`,
-    group: "Settings",
-    label: `Settings | ${label}`,
-    icons: [{ name: icon }],
-    run: () => emit("settings:open", { view }),
-  }));
-
   const items = computed<PaletteItem[]>(() => {
+    const actionItems: PaletteItem[] = [
+      { id: "action:new-terminal", group: "Actions", label: t("palette.newTerminal"), icons: [{ name: "mdi-console" }], run: () => emit("terminal:launch", {}) },
+      { id: "action:open-session", group: "Actions", label: t("palette.openSession"), icons: [{ name: "mdi-plus" }], run: () => emit("workspace:openModal") },
+      { id: "action:settings", group: "Actions", label: t("palette.settings"), icons: [{ name: "mdi-cog" }], run: () => emit("settings:open") },
+    ];
+
+    const settingsItems = SETTINGS_VIEW_ENTRIES.map(({ view, labelKey, icon }): PaletteItem => ({
+      id: `settings:${view}`,
+      group: "Settings",
+      label: t("palette.settingsEntry", { label: t(labelKey) }),
+      icons: [{ name: icon }],
+      run: () => emit("settings:open", { view }),
+    }));
     // tab は markRaw のため、ワークスペース紐付けの変化は tabWorkspaceVersion で追う
     terminalStore.tabWorkspaceVersion;
     const tabItems = terminalStore.openTabs.map((tab): PaletteItem => ({
       id: `tab:${tab.id}`,
       group: "Tabs",
-      label: tabTitleLabel(tab, workspaceStore.allWorkspaces) || tab.label || TAB_FALLBACK_LABEL,
+      label: tabTitleLabel(tab, workspaceStore.allWorkspaces) || tab.label || t("common.terminalJob"),
       icons: resolvePaletteIcons([tab.wsIcon, tab.icon], "mdi-tab"),
       run: () => emit("tab:select", { tab, skipFocus: layoutStore.isTabBarAtBottom }),
     }));
@@ -121,28 +119,28 @@ export function useCommandPalette() {
     switch (kind) {
       case "create-branch":
         return {
-          id: "query:create-branch", group: "Git", label: `Create branch "${text}" in ${workspaceLabel}`, icons: [{ name: "mdi-source-branch-plus" }],
+          id: "query:create-branch", group: "Git", label: t("palette.createBranch", { name: text, workspace: workspaceLabel }), icons: [{ name: "mdi-source-branch-plus" }],
           run: () => {
             if (!workspaceName) return;
-            void createBranchIn(workspaceName, text).then((ok) => { if (ok) toast.success(`Created branch "${text}"`); });
+            void createBranchIn(workspaceName, text).then((ok) => { if (ok) toast.success(t("palette.createdBranch", { name: text })); });
           },
         };
       case "create-worktree":
         return {
-          id: "query:create-worktree", group: "Git", label: `Create worktree "${text}" in ${workspaceLabel}`, icons: [{ name: "mdi-file-tree" }],
+          id: "query:create-worktree", group: "Git", label: t("palette.createWorktree", { name: text, workspace: workspaceLabel }), icons: [{ name: "mdi-file-tree" }],
           run: () => { if (workspaceName) void createWorktreeIn(workspaceName, text); },
         };
       case "send-text":
         return {
-          id: "query:send-text", group: "Terminal", label: `Send to terminal "${text}"`, icons: [{ name: "mdi-keyboard-outline" }],
+          id: "query:send-text", group: "Terminal", label: t("palette.sendToTerminal", { text }), icons: [{ name: "mdi-keyboard-outline" }],
           run: () => {
-            if (!dispatchTextToTab(tab, text)) toast.error("Terminal is not connected");
+            if (!dispatchTextToTab(tab, text)) toast.error(t("palette.terminalNotConnected"));
             else tab?.term?.focus?.();
           },
         };
       case "open-path":
         return {
-          id: "query:open-path", group: "Files", label: `Open path "${text}"`, icons: [{ name: "mdi-file-search-outline" }],
+          id: "query:open-path", group: "Files", label: t("palette.openPath", { path: text }), icons: [{ name: "mdi-file-search-outline" }],
           run: () => { if (tab?.sessionId) emit("terminal:path", { path: text, sessionId: tab.sessionId }); },
         };
     }

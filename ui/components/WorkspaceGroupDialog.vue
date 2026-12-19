@@ -1,24 +1,24 @@
 <template>
   <BaseDialog :visible="groupDialogOpen" :z-index="DIALOG_Z_INDEX_RAISED" initial-focus="none" @dismiss="groupDialogOpen = false">
-    <div class="ws-group-dialog dialog-box" style="--dialog-width: 320px" role="dialog" aria-modal="true" :aria-label="editingGroup ? 'Rename group' : 'Add group'">
+    <div class="ws-group-dialog dialog-box" style="--dialog-width: 320px" role="dialog" aria-modal="true" :aria-label="editingGroup ? t('group.renameTitle') : t('group.add')">
       <DialogCloseButton @close="groupDialogOpen = false" />
-      <div class="dialog-title dialog-title-closable">{{ editingGroup ? 'Rename group' : 'Add group' }}</div>
+      <div class="dialog-title dialog-title-closable">{{ editingGroup ? t('group.renameTitle') : t('group.add') }}</div>
       <input
         ref="groupInputEl"
         v-model="groupInputName"
         class="form-input"
         type="text"
-        aria-label="Group name"
-        placeholder="Group name"
+        :aria-label="t('group.name')"
+        :placeholder="t('group.name')"
         autocomplete="off"
         @keydown.enter="(e) => runUnlessComposing(e, submitGroupDialog)"
         @keydown.esc="(e) => runUnlessComposing(e, () => { groupDialogOpen = false })"
       />
       <div class="ws-group-dialog-buttons">
-        <button v-if="editingGroup" class="dialog-btn group-btn-danger" @click="deleteGroup(editingGroup)">Delete</button>
+        <button v-if="editingGroup" class="dialog-btn group-btn-danger" @click="deleteGroup(editingGroup)">{{ t("common.delete") }}</button>
         <span class="ws-group-dialog-spacer"></span>
         <button class="dialog-btn dialog-btn-ok" :disabled="!groupInputName.trim()" @click="submitGroupDialog">
-          {{ editingGroup ? 'Rename' : 'Create' }}
+          {{ editingGroup ? t('group.rename') : t('group.create') }}
         </button>
       </div>
     </div>
@@ -26,6 +26,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { DIALOG_Z_INDEX_RAISED } from "../utils/constants.ts";
 import { ref, nextTick } from "vue";
 import BaseDialog from "./BaseDialog.vue";
@@ -64,18 +65,18 @@ async function submitGroupDialog() {
   if (!name) return;
   groupDialogOpen.value = false;
   if (editingGroup.value) {
-    const { ok } = await apiPut(`${EP_GROUPS}/${editingGroup.value.id}`, { name }, { errorMessage: "Failed to rename group" });
+    const { ok } = await apiPut(`${EP_GROUPS}/${editingGroup.value.id}`, { name }, { errorMessage: t("group.renameFailed") });
     if (ok) await workspaceStore.fetchGroups();
   } else {
-    const { ok } = await apiPost(EP_GROUPS, { name }, { errorMessage: "Failed to create group" });
+    const { ok } = await apiPost(EP_GROUPS, { name }, { errorMessage: t("group.createFailed") });
     if (ok) await workspaceStore.fetchGroups();
   }
 }
 
 async function deleteGroup(group: Record<string, any>) {
   groupDialogOpen.value = false;
-  if (!await confirm(`Delete group "${group.name}"? Workspaces in this group will be unassigned.`)) return;
-  const { ok } = await apiDelete(`${EP_GROUPS}/${group.id}`, { errorMessage: "Failed to delete group" });
+  if (!await confirm(t("group.deleteConfirm", { name: group.name }))) return;
+  const { ok } = await apiDelete(`${EP_GROUPS}/${group.id}`, { errorMessage: t("group.deleteFailed") });
   if (!ok) return;
   await workspaceStore.fetchGroups();
   await workspaceStore.fetchWorkspaces();

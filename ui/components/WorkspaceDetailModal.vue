@@ -3,7 +3,7 @@
     :is-open="isOpen"
     :title="modalTitle"
     :branch="modalBranch"
-    close-label="Close workspace detail"
+    :close-label="t('workspaceDetail.closeLabel')"
     @close="close"
     @overlay="onBack"
     @escape="onBack"
@@ -13,6 +13,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, provide } from "vue";
 import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useWorkspaceDetailNav } from "../composables/useWorkspaceDetailNav.ts";

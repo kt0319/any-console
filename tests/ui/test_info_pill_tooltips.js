@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  ADD_PILL_TOOLTIP,
+  addPillTooltip,
   actionsTooltip,
   branchTooltip,
   buildInfoPillTooltips,
@@ -24,7 +24,7 @@ describe("buildInfoPillTooltips", () => {
     expect(tooltips.prs).toBe("GitHub PRs");
     expect(tooltips.actions).toBe("GitHub Actions");
     expect(tooltips.dispatch).toBe("Dispatch");
-    expect(tooltips.add).toBe(ADD_PILL_TOOLTIP);
+    expect(tooltips.add).toBe(addPillTooltip());
   });
 
   it("各キーの文言は単体のツールチップ関数と一致する", () => {

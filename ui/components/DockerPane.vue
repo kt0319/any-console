@@ -1,7 +1,7 @@
 <template>
   <div class="docker-pane-wrapper pane-fill">
     <div class="modal-scroll-body">
-      <div v-if="!items.length" class="text-muted-center">No Docker containers</div>
+      <div v-if="!items.length" class="text-muted-center">{{ t("dockerPane.none") }}</div>
       <div v-else class="docker-section-body">
         <div v-for="c in items" :key="c.id" class="docker-item">
           <span :class="['docker-run-status', dockerStateClass(c.state)]">
@@ -21,6 +21,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, onMounted } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useDockerContainers } from "../composables/useDockerContainers.ts";

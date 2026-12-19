@@ -48,11 +48,11 @@
           :class="{ 'stash-summary-toggle-expanded': stashSectionExpanded }"
           :aria-expanded="stashSectionExpanded"
           aria-controls="stash-summary-body"
-          data-tooltip="Stash"
+          :data-tooltip="t('stash.title')"
           @click="toggleStashSection"
         >
           <span class="mdi mdi-package-variant" aria-hidden="true"></span>
-          <span class="stash-summary-toggle-label text-ellipsis-flex">Stash ({{ stashCount }})</span>
+          <span class="stash-summary-toggle-label text-ellipsis-flex">{{ t("stash.summary", { count: stashCount }) }}</span>
           <span class="mdi" :class="stashSectionExpanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" aria-hidden="true"></span>
         </button>
         <div v-if="stashSectionExpanded" id="stash-summary-body" class="stash-summary-body">
@@ -90,6 +90,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, computed, inject, nextTick, onMounted } from "vue";
 import FileBrowser from "./FileBrowser.vue";
 import GitHistory from "./GitHistory.vue";
@@ -195,23 +196,23 @@ const tabs = computed(() => {
       key: "files",
       icon: filesBrowsing.value ? "mdi-folder-open-outline" : "mdi-folder-outline",
       iconColor: "var(--accent)",
-      label: "Files",
+      label: t("pane.files"),
     },
-    { key: "history", icon: "mdi-source-branch", label: "History", iconColor: "var(--accent)", hidden: !isGit },
-    { key: "changes", icon: "mdi-file-document-multiple-outline", label: "Changes", count: changesCount.value || 0, showCount: false, iconColor: changesCount.value ? "var(--accent)" : undefined, hidden: !isGit },
-    { key: "issues", icon: "mdi-ticket-confirmation-outline", label: "Issues", count: issuesCount.value || 0, showCount: false, iconColor: issuesCount.value ? "var(--accent)" : undefined, hidden: !isGit || !hasGitHub.value || !issuesCount.value },
-    { key: "prs", icon: "mdi-source-pull", label: "PRs", count: prsCount.value || 0, showCount: false, iconColor: hasBranchPR.value ? "var(--accent)" : undefined, hidden: !isGit || !hasGitHub.value || !prsCount.value },
-    { key: "actions", icon: "mdi-cog-play-outline", label: "Actions", iconColor: hasRunningAction.value ? "var(--accent)" : undefined, hidden: !isGit || !hasGitHub.value },
-    { key: "docker", icon: "mdi-docker", label: "Docker", iconColor: hasDocker.value ? "var(--accent)" : undefined, hidden: !workspaceStore.currentWorkspace?.has_compose_file },
-    { key: "dispatch", icon: "mdi-inbox-arrow-down-outline", label: "Dispatch", iconColor: dispatchPendingCount.value ? "var(--accent)" : undefined, count: dispatchPendingCount.value || 0, hidden: !!terminalSessionId.value || (!dispatchPendingCount.value && !dispatchRecentCount.value) },
-    { key: "select", icon: "mdi-content-copy", label: "Select & Copy" },
+    { key: "history", icon: "mdi-source-branch", label: t("pane.history"), iconColor: "var(--accent)", hidden: !isGit },
+    { key: "changes", icon: "mdi-file-document-multiple-outline", label: t("pane.changes"), count: changesCount.value || 0, showCount: false, iconColor: changesCount.value ? "var(--accent)" : undefined, hidden: !isGit },
+    { key: "issues", icon: "mdi-ticket-confirmation-outline", label: t("pane.issues"), count: issuesCount.value || 0, showCount: false, iconColor: issuesCount.value ? "var(--accent)" : undefined, hidden: !isGit || !hasGitHub.value || !issuesCount.value },
+    { key: "prs", icon: "mdi-source-pull", label: t("pane.prs"), count: prsCount.value || 0, showCount: false, iconColor: hasBranchPR.value ? "var(--accent)" : undefined, hidden: !isGit || !hasGitHub.value || !prsCount.value },
+    { key: "actions", icon: "mdi-cog-play-outline", label: t("pane.actions"), iconColor: hasRunningAction.value ? "var(--accent)" : undefined, hidden: !isGit || !hasGitHub.value },
+    { key: "docker", icon: "mdi-docker", label: t("pane.docker"), iconColor: hasDocker.value ? "var(--accent)" : undefined, hidden: !workspaceStore.currentWorkspace?.has_compose_file },
+    { key: "dispatch", icon: "mdi-inbox-arrow-down-outline", label: t("pane.dispatch"), iconColor: dispatchPendingCount.value ? "var(--accent)" : undefined, count: dispatchPendingCount.value || 0, hidden: !!terminalSessionId.value || (!dispatchPendingCount.value && !dispatchRecentCount.value) },
+    { key: "select", icon: "mdi-content-copy", label: t("pane.select") },
   ];
-  return list.filter((t) => !t.hidden);
+  return list.filter((tab) => !tab.hidden);
 });
 
 function updateViewTitle() {
   const ws = workspaceStore.currentWorkspace;
-  modalTitle!.value = fileBrowserRootLabel.value || (ws ? workspaceDisplayName(ws) : (workspaceStore.selectedWorkspace || "Git"));
+  modalTitle!.value = fileBrowserRootLabel.value || (ws ? workspaceDisplayName(ws) : (workspaceStore.selectedWorkspace || t("workspaceDetail.fallbackTitle")));
   if (modalBranch) modalBranch.value = "";
 }
 

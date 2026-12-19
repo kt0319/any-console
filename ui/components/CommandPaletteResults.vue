@@ -1,6 +1,6 @@
 <template>
   <div class="modal-scroll-body command-palette-results">
-    <div id="command-palette-list" class="command-palette-list" :class="{ 'from-bottom': fromBottom }" role="listbox" aria-label="Results">
+    <div id="command-palette-list" class="command-palette-list" :class="{ 'from-bottom': fromBottom }" role="listbox" :aria-label="t('palette.results')">
       <div
         v-for="(item, index) in results"
         :id="optionId(index)"
@@ -13,16 +13,18 @@
       >
         <span class="command-palette-item-icons" aria-hidden="true" v-html="iconsHtml(item)"></span>
         <span class="command-palette-item-label">{{ item.label }}</span>
-        <span class="command-palette-item-group">{{ item.group }}</span>
+        <span class="command-palette-item-group">{{ paletteGroupLabel(item.group) }}</span>
       </div>
-      <div v-if="!results.length" class="command-palette-empty" role="status">No matches</div>
+      <div v-if="!results.length" class="command-palette-empty" role="status">{{ t("palette.noMatches") }}</div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { nextTick, watch } from "vue";
 import { renderIconStr } from "../utils/render-icon.ts";
+import { paletteGroupLabel } from "../utils/command-palette.ts";
 import { commandPaletteOptionId as optionId } from "../utils/command-palette.ts";
 import type { PaletteItem } from "../utils/command-palette.ts";
 

@@ -15,6 +15,8 @@ import { confirmDeleteBranch } from "../../../ui/utils/branch-delete-confirm.ts"
 import { tp } from "../../../ui/utils/i18n.ts";
 import { TERMINAL_SETTINGS_META } from "../../../ui/utils/terminal-settings.ts";
 import { buildReconnectLabel } from "../../../ui/utils/terminal-ws.ts";
+import { INFO_PILLS } from "../../../ui/utils/info-pills.ts";
+import { filterPaletteItems, paletteGroupLabel } from "../../../ui/utils/command-palette.ts";
 import { circleKeypadCornerLabels } from "../../../ui/utils/circle-keypad-presets.ts";
 import { useAuthStore } from "../../../ui/stores/auth.ts";
 
@@ -137,5 +139,15 @@ describe("共通の部品の多言語表示", () => {
     expect(circleKeypadCornerLabels()[0]).toBe("Top-Left");
     setLocalePreference("ja");
     expect(circleKeypadCornerLabels()).toEqual(["左上", "右上", "左下", "右下"]);
+  });
+
+  it("情報ピルの名前と、コマンドパレットのグループが、言語に従う", () => {
+    expect(INFO_PILLS[0].label).toBe("Workspace");
+    setLocalePreference("ja");
+    expect(INFO_PILLS[0].label).toBe("ワークスペース");
+    expect(paletteGroupLabel("Tabs")).toBe("タブ");
+    const items = [{ id: "a", group: "Tabs", label: "x", icons: [], run() {} }];
+    expect(filterPaletteItems(items, "タブ")).toHaveLength(1);
+    expect(filterPaletteItems(items, "tabs")).toHaveLength(1);
   });
 });

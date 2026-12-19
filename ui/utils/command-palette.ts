@@ -1,3 +1,5 @@
+import { t, type MessageKey } from "./i18n.ts";
+
 export type PaletteGroup = "Actions" | "Detail" | "Tabs" | "Jobs" | "Launch" | "Settings" | "Git" | "Terminal" | "Files";
 
 /** renderIconStr（utils/render-icon.ts）へ渡すアイコン指定。 */
@@ -14,12 +16,20 @@ export interface PaletteItem {
   run: () => void;
 }
 
+const GROUP_LABEL_KEYS: Record<PaletteGroup, MessageKey> = {
+  Actions: "palette.groupActions", Detail: "palette.groupDetail", Tabs: "palette.groupTabs", Jobs: "palette.groupJobs", Launch: "palette.groupLaunch",
+  Settings: "palette.groupSettings", Git: "palette.groupGit", Terminal: "palette.groupTerminal", Files: "palette.groupFiles",
+};
+export function paletteGroupLabel(group: PaletteGroup): string {
+  return t(GROUP_LABEL_KEYS[group]);
+}
+
 /** 空白区切りの全語が「グループ名 + ラベル」に含まれる項目だけを残す（大文字小文字は区別しない）。 */
 export function filterPaletteItems(items: PaletteItem[], query: string): PaletteItem[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return items;
   return items.filter((item) => {
-    const haystack = `${item.group} ${item.label}`.toLowerCase();
+    const haystack = `${item.group} ${paletteGroupLabel(item.group)} ${item.label}`.toLowerCase();
     return words.every((word) => haystack.includes(word));
   });
 }
