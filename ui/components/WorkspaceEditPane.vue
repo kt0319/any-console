@@ -41,6 +41,8 @@
 </template>
 
 <script setup lang="ts">
+import { extractApiError } from "../utils/api-error.ts";
+import { t } from "../utils/i18n.ts";
 import { ref, computed, onMounted } from "vue";
 import WorkspaceGroupField from "./WorkspaceGroupField.vue";
 import { useApi } from "../composables/useApi.ts";
@@ -49,7 +51,6 @@ import { useConfirm } from "../composables/useConfirm.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { renderIconStr } from "../utils/render-icon.ts";
-import { MSG_SAVE_FAILED, MSG_DELETE_FAILED, MSG_ERROR_OCCURRED } from "../utils/constants.ts";
 import { EP_WORKSPACES } from "../utils/endpoints.ts";
 
 
@@ -88,7 +89,7 @@ async function onDelete() {
   if (!await confirm(`Delete "${name}"?\nThe directory will remain.`)) return;
   deleting.value = true;
   try {
-    const { ok, data } = await apiDelete(`${EP_WORKSPACES}/${encodeURIComponent(name)}`, { errorMessage: MSG_DELETE_FAILED });
+    const { ok, data } = await apiDelete(`${EP_WORKSPACES}/${encodeURIComponent(name)}`, { errorMessage: t("common.deleteFailed") });
     if (ok) {
       await workspaceStore.fetchWorkspaces();
       popView!();
@@ -113,7 +114,7 @@ async function saveWsConfig(extra: Record<string, any> = {}) {
       ...extra,
     });
     if (!ok) {
-      saveError.value = data?.detail || MSG_SAVE_FAILED;
+      saveError.value = extractApiError(data, t("common.saveFailed"));
       return false;
     }
     editWs.value.icon = editIcon.value.trim() || DEFAULT_WS_ICON;
@@ -130,7 +131,7 @@ async function saveWsConfig(extra: Record<string, any> = {}) {
     }
     return true;
   } catch (e) {
-    saveError.value = e.message || MSG_ERROR_OCCURRED;
+    saveError.value = e.message || t("common.errorOccurred");
     return false;
   }
 }

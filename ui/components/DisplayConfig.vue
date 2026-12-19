@@ -82,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, onMounted, ref } from "vue";
 import DisplayToggleChoice from "./DisplayToggleChoice.vue";
 import { useDebugMode, useDebugLevels } from "../composables/useDebugMode.ts";
@@ -147,7 +148,7 @@ function resetAll() {
   debugLevels.value = new Set(DEBUG_LEVELS);
 }
 
-onMounted(() => { modalTitle!.value = "Display"; });
+onMounted(() => { modalTitle!.value = t("settings.display"); });
 </script>
 
 <style scoped>

@@ -10,8 +10,8 @@
             @click="setupExpanded = !setupExpanded"
           >
             <span class="screen-empty-section-title">
-              Setup
-              <span v-if="setupChecked && !allSetupDone" class="mdi mdi-alert screen-empty-section-warn" aria-label="Incomplete setup items" data-tooltip="Incomplete setup items"></span>
+              {{ t("screenEmpty.setup") }}
+              <span v-if="setupChecked && !allSetupDone" class="mdi mdi-alert screen-empty-section-warn" :aria-label="t('screenEmpty.setupIncomplete')" :data-tooltip="t('screenEmpty.setupIncomplete')"></span>
             </span>
             <span class="mdi" :class="setupExpanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"></span>
           </button>
@@ -26,31 +26,31 @@
             >
               <span :class="`mdi ${item.icon} screen-empty-menu-icon`"></span>
               <span class="screen-empty-menu-label">{{ item.label }}</span>
-              <span v-if="item.done" class="mdi mdi-check-circle screen-empty-menu-check" aria-label="Done" data-tooltip="Done"></span>
+              <span v-if="item.done" class="mdi mdi-check-circle screen-empty-menu-check" :aria-label="t('screenEmpty.setupDone')" :data-tooltip="t('screenEmpty.setupDone')"></span>
             </button>
           </template>
         </div>
 
         <div class="screen-empty-section">
-          <div class="screen-empty-section-label">Get Started</div>
+          <div class="screen-empty-section-label">{{ t("screenEmpty.getStarted") }}</div>
           <button type="button" class="screen-empty-menu-item hover-bg" @click="openTerminal">
             <span class="mdi mdi-console screen-empty-menu-icon"></span>
-            <span class="screen-empty-menu-label">New Terminal</span>
+            <span class="screen-empty-menu-label">{{ t("screenEmpty.newTerminal") }}</span>
             <span class="screen-empty-menu-shortcut">{{ globalShortcutLabel("T") }}</span>
           </button>
           <button type="button" class="screen-empty-menu-item hover-bg" @click="$emit('openWorkspace')">
             <span class="mdi mdi-plus screen-empty-menu-icon"></span>
-            <span class="screen-empty-menu-label">Open Session</span>
+            <span class="screen-empty-menu-label">{{ t("screenEmpty.openSession") }}</span>
             <span class="screen-empty-menu-shortcut">{{ globalShortcutLabel("N") }}</span>
           </button>
           <button type="button" class="screen-empty-menu-item hover-bg" @click="openCommandPalette">
             <span class="mdi mdi-magnify screen-empty-menu-icon"></span>
-            <span class="screen-empty-menu-label">Command Palette</span>
+            <span class="screen-empty-menu-label">{{ t("screenEmpty.commandPalette") }}</span>
             <span class="screen-empty-menu-shortcut">{{ globalShortcutLabel("P") }}</span>
           </button>
           <button type="button" class="screen-empty-menu-item hover-bg" @click="openSettings">
             <span class="mdi mdi-cog screen-empty-menu-icon"></span>
-            <span class="screen-empty-menu-label">Settings</span>
+            <span class="screen-empty-menu-label">{{ t("settings.title") }}</span>
             <span class="screen-empty-menu-shortcut">{{ globalShortcutLabel(".") }}</span>
           </button>
         </div>
@@ -58,7 +58,7 @@
 
       <div v-if="pinnedJobs.length" class="screen-empty-column screen-empty-column-right">
         <div class="screen-empty-section">
-          <div class="screen-empty-section-label">Pinned Jobs</div>
+          <div class="screen-empty-section-label">{{ t("screenEmpty.pinnedJobs") }}</div>
           <RecentJobsList variant="pinned" :show-pin-toggle="false" :max="SCREEN_EMPTY_PINNED_JOBS_MAX" />
         </div>
       </div>
@@ -76,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRecentJobs } from "../composables/useRecentJobs.ts";
 import { emit } from "../app-bridge.ts";
@@ -93,11 +94,11 @@ import RecentJobsList from "./RecentJobsList.vue";
 
 const props = defineProps({
   booting: { type: Boolean, default: false },
-  bootMessage: { type: String, default: "Loading..." },
+  bootMessage: { type: String, default: () => t("common.loading") },
 });
 defineEmits(["openWorkspace"]);
 
-const bootLabel = computed(() => (props.bootMessage || "Loading").replace(/\.+$/, ""));
+const bootLabel = computed(() => (props.bootMessage || t("common.loading")).replace(/\.+$/, ""));
 
 const { recentJobs, loadRecentJobs } = useRecentJobs();
 const pinnedJobs = computed(() => recentJobs.value.filter((j) => j.pinned));
@@ -138,12 +139,12 @@ const doneFullDiskAccess = computed(() => serverInfo.value?.full_disk_access ===
 
 // テンプレート表示・全完了判定・セクション表示可否の3箇所で共有する一覧
 const setupItems = computed(() => [
-  { eligible: eligibleHttpsSetup.value, done: doneHttpsSetup.value, icon: "mdi-lock-outline", label: "Set up HTTPS", onClick: showHttpsInstructions },
-  { eligible: eligibleCertExpiry.value, done: doneCertExpiry.value, icon: "mdi-certificate-outline", label: "HTTPS certificate", onClick: showCertExpiry },
-  { eligible: eligiblePwaInstall.value, done: donePwaInstall.value, icon: "mdi-cellphone-arrow-down", label: "Install as app", onClick: installPwa },
-  { eligible: eligiblePhonePairing.value, done: donePhonePairing.value, icon: "mdi-cellphone", label: "Open on your phone", onClick: openPhonePairing },
-  { eligible: eligibleFullDiskAccess.value, done: doneFullDiskAccess.value, icon: "mdi-folder-key-outline", label: "Full Disk Access", onClick: showFullDiskAccessInstructions },
-  { eligible: eligibleGhAuth.value, done: doneGhAuth.value, icon: "mdi-github", label: "Log in to GitHub CLI", onClick: showGhAuthInstructions },
+  { eligible: eligibleHttpsSetup.value, done: doneHttpsSetup.value, icon: "mdi-lock-outline", label: t("screenEmpty.setupHttps"), onClick: showHttpsInstructions },
+  { eligible: eligibleCertExpiry.value, done: doneCertExpiry.value, icon: "mdi-certificate-outline", label: t("screenEmpty.httpsCertificate"), onClick: showCertExpiry },
+  { eligible: eligiblePwaInstall.value, done: donePwaInstall.value, icon: "mdi-cellphone-arrow-down", label: t("screenEmpty.installApp"), onClick: installPwa },
+  { eligible: eligiblePhonePairing.value, done: donePhonePairing.value, icon: "mdi-cellphone", label: t("screenEmpty.openOnPhone"), onClick: openPhonePairing },
+  { eligible: eligibleFullDiskAccess.value, done: doneFullDiskAccess.value, icon: "mdi-folder-key-outline", label: t("screenEmpty.fullDiskAccess"), onClick: showFullDiskAccessInstructions },
+  { eligible: eligibleGhAuth.value, done: doneGhAuth.value, icon: "mdi-github", label: t("screenEmpty.ghLogin"), onClick: showGhAuthInstructions },
 ].filter((item) => item.eligible));
 
 const allSetupDone = computed(
@@ -188,39 +189,28 @@ function openPhonePairing() {
 }
 
 async function showHttpsInstructions() {
-  await confirm(
-    "Run \"tailscale serve --bg http://127.0.0.1:8888\" on the server to expose any-console over HTTPS. "
-    + "Use your configured port if you changed it. HTTPS is required for installing this as an app and for push notifications.",
-    { ok: { label: "Got it" } },
-  );
+  await confirm(t("screenEmpty.httpsInstructions"), { ok: { label: t("common.gotIt") } });
 }
 
 async function showCertExpiry() {
   if (!certStatus.value) return;
   const { warn, expired, summary } = certStatus.value;
   const advice = warn
-    ? (expired ? "The certificate has expired. " : "The certificate expires soon. ")
-      + "Tailscale normally renews it automatically; if it does not, run \"tailscale cert\" on the server for this host."
-    : "Tailscale renews it automatically before it expires.";
-  await confirm(`HTTPS certificate: ${summary}. ${advice}`, { ok: { label: "Got it" } });
+    ? t(expired ? "screenEmpty.certAdviceExpired" : "screenEmpty.certAdviceSoon")
+    : t("screenEmpty.certAdviceOk");
+  await confirm(t("screenEmpty.certMessage", { summary, advice }), { ok: { label: t("common.gotIt") } });
 }
 
 async function showGhAuthInstructions() {
-  await confirm(
-    "Run \"gh auth login\" on the server (via SSH) so GitHub PR/Actions info can be fetched for your workspaces.",
-    { ok: { label: "Got it" } },
-  );
+  await confirm(t("screenEmpty.ghAuthInstructions"), { ok: { label: t("common.gotIt") } });
 }
 
 async function showFullDiskAccessInstructions() {
-  const binary = serverInfo.value?.server_binary ?? "the any-console-server binary";
+  const binary = serverInfo.value?.server_binary ?? t("screenEmpty.fullDiskAccessBinaryFallback");
   const granted = serverInfo.value?.full_disk_access === true;
   await confirm(
-    granted
-      ? "Full Disk Access is granted to the server, so macOS will not ask per-folder permission for Desktop, Documents, Downloads or iCloud Drive."
-      : "On the server Mac, open System Settings > Privacy & Security > Full Disk Access and add \"" + binary + "\", then restart any-console. "
-        + "This stops macOS from asking permission once per protected folder (Desktop, Documents, Downloads, iCloud Drive). It is optional.",
-    { ok: { label: "Got it" } },
+    granted ? t("screenEmpty.fullDiskAccessGranted") : t("screenEmpty.fullDiskAccessInstructions", { binary }),
+    { ok: { label: t("common.gotIt") } },
   );
 }
 
@@ -231,9 +221,9 @@ function globalShortcutLabel(key: string) {
 async function installPwa() {
   if (await promptInstall()) return;
   const instructions = isMobileUserAgent(navigator.userAgent)
-    ? "Tap the Share icon, then \"Add to Home Screen\"."
-    : "Open your browser's menu and choose \"Install\" (or \"Add to Home Screen\").";
-  await confirm(instructions, { ok: { label: "Got it" } });
+    ? t("screenEmpty.installMobileInstructions")
+    : t("screenEmpty.installDesktopInstructions");
+  await confirm(instructions, { ok: { label: t("common.gotIt") } });
 }
 
 function openTerminal() {

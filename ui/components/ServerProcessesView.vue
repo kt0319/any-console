@@ -63,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
@@ -78,7 +79,7 @@ import { useModalView } from "../composables/useModalView.ts";
 // 同じプロセスが重複して載らないよう dev server に該当する pid は専用行にする。
 
 const { modalTitle } = useModalView();
-modalTitle!.value = "Server Processes";
+modalTitle!.value = t("settings.serverProcesses");
 
 const { ports, start: startPolling, stop: stopPolling, fetchPorts } = usePreviewPorts();
 const hasDevServer = computed(() => ports.value.some((p) => !p.is_self));

@@ -120,6 +120,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, computed, onMounted, watch } from "vue";
 import SettingsEntryRow from "./SettingsEntryRow.vue";
 import { useApi } from "../composables/useApi.ts";
@@ -140,7 +141,7 @@ import { useOrchestratorWorkspaces } from "../composables/useOrchestratorWorkspa
 
 const modalView = useModalView();
 const pushView = modalView.pushView;
-modalView.modalTitle!.value = "Tokens";
+modalView.modalTitle!.value = t("settings.tokens");
 
 const { apiGet, apiPost, apiPatch, apiDelete } = useApi();
 const toast = useToast();

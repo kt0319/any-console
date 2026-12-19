@@ -50,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, nextTick, reactive, ref } from "vue";
 import { useCircleKeypadConfigStore, type CircleKeypadSpecialDef } from "../stores/circle-keypad-config.ts";
 import { useModalView } from "../composables/useModalView.ts";
@@ -72,7 +73,7 @@ import {
 const { modalTitle } = useModalView();
 // modalTitle は provide 側（モーダルシェル）が常に提供する（null は部分 provide の
 // ユニットテスト向けのデフォルト）ため、non-null で扱う。
-modalTitle!.value = "Circle Keypad";
+modalTitle!.value = t("settings.circleKeypad");
 
 const circleKeypad = useCircleKeypadConfigStore();
 const keypad = useCircleKeypad();

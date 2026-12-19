@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { useConfirm } from "./useConfirm.ts";
 import { useWorktreeCleanup } from "./useWorktreeCleanup.ts";
 import { useWorktreeRemove } from "./useWorktreeRemove.ts";
@@ -21,7 +22,7 @@ export function useWorktreeRemoveConfirm() {
       detachedSessions: residue.detachedSessions.length,
       devServers: residue.devServers.length,
     }), {
-      busyLabel: "Removing...",
+      busyLabel: t("common.removing"),
       run: async () => {
         if (!await removeWorktreeRequest(baseName, wt)) return;
         await cleanupResidue(residue);

@@ -6,8 +6,8 @@
   >
     <div class="empty-pane-inner">
       <div class="empty-pane-title-row">
-        <div class="empty-pane-title">Open a tab in this pane</div>
-        <button type="button" class="empty-pane-close-btn" aria-label="Remove pane" data-tooltip="Remove pane" @click.stop="onRemovePane">
+        <div class="empty-pane-title">{{ t("splitPane.openTabPrompt") }}</div>
+        <button type="button" class="empty-pane-close-btn" :aria-label="t('splitPane.removePane')" :data-tooltip="t('splitPane.removePane')" @click.stop="onRemovePane">
           <span class="mdi mdi-close"></span>
         </button>
       </div>
@@ -17,7 +17,7 @@
         @select="onSelectMode"
         @click.stop
       />
-      <div v-if="openTabs.length === 0" class="empty-pane-hint">No open tabs</div>
+      <div v-if="openTabs.length === 0" class="empty-pane-hint">{{ t("splitPane.noOpenTabs") }}</div>
       <ul v-else class="empty-pane-list">
         <li
           v-for="tab in openTabs"
@@ -31,11 +31,11 @@
         </li>
       </ul>
       <div class="empty-pane-actions">
-        <button type="button" class="empty-pane-action-btn" aria-label="Open workspace" data-tooltip="Open workspace" @click.stop="onOpenWorkspace">
-          <span class="mdi mdi-folder-outline"></span> Open workspace
+        <button type="button" class="empty-pane-action-btn" :aria-label="t('splitPane.openWorkspace')" :data-tooltip="t('splitPane.openWorkspace')" @click.stop="onOpenWorkspace">
+          <span class="mdi mdi-folder-outline"></span> {{ t("splitPane.openWorkspace") }}
         </button>
-        <button type="button" class="empty-pane-action-btn" :disabled="!canAddPane" aria-label="Add pane" data-tooltip="Add pane" @click.stop="onAddPane">
-          <span class="mdi mdi-plus-box-outline"></span> Add pane
+        <button type="button" class="empty-pane-action-btn" :disabled="!canAddPane" :aria-label="t('splitPane.addPane')" :data-tooltip="t('splitPane.addPane')" @click.stop="onAddPane">
+          <span class="mdi mdi-plus-box-outline"></span> {{ t("splitPane.addPane") }}
         </button>
       </div>
     </div>
@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed } from "vue";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useLayoutStore } from "../stores/layout.ts";

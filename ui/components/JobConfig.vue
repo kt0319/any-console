@@ -65,6 +65,8 @@
 </template>
 
 <script setup lang="ts">
+import { extractApiError } from "../utils/api-error.ts";
+import { t } from "../utils/i18n.ts";
 import { ref, computed, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { useModalView } from "../composables/useModalView.ts";
@@ -73,7 +75,6 @@ import { useToast } from "../composables/useToast.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { confirmIrreversible } from "../utils/confirm-irreversible.ts";
 import { renderIconStr } from "../utils/render-icon.ts";
-import { MSG_SAVE_FAILED, MSG_DELETE_FAILED, MSG_ERROR_OCCURRED } from "../utils/constants.ts";
 import { EP_COMMON_JOBS, workspaceApiPath } from "../utils/endpoints.ts";
 
 // useModalView の各値は inject（default null はテスト用）。実行時は常に
@@ -178,13 +179,13 @@ async function saveJob() {
     };
     const { ok, data } = isNew ? await apiPost(url, body) : await apiPut(url, body);
     if (!ok) {
-      formError.value = data?.detail || MSG_SAVE_FAILED;
+      formError.value = extractApiError(data, t("common.saveFailed"));
     } else {
       popView(true);
       toast.success(`Saved "${f.label.trim() || jobEntry?.name || f.command.trim()}"`);
     }
   } catch (e) {
-    formError.value = e.message || MSG_ERROR_OCCURRED;
+    formError.value = e.message || t("common.errorOccurred");
   } finally {
     saving.value = false;
   }
@@ -196,7 +197,7 @@ async function deleteJob() {
   if (!await confirmIrreversible(confirm, `Delete job "${label}"?`)) return;
   const baseUrl = isCommon.value ? EP_COMMON_JOBS : workspaceApiPath(workspaceName.value, "/jobs");
   const url = `${baseUrl}/${encodeURIComponent(jobEntry.name)}`;
-  const { ok, data } = await apiDelete(url, { errorMessage: MSG_DELETE_FAILED });
+  const { ok, data } = await apiDelete(url, { errorMessage: t("common.deleteFailed") });
   if (ok) {
     popView(true);
     toast.info(`Deleted "${label}"`);

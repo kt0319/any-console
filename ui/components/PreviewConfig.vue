@@ -42,13 +42,14 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, computed, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import { EP_SETTINGS_PREVIEW, EP_SYSTEM_INFO } from "../utils/endpoints.ts";
 
 const { modalTitle } = useModalView();
-modalTitle!.value = "Preview Server";
+modalTitle!.value = t("settings.previewServer");
 
 const { apiGet, apiPut } = useApi();
 

@@ -27,7 +27,7 @@
         >
           <span v-if="busy" class="mdi mdi-loading spin"></span>
           <span v-else-if="okButton?.icon" class="mdi" :class="okButton.icon"></span>
-          {{ busy ? (busyLabel || "Removing...") : (okButton?.label || "OK") }}
+          {{ busy ? (busyLabel || t("common.removing")) : (okButton?.label || t("common.ok")) }}
         </button>
       </div>
     </div>
@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import BaseDialog from "./BaseDialog.vue";
 import DialogCloseButton from "./DialogCloseButton.vue";
 import { useConfirm } from "../composables/useConfirm.ts";

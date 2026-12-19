@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, computed, watch, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { EP_SETTINGS_EDITOR, EP_SYSTEM_INFO } from "../utils/endpoints.ts";
@@ -50,7 +51,7 @@ import { EDITOR_CONFIG_DEBOUNCE_MS } from "../utils/constants.ts";
 import { useModalView } from "../composables/useModalView.ts";
 
 const { modalTitle } = useModalView();
-modalTitle!.value = "Editor";
+modalTitle!.value = t("settings.editor");
 
 const { apiGet, apiPut } = useApi();
 

@@ -54,6 +54,8 @@
 </template>
 
 <script setup lang="ts">
+import { extractApiError } from "../utils/api-error.ts";
+import { t } from "../utils/i18n.ts";
 import { ref, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { useToast } from "../composables/useToast.ts";
@@ -63,7 +65,6 @@ import WorkspaceGroupField from "./WorkspaceGroupField.vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { renderIconStr } from "../utils/render-icon.ts";
 import { EP_WORKSPACES } from "../utils/endpoints.ts";
-import { MSG_ERROR_OCCURRED } from "../utils/constants.ts";
 import { runUnlessComposing } from "../utils/keyboard-event.ts";
 
 const props = defineProps({
@@ -122,7 +123,7 @@ async function doAddExisting() {
       create_directory: true,
     });
     if (!ok) {
-      addError.value = data?.detail || "Failed to add";
+      addError.value = extractApiError(data, t("workspaceAdd.addFailed"));
     } else {
       addSuccess.value = `${data?.name || "directory"} added`;
       // 画面はすぐ前のビューへ戻るため、作ったことはトーストで知らせる。
@@ -135,7 +136,7 @@ async function doAddExisting() {
       loadSuggest();
     }
   } catch (e) {
-    addError.value = e.message || MSG_ERROR_OCCURRED;
+    addError.value = e.message || t("common.errorOccurred");
   } finally {
     adding.value = false;
   }

@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { ref } from "vue";
 import { useAuthStore } from "../stores/auth.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
@@ -28,10 +29,10 @@ export function useAppBootstrap() {
   const toast = useToast();
 
   const booting = ref(true);
-  const bootMessage = ref("Loading...");
+  const bootMessage = ref(t("common.loading"));
 
   async function initializeApp() {
-    bootMessage.value = "Loading...";
+    bootMessage.value = t("common.loading");
 
     const workspacesPromise = workspaceStore.fetchWorkspaces().then(() => {
       if (!workspaceStore.selectedWorkspace) {
@@ -64,7 +65,7 @@ export function useAppBootstrap() {
       }
     }
 
-    bootMessage.value = "Restoring sessions...";
+    bootMessage.value = t("common.restoringSessions");
     await restoreExistingSessions(sessionsRes, jobsRes);
 
     // restoreExistingSessions は復元したタブの WS 接続を layout:fitAll イベント経由で

@@ -39,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from "vue";
 import TabBar from "./TabBar.vue";
 import TerminalBase from "./TerminalBase.vue";
@@ -205,7 +206,7 @@ onMounted(() => {
 
 onMounted(async () => {
   booting.value = true;
-  bootMessage.value = "Initializing...";
+  bootMessage.value = t("common.initializing");
   try {
     await initializeApp();
     applyDeepLink();
@@ -213,7 +214,7 @@ onMounted(async () => {
     startLayoutPersist();
   } finally {
     booting.value = false;
-    bootMessage.value = "Loading...";
+    bootMessage.value = t("common.loading");
   }
 });
 

@@ -72,6 +72,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, reactive, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
@@ -87,7 +88,7 @@ import { readSafeAreaInsets, formatSafeAreaInsets } from "../utils/safe-area.ts"
 import { readViewportUnitHeights } from "../utils/viewport-units.ts";
 
 const { modalTitle } = useModalView();
-modalTitle!.value = "System Info";
+modalTitle!.value = t("settings.systemInfo");
 
 const { apiGet, apiPost } = useApi();
 const { confirm } = useConfirm();

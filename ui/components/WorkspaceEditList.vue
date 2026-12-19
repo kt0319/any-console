@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useModalView } from "../composables/useModalView.ts";
@@ -45,7 +46,7 @@ import { renderIconStr } from "../utils/render-icon.ts";
 // default null はテスト用。実行時は常に provide されるため non-null で扱う。
 const modalView = useModalView();
 const pushView = modalView.pushView!;
-modalView.modalTitle!.value = "Edit Workspaces";
+modalView.modalTitle!.value = t("settings.editWorkspaces");
 
 const workspaceStore = useWorkspaceStore();
 

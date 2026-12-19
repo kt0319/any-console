@@ -58,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, onMounted, watch } from "vue";
 import { usePushNotification } from "../composables/usePushNotification.ts";
 import { useApi } from "../composables/useApi.ts";
@@ -73,7 +74,7 @@ import { safeJsonLoad, safeJsonSave } from "../utils/storage.ts";
 import { useModalView } from "../composables/useModalView.ts";
 
 const { modalTitle } = useModalView();
-modalTitle!.value = "Notifications";
+modalTitle!.value = t("settings.notifications");
 
 const { isSupported, isSubscribed, permission, subscribe, unsubscribe, init } = usePushNotification();
 const { apiGet, apiPut } = useApi();

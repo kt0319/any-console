@@ -1,6 +1,5 @@
 // @ts-check
 import { describe, it, expect } from "vitest";
-import { MSG_ERROR_OCCURRED } from "../../ui/utils/constants.ts";
 import { extractApiError } from "../../ui/utils/api-error.ts";
 
 describe("extractApiError", () => {
@@ -13,7 +12,7 @@ describe("extractApiError", () => {
   });
 
   it("detail/messageどちらもなければデフォルトfallbackを返す", () => {
-    expect(extractApiError({})).toBe(MSG_ERROR_OCCURRED);
+    expect(extractApiError({})).toBe("An error occurred");
   });
 
   it("カスタムfallbackを返す", () => {
@@ -21,11 +20,11 @@ describe("extractApiError", () => {
   });
 
   it("nullに対してfallbackを返す", () => {
-    expect(extractApiError(null)).toBe(MSG_ERROR_OCCURRED);
+    expect(extractApiError(null)).toBe("An error occurred");
   });
 
   it("undefinedに対してfallbackを返す", () => {
-    expect(extractApiError(undefined)).toBe(MSG_ERROR_OCCURRED);
+    expect(extractApiError(undefined)).toBe("An error occurred");
   });
 
   it("detailが空文字の場合messageにフォールバック", () => {
@@ -33,6 +32,6 @@ describe("extractApiError", () => {
   });
 
   it("detail/messageどちらも空文字の場合fallback", () => {
-    expect(extractApiError({ detail: "", message: "" })).toBe(MSG_ERROR_OCCURRED);
+    expect(extractApiError({ detail: "", message: "" })).toBe("An error occurred");
   });
 });

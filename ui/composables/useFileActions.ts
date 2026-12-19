@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { useAuthStore } from "../stores/auth.ts";
 import { useApi } from "./useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
@@ -5,7 +6,7 @@ import { useWorkspace } from "./useWorkspace.ts";
 import { useWorkspaceFile } from "./useWorkspaceFile.ts";
 import { useToast } from "./useToast.ts";
 import { emit } from "../app-bridge.ts";
-import { LARGE_UPLOAD_WARN_BYTES, MSG_DELETE_FAILED } from "../utils/constants.ts";
+import { LARGE_UPLOAD_WARN_BYTES } from "../utils/constants.ts";
 import { formatSize } from "../utils/format.ts";
 import { useConfirm } from "./useConfirm.ts";
 import { confirmIrreversible } from "../utils/confirm-irreversible.ts";
@@ -103,7 +104,7 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
     if (!filePath) return;
     const fileName = basename(filePath);
     if (!await confirmIrreversible(confirm, `Delete "${fileName}"?`)) return;
-    const ok = await deleteWorkspaceFile(filePath, { errorMessage: MSG_DELETE_FAILED });
+    const ok = await deleteWorkspaceFile(filePath, { errorMessage: t("common.deleteFailed") });
     if (ok) await navigateToPath(dirname(filePath));
   }
 

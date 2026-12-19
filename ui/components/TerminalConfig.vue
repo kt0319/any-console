@@ -53,12 +53,13 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { reactive } from "vue";
 import { useTerminalSettingsStore } from "../stores/terminal-settings.ts";
 import { useModalView } from "../composables/useModalView.ts";
 
 const { modalTitle } = useModalView();
-modalTitle!.value = "Terminal";
+modalTitle!.value = t("settings.terminal");
 
 // TERMINAL_SETTINGS_META（utils/terminal-settings.ts）はキーごとに形の異なる
 // リテラルの union になるため、テンプレートの分岐（schema.type ごとの表示）で

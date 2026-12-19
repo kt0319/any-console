@@ -2,63 +2,63 @@
   <div class="modal-scroll-body">
     <div class="settings-menu">
       <div class="settings-category-head">
-        <span class="settings-category-title">Manage</span>
+        <span class="settings-category-title">{{ t("settings.groupManage") }}</span>
       </div>
       <div class="settings-menu-group">
         <button type="button" class="settings-menu-item" @click="pushView('WorkspaceEditList')">
-          <span class="mdi mdi-folder-edit-outline"></span> Edit Workspaces
+          <span class="mdi mdi-folder-edit-outline"></span> {{ t("settings.editWorkspaces") }}
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('JobEditList')">
-          <span class="mdi mdi-playlist-edit"></span> Edit Jobs
+          <span class="mdi mdi-playlist-edit"></span> {{ t("settings.editJobs") }}
         </button>
       </div>
 
       <div class="settings-category-head">
-        <span class="settings-category-title">Customize</span>
+        <span class="settings-category-title">{{ t("settings.groupCustomize") }}</span>
       </div>
       <div class="settings-menu-group">
         <button type="button" class="settings-menu-item" @click="pushView('TerminalConfig')">
-          <span class="mdi mdi-format-font-size-increase"></span> Terminal
+          <span class="mdi mdi-format-font-size-increase"></span> {{ t("settings.terminal") }}
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('EditorConfig')">
-          <span class="mdi mdi-application-edit-outline"></span> Editor
+          <span class="mdi mdi-application-edit-outline"></span> {{ t("settings.editor") }}
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('DisplayConfig')">
-          <span class="mdi mdi-monitor-eye"></span> Display
+          <span class="mdi mdi-monitor-eye"></span> {{ t("settings.display") }}
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('CircleKeypadConfig')">
-          <span class="mdi mdi-gesture-tap"></span> Circle Keypad
-          <span class="settings-menu-version" :class="{ 'settings-menu-version-on': circleKeypad.enabled }">{{ circleKeypad.enabled ? "On" : "Off" }}</span>
+          <span class="mdi mdi-gesture-tap"></span> {{ t("settings.circleKeypad") }}
+          <span class="settings-menu-version" :class="{ 'settings-menu-version-on': circleKeypad.enabled }">{{ circleKeypad.enabled ? t("settings.on") : t("settings.off") }}</span>
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('PreviewConfig')">
-          <span class="mdi mdi-server"></span> Preview Server
-          <span class="settings-menu-version" :class="{ 'settings-menu-version-on': previewEnabled }">{{ previewEnabled ? "On" : "Off" }}</span>
+          <span class="mdi mdi-server"></span> {{ t("settings.previewServer") }}
+          <span class="settings-menu-version" :class="{ 'settings-menu-version-on': previewEnabled }">{{ previewEnabled ? t("settings.on") : t("settings.off") }}</span>
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('NotificationConfig')">
-          <span class="mdi mdi-bell-outline"></span> Notifications
-          <span class="settings-menu-version" :class="{ 'settings-menu-version-on': isPushSubscribed }">{{ isPushSubscribed ? "On" : "Off" }}</span>
+          <span class="mdi mdi-bell-outline"></span> {{ t("settings.notifications") }}
+          <span class="settings-menu-version" :class="{ 'settings-menu-version-on': isPushSubscribed }">{{ isPushSubscribed ? t("settings.on") : t("settings.off") }}</span>
         </button>
       </div>
 
       <div class="settings-category-head">
-        <span class="settings-category-title">System</span>
+        <span class="settings-category-title">{{ t("settings.groupSystem") }}</span>
       </div>
       <div class="settings-menu-group">
         <button type="button" class="settings-menu-item" @click="pushView('AuthConfig')">
-          <span class="mdi mdi-shield-lock-outline"></span> Auth
-          <span v-if="authWarn" class="settings-menu-warn" data-tooltip="No token configured — anyone with network access can use this console">
+          <span class="mdi mdi-shield-lock-outline"></span> {{ t("settings.auth") }}
+          <span v-if="authWarn" class="settings-menu-warn" :data-tooltip="t('settings.noTokenTooltip')">
             <span class="mdi mdi-alert"></span>
-            <span class="settings-menu-warn-text">No token</span>
+            <span class="settings-menu-warn-text">{{ t("settings.noToken") }}</span>
           </span>
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('ApiTokensConfig')">
-          <span class="mdi mdi-key-chain-variant"></span> Tokens
+          <span class="mdi mdi-key-chain-variant"></span> {{ t("settings.tokens") }}
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('ServerProcesses')">
-          <span class="mdi mdi-server"></span> Server Processes
+          <span class="mdi mdi-server"></span> {{ t("settings.serverProcesses") }}
         </button>
         <button type="button" class="settings-menu-item" @click="pushView('ServerInfo')">
-          <span class="mdi mdi-information-outline"></span> System Info
+          <span class="mdi mdi-information-outline"></span> {{ t("settings.systemInfo") }}
           <span v-if="appVersion" class="settings-menu-version">{{ appVersion }}</span>
         </button>
       </div>
@@ -67,6 +67,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
@@ -80,7 +81,7 @@ import { useCircleKeypadConfigStore } from "../stores/circle-keypad-config.ts";
 const modalView = useModalView();
 const modalTitle = modalView.modalTitle!;
 const pushView = modalView.pushView!;
-modalTitle.value = "Settings";
+modalTitle.value = t("settings.title");
 
 const { apiGet } = useApi();
 const authWarn = ref(false);

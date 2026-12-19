@@ -76,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, onMounted } from "vue";
 import AuthDevicesSection from "./AuthDevicesSection.vue";
 import { useApi } from "../composables/useApi.ts";
@@ -89,7 +90,7 @@ import { generateHexToken } from "../utils/token.ts";
 // 設定モーダル配下でのみ使われるため provide 値は常に入っている（useModalView.ts 参照）。
 const modalView = useModalView();
 const pushView = modalView.pushView!;
-modalView.modalTitle!.value = "Auth";
+modalView.modalTitle!.value = t("settings.auth");
 
 const { apiGet, apiPut } = useApi();
 const { confirm } = useConfirm();

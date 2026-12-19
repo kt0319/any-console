@@ -27,6 +27,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed, onMounted, ref } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useCollapsedWorkspaceGroups } from "../composables/useCollapsedWorkspaceGroups.ts";
@@ -54,7 +55,7 @@ interface Job {
 // default null はテスト用。実行時は常に provide されるため non-null で扱う。
 const modalView = useModalView();
 const pushView = modalView.pushView!;
-modalView.modalTitle!.value = "Edit Jobs";
+modalView.modalTitle!.value = t("settings.editJobs");
 const GLOBAL_JOB_ICON = "mdi-earth";
 
 const workspaceStore = useWorkspaceStore();
