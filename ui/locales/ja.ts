@@ -96,7 +96,7 @@ const ja: Record<MessageKey, string> = {
   "settings.off": "無効",
   "settings.on": "有効",
   "settings.previewServer": "プレビューサーバ",
-  "settings.serverProcesses": "サーバのプロセス",
+  "settings.serverProcesses": "プロセス",
   "settings.systemInfo": "システム情報",
   "settings.terminal": "ターミナル",
   "settings.title": "設定",

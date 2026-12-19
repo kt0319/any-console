@@ -93,7 +93,7 @@ const en = {
   "settings.off": "Off",
   "settings.on": "On",
   "settings.previewServer": "Preview Server",
-  "settings.serverProcesses": "Server Processes",
+  "settings.serverProcesses": "Processes",
   "settings.systemInfo": "System Info",
   "settings.terminal": "Terminal",
   "settings.title": "Settings",

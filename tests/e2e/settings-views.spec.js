@@ -14,7 +14,7 @@ const SETTINGS_VIEWS = [
   ["Circle Keypad", "Circle Keypad"],
   ["Notifications", "Notifications"],
   ["Auth", "Auth"],
-  ["Server Processes", "Server Processes"],
+  ["Processes", "Processes"],
   ["System Info", "System Info"],
 ];
 
