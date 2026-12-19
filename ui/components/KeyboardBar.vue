@@ -3,23 +3,23 @@
     <!-- モード切替タブ行。隅の鍵盤トグルキー（タップ=開閉＋スワイプで矢印/履歴）とは別の入口で、QWERTYパネルを開いている間だけ表示する -->
     <div v-if="isFullKeyboard" class="keyboard-bar-tabs">
       <button
-        v-for="t in KEYBOARD_BAR_TABS"
-        :key="t.id"
+        v-for="tabItem in KEYBOARD_BAR_TABS"
+        :key="tabItem.id"
         type="button"
         class="quick-key keyboard-bar-tab"
-        :class="{ active: isTabActive(t.id) }"
-        :aria-label="t.label"
-        :data-tooltip="t.label"
-        @click="onTabClick(t.id)"
+        :class="{ active: isTabActive(tabItem.id) }"
+        :aria-label="t(tabItem.labelKey)"
+        :data-tooltip="t(tabItem.labelKey)"
+        @click="onTabClick(tabItem.id)"
       >
-        <span class="mdi" :class="t.icon"></span>
-        <span class="keyboard-bar-tab-label">{{ t.label }}</span>
+        <span class="mdi" :class="tabItem.icon"></span>
+        <span class="keyboard-bar-tab-label">{{ t(tabItem.labelKey) }}</span>
       </button>
       <button
         type="button"
         class="quick-key keyboard-bar-tab keyboard-bar-tab-close"
-        aria-label="Close keyboard"
-        data-tooltip="Close keyboard"
+        :aria-label="t('keyboard.close')"
+        :data-tooltip="t('keyboard.close')"
         @click="hideInput"
       >
         <span class="mdi mdi-close"></span>
@@ -55,9 +55,9 @@
             @touchcancel="onQuickKeyCancel($event)"
             @click="toggleShift"
           >
-            <span class="flick-hint-top">Refresh</span>
+            <span class="flick-hint-top">{{ t("keyboard.refresh") }}</span>
             <span class="flick-main"><span class="mdi mdi-arrow-up-bold"></span></span>
-            <span class="flick-hint-bottom">Reload</span>
+            <span class="flick-hint-bottom">{{ t("keyboard.reload") }}</span>
           </div>
           <div
             class="quick-key quick-flick-arrow quick-modifier"
@@ -102,7 +102,7 @@
           ref="barEnterFlickEl"
         >
           <template v-if="hasDraft">
-            <span class="flick-hint-left" style="font-size:8px">clear</span>
+            <span class="flick-hint-left" style="font-size:8px">{{ t("keyboard.clear") }}</span>
             <span class="flick-hint-bottom">&crarr;</span>
             <span class="flick-main"><span class="mdi mdi-send"></span></span>
           </template>
@@ -132,6 +132,7 @@
 </template>
 
 <script setup lang="ts">
+import { t, type MessageKey } from "../utils/i18n.ts";
 import { ref, computed, watch } from "vue";
 import { useKeyboard } from "../composables/useKeyboard.ts";
 import { useInputDraftHistory } from "../composables/useInputDraftHistory.ts";
@@ -219,11 +220,11 @@ function onFnTabClick() {
 // モード切替タブの定義（並び＝表示順）。active判定・遷移は下の2関数で揃える。
 type KeyboardBarTabId = "qwerty" | "fn" | "history" | "snippets";
 
-const KEYBOARD_BAR_TABS: { id: KeyboardBarTabId, label: string, icon: string }[] = [
-  { id: "qwerty", label: "QWERTY", icon: "mdi-keyboard-outline" },
-  { id: "fn", label: "Fn", icon: "mdi-function-variant" },
-  { id: "history", label: "History", icon: "mdi-history" },
-  { id: "snippets", label: "Snippet", icon: "mdi-bookmark-multiple" },
+const KEYBOARD_BAR_TABS: { id: KeyboardBarTabId, labelKey: MessageKey, icon: string }[] = [
+  { id: "qwerty", labelKey: "keyboard.qwertyTab", icon: "mdi-keyboard-outline" },
+  { id: "fn", labelKey: "keyboard.fnTab", icon: "mdi-function-variant" },
+  { id: "history", labelKey: "keyboard.historyTab", icon: "mdi-history" },
+  { id: "snippets", labelKey: "keyboard.snippetTab", icon: "mdi-bookmark-multiple" },
 ];
 
 function isTabActive(id: KeyboardBarTabId) {

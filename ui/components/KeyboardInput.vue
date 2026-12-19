@@ -31,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, computed, onMounted, onBeforeUnmount, type PropType, type Ref } from "vue";
 import { useInputStore } from "../stores/input.ts";
 import { useKeyboard } from "../composables/useKeyboard.ts";
@@ -69,8 +70,8 @@ const {
 } = useSuppressedBlur(inputEl as Ref<HTMLElement | null>);
 
 const placeholder = computed(() => {
-  if (focused.value) return "↑↓ history";
-  return hasHardwareKeyboard.value ? "Tap (or Shift+Space) to input" : "Tap to input";
+  if (focused.value) return t("keyboard.placeholderFocused");
+  return hasHardwareKeyboard.value ? t("keyboard.placeholderTapHardware") : t("keyboard.placeholderTap");
 });
 
 function isFirstLine(el: HTMLTextAreaElement) {

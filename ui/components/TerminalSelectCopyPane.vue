@@ -12,11 +12,11 @@
       ></textarea>
     </div>
     <div class="format-options">
-      <label class="format-option format-option-all"><input type="checkbox" v-model="allChecked"> All formats</label>
-      <label class="format-option"><input type="checkbox" v-model="format.stripLeading"> Strip leading spaces</label>
-      <label class="format-option"><input type="checkbox" v-model="format.joinWrapped"> Join wrapped lines</label>
-      <label class="format-option"><input type="checkbox" v-model="format.breakLines"> Break at punctuation</label>
-      <label class="format-option"><input type="checkbox" v-model="format.tidy"> Tidy whitespace</label>
+      <label class="format-option format-option-all"><input type="checkbox" v-model="allChecked"> {{ t("selectCopy.allFormats") }}</label>
+      <label class="format-option"><input type="checkbox" v-model="format.stripLeading"> {{ t("selectCopy.stripLeading") }}</label>
+      <label class="format-option"><input type="checkbox" v-model="format.joinWrapped"> {{ t("selectCopy.joinWrapped") }}</label>
+      <label class="format-option"><input type="checkbox" v-model="format.breakLines"> {{ t("selectCopy.breakLines") }}</label>
+      <label class="format-option"><input type="checkbox" v-model="format.tidy"> {{ t("selectCopy.tidy") }}</label>
     </div>
     <div class="copy-row">
       <button type="button" class="primary copy-full-btn" @mousedown.prevent @click="copySelection">
@@ -30,6 +30,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, reactive, computed } from "vue";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { getFullBufferLines } from "../utils/terminal-buffer-text.ts";
@@ -70,19 +71,19 @@ function currentSelection(): string {
 
 async function copyAndNotify(text: string) {
   const ok = await copyText(text);
-  if (ok) toast.success("Copied");
-  else toast.error("Failed to copy");
+  if (ok) toast.success(t("selectCopy.copied"));
+  else toast.error(t("selectCopy.copyFailed"));
 }
 
 async function copySelection() {
   const target = currentSelection();
-  if (!target) { toast.error("Select text first"); return; }
+  if (!target) { toast.error(t("selectCopy.selectFirst")); return; }
   await copyAndNotify(target);
 }
 
 async function copyTrimmed(transform: (text: string) => string) {
   const target = currentSelection();
-  if (!target) { toast.error("Select text first"); return; }
+  if (!target) { toast.error(t("selectCopy.selectFirst")); return; }
   await copyAndNotify(transform(target));
 }
 </script>

@@ -1,25 +1,27 @@
+import { t } from "./i18n.ts";
+
 type TerminalSettingMeta =
   | { type: "number", label: string, min: number, max: number, step: number, unit?: string, note?: string }
   | { type: "select", label: string, options: { value: string, label: string }[], note?: string }
   | { type: "boolean", label: string, note?: string };
 
 export const TERMINAL_SETTINGS_META: Record<string, TerminalSettingMeta> = Object.freeze({
-  fontSize: { type: "number", label: "Font Size", min: 10, max: 24, step: 1, unit: "px", note: "Applied to new terminals." },
+  fontSize: { type: "number", get label() { return t("terminalSettings.fontSize"); }, min: 10, max: 24, step: 1, unit: "px", get note() { return t("terminalSettings.appliesToNew"); } },
   cursorStyle: {
     type: "select",
-    label: "Cursor Style",
+    get label() { return t("terminalSettings.cursorStyle"); },
     options: [
-      { value: "block", label: "Block" },
-      { value: "underline", label: "Underline" },
-      { value: "bar", label: "Bar" },
+      { value: "block", get label() { return t("terminalSettings.cursorBlock"); } },
+      { value: "underline", get label() { return t("terminalSettings.cursorUnderline"); } },
+      { value: "bar", get label() { return t("terminalSettings.cursorBar"); } },
     ],
-    note: "Applied to new terminals.",
+    get note() { return t("terminalSettings.appliesToNew"); },
   },
-  cursorBlink: { type: "boolean", label: "Cursor Blink", note: "Applied to new terminals." },
-  scrollback: { type: "number", label: "Scrollback", min: 1000, max: 200000, step: 1000, unit: "lines", note: "Lines of history retained. Applied to new terminals." },
-  scrollOnOutput: { type: "boolean", label: "Scroll on Output", note: "Applied to new terminals." },
-  copyOnSelect: { type: "boolean", label: "Copy on Select", note: "Automatically copy selected text to the clipboard. Also applies to clipboard sync from tmux (OSC 52)." },
-  touchScrollSensitivity: { type: "number", label: "Touch Scroll Sensitivity", min: 0.5, max: 5, step: 0.5 },
+  cursorBlink: { type: "boolean", get label() { return t("terminalSettings.cursorBlink"); }, get note() { return t("terminalSettings.appliesToNew"); } },
+  scrollback: { type: "number", get label() { return t("terminalSettings.scrollback"); }, min: 1000, max: 200000, step: 1000, get unit() { return t("terminalSettings.lines"); }, get note() { return t("terminalSettings.scrollbackNote"); } },
+  scrollOnOutput: { type: "boolean", get label() { return t("terminalSettings.scrollOnOutput"); }, get note() { return t("terminalSettings.appliesToNew"); } },
+  copyOnSelect: { type: "boolean", get label() { return t("terminalSettings.copyOnSelect"); }, get note() { return t("terminalSettings.copyOnSelectNote"); } },
+  touchScrollSensitivity: { type: "number", get label() { return t("terminalSettings.touchScroll"); }, min: 0.5, max: 5, step: 0.5 },
 });
 
 export const DEFAULT_TERMINAL_SETTINGS: Record<string, string | number | boolean> = Object.freeze({

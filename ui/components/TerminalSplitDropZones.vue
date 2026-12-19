@@ -21,13 +21,14 @@
       </span>
       <template v-else>
         <span class="mdi mdi-fullscreen drop-zone-icon"></span>
-        <span class="drop-zone-label">Exit split mode</span>
+        <span class="drop-zone-label">{{ t("split.exit") }}</span>
       </template>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { computed } from "vue";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useSplitDropZones } from "../composables/useSplitDropZones.ts";

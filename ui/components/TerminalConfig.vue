@@ -47,7 +47,7 @@
       </div>
     </template>
     <div class="terminal-settings-actions">
-      <button type="button" class="terminal-settings-reset-btn" @click="resetAll">Reset to Default</button>
+      <button type="button" class="terminal-settings-reset-btn" @click="resetAll">{{ t("terminalSettings.reset") }}</button>
     </div>
   </div>
 </template>

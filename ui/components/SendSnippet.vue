@@ -5,9 +5,9 @@
         v-model="newCommand"
         class="snippet-input"
         type="text"
-        placeholder="Add snippet..."
+        :placeholder="t('send.addSnippetPlaceholder')"
       />
-      <button type="submit" class="snippet-add-btn" :disabled="!newCommand.trim()" aria-label="Add snippet" data-tooltip="Add snippet">
+      <button type="submit" class="snippet-add-btn" :disabled="!newCommand.trim()" :aria-label="t('send.addSnippet')" :data-tooltip="t('send.addSnippet')">
         <span class="mdi mdi-plus"></span>
       </button>
     </form>
@@ -15,16 +15,17 @@
     <div class="snippet-list">
       <div v-for="(snippet, idx) in snippets" :key="idx" class="snippet-row">
         <button type="button" class="snippet-command" @click="onInsert(snippet.command)">{{ snippet.command }}</button>
-        <button type="button" class="snippet-delete" @click="onDelete(idx)" aria-label="Delete snippet" data-tooltip="Delete snippet">
+        <button type="button" class="snippet-delete" @click="onDelete(idx)" :aria-label="t('send.deleteSnippet')" :data-tooltip="t('send.deleteSnippet')">
           <span class="mdi mdi-trash-can-outline"></span>
         </button>
       </div>
-      <div v-if="snippets.length === 0" class="snippet-empty">No snippets</div>
+      <div v-if="snippets.length === 0" class="snippet-empty">{{ t("send.noSnippets") }}</div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { ref, computed } from "vue";
 import { useInputStore } from "../stores/input.ts";
 import { emit as bridgeEmit } from "../app-bridge.ts";
@@ -37,7 +38,7 @@ const props = defineProps({
 });
 const emit = defineEmits(["close"]);
 
-const { closePanel } = useEmbeddedPanel({ embedded: props.embedded, title: "Send Snippet", emit });
+const { closePanel } = useEmbeddedPanel({ embedded: props.embedded, title: t("send.snippetTitle"), emit });
 const inputStore = useInputStore();
 const { addSnippet, deleteSnippet } = useSnippetPersist();
 

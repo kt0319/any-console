@@ -13,6 +13,8 @@ import { agentStateDescriptor } from "../../../ui/utils/session-sidebar.ts";
 import { buildRemoteResult } from "../../../ui/utils/git-remote.ts";
 import { confirmDeleteBranch } from "../../../ui/utils/branch-delete-confirm.ts";
 import { tp } from "../../../ui/utils/i18n.ts";
+import { TERMINAL_SETTINGS_META } from "../../../ui/utils/terminal-settings.ts";
+import { buildReconnectLabel } from "../../../ui/utils/terminal-ws.ts";
 import { useAuthStore } from "../../../ui/stores/auth.ts";
 
 describe("共通の部品の多言語表示", () => {
@@ -119,5 +121,14 @@ describe("共通の部品の多言語表示", () => {
     expect(tp("dispatch.dirtyWorkspace", 3)).toContain("(3 files)");
     setLocalePreference("ja");
     expect(tp("dispatch.dirtyWorkspace", 3)).toContain("3 件のファイル");
+  });
+
+  it("ターミナルの設定項目と再接続の表示が、言語に従う", () => {
+    expect(TERMINAL_SETTINGS_META.fontSize.label).toBe("Font Size");
+    expect(buildReconnectLabel("retry 2")).toBe("Reconnecting (retry 2)");
+    setLocalePreference("ja");
+    expect(TERMINAL_SETTINGS_META.fontSize.label).toBe("文字の大きさ");
+    expect(TERMINAL_SETTINGS_META.cursorStyle.options[0].label).toBe("ブロック");
+    expect(buildReconnectLabel("retry 2")).toBe("再接続しています（retry 2）");
   });
 });

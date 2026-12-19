@@ -34,8 +34,8 @@
               v-if="layoutStore.isSplitMode"
               type="button"
               class="pill-close-btn pill-minus-btn"
-              aria-label="Remove from split"
-              data-tooltip="Remove from split"
+              :aria-label="t('split.removeFromSplit')"
+              :data-tooltip="t('split.removeFromSplit')"
               @pointerdown.stop="onSplitCloseDown"
               @pointerup.stop="onSplitCloseUp"
               @click.stop
@@ -44,8 +44,8 @@
               v-else
               type="button"
               class="pill-close-btn pill-tab-close-btn"
-              aria-label="Close tab"
-              data-tooltip="Close tab"
+              :aria-label="t('tab.close')"
+              :data-tooltip="t('tab.close')"
               @pointerdown.stop="onTabCloseDown"
               @pointerup.stop="onTabCloseUp"
               @click.stop
@@ -87,8 +87,8 @@
           v-if="layoutStore.isSplitMode"
           type="button"
           class="pill-close-btn pill-minus-btn"
-          aria-label="Remove from split"
-          data-tooltip="Remove from split"
+          :aria-label="t('split.removeFromSplit')"
+          :data-tooltip="t('split.removeFromSplit')"
           @pointerdown.stop="onSplitCloseDown"
           @pointerup.stop="onSplitCloseUp"
           @click.stop
@@ -97,8 +97,8 @@
           v-if="!layoutStore.isSplitMode"
           type="button"
           class="pill-close-btn pill-tab-close-btn"
-          aria-label="Close tab"
-          data-tooltip="Close tab"
+          :aria-label="t('tab.close')"
+          :data-tooltip="t('tab.close')"
           @pointerdown.stop="onTabCloseDown"
           @pointerup.stop="onTabCloseUp"
           @click.stop
@@ -116,6 +116,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { findWorkspaceByName } from "../utils/worktree.ts";
 import { ref, onMounted, onBeforeUnmount, watch, computed, nextTick, toRef, type PropType, type Ref } from "vue";
 import type { Terminal } from "@xterm/xterm";

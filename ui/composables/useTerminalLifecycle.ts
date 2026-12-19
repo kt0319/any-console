@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import type { Ref } from "vue";
 import { useAuthStore } from "../stores/auth.ts";
@@ -130,8 +131,8 @@ export function useTerminalLifecycle({ terminalBaseView }: { terminalBaseView: R
         },
       });
       if (!res || !res.ok) {
-        const detail = res ? await res.text() : "no response";
-        toast.error(`Terminal launch failed: ${detail}`);
+        const detail = res ? await res.text() : t("terminal.noResponse");
+        toast.error(t("terminal.launchFailed", { detail }));
         return;
       }
       const data = await res.json();
@@ -147,8 +148,8 @@ export function useTerminalLifecycle({ terminalBaseView }: { terminalBaseView: R
             method: "PUT", body: { detached: true },
           }).catch(() => {});
         }
-        const label = jobLabel || jobName || "Job";
-        toast.show(`${label} started in background`, "success");
+        const label = jobLabel || jobName || t("terminal.job");
+        toast.show(t("terminal.backgroundStarted", { label }), "success");
         return;
       }
       const tab = terminalStore.addTerminalTab({
@@ -172,7 +173,7 @@ export function useTerminalLifecycle({ terminalBaseView }: { terminalBaseView: R
       activateTerminalTab(tab.id);
       await waitForNextPaint();
     } catch (e) {
-      toast.error(`Terminal launch error: ${e.message}`);
+      toast.error(t("terminal.launchError", { message: e.message }));
     } finally {
       isLaunching.value = false;
     }

@@ -7,8 +7,8 @@
       class="split-tab-mode-option"
       :class="{ active: currentMode === m.value }"
       :disabled="m.minTabs > tabCount"
-      :aria-label="m.label"
-      :data-tooltip="m.label"
+      :aria-label="t(m.labelKey)"
+      :data-tooltip="t(m.labelKey)"
       :aria-pressed="currentMode === m.value ? 'true' : 'false'"
       @click="$emit('select', m.value)"
     >
@@ -18,6 +18,7 @@
 </template>
 
 <script setup lang="ts">
+import { t, type MessageKey } from "../utils/i18n.ts";
 import { computed } from "vue";
 import { storeToRefs } from "pinia";
 import { useLayoutStore } from "../stores/layout.ts";
@@ -31,11 +32,11 @@ defineEmits(["select"]);
 
 const { isTabBarAtBottom: isMobile } = storeToRefs(useLayoutStore());
 
-const modes = [
-  { value: "normal", icon: "split-icon-normal", minTabs: 0, label: "Single pane" },
-  { value: "vertical", icon: "split-icon-v", minTabs: 2, label: "Vertical split" },
-  { value: "horizontal", icon: "split-icon-h", minTabs: 2, label: "Horizontal split" },
-  { value: "grid", icon: "split-icon-grid", minTabs: 3, label: "Grid split" },
+const modes: { value: string, icon: string, minTabs: number, labelKey: MessageKey }[] = [
+  { value: "normal", icon: "split-icon-normal", minTabs: 0, labelKey: "split.single" },
+  { value: "vertical", icon: "split-icon-v", minTabs: 2, labelKey: "split.vertical" },
+  { value: "horizontal", icon: "split-icon-h", minTabs: 2, labelKey: "split.horizontal" },
+  { value: "grid", icon: "split-icon-grid", minTabs: 3, labelKey: "split.grid" },
 ];
 
 // モバイルではレイアウトを Single pane / Vertical split のみに絞る

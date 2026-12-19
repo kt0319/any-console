@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { useInputStore } from "../stores/input.ts";
 import { useApi } from "./useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
@@ -18,7 +19,7 @@ export function useSnippetPersist() {
   }
 
   async function persistSnippets() {
-    await apiPut(EP_SNIPPETS, { snippets: inputStore.snippetsCache }, { errorMessage: "Failed to save snippets" });
+    await apiPut(EP_SNIPPETS, { snippets: inputStore.snippetsCache }, { errorMessage: t("send.saveSnippetsFailed") });
   }
 
   async function addSnippet(label: string, command: string) {

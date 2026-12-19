@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 export function buildWebSocketUrl(
   proto: string,
   host: string,
@@ -14,5 +15,5 @@ export function buildWebSocketUrl(
 
 // reason 例: "resume"（バックグラウンド復帰）/ "stale"（半開き接続の検知）/ "retry 2"（再試行回数）
 export function buildReconnectLabel(reason: string | null | undefined): string {
-  return reason ? `Reconnecting (${reason})` : "Reconnecting";
+  return reason ? t("terminal.reconnectingReason", { reason }) : t("terminal.reconnecting");
 }

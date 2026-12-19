@@ -1,16 +1,17 @@
 <template>
   <div v-if="count > 1 && currentValue === value" class="link-switcher">
-    <button type="button" class="icon-btn-square" aria-label="Previous link" data-tooltip="Previous link" @click="go(-1)">
+    <button type="button" class="icon-btn-square" :aria-label="t('link.previous')" :data-tooltip="t('link.previous')" @click="go(-1)">
       <span class="mdi mdi-chevron-left" aria-hidden="true"></span>
     </button>
     <span class="link-switcher-position" role="status">{{ position }}/{{ count }}</span>
-    <button type="button" class="icon-btn-square" aria-label="Next link" data-tooltip="Next link" @click="go(1)">
+    <button type="button" class="icon-btn-square" :aria-label="t('link.next')" :data-tooltip="t('link.next')" @click="go(1)">
       <span class="mdi mdi-chevron-right" aria-hidden="true"></span>
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from "../utils/i18n.ts";
 import { useTerminalLinkNav } from "../composables/useTerminalLinkNav.ts";
 
 defineProps({

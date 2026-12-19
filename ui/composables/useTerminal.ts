@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { useTerminalStore, type TerminalTab } from "../stores/terminal.ts";
 import { useAgentStateStore } from "../stores/agent-state.ts";
 import { useApi } from "./useApi.ts";
@@ -131,7 +132,7 @@ export function useTerminal() {
 
       if (e.code === WS_CLOSE_SESSION_NOT_FOUND) {
         const label = tab.jobLabel || tab.label || tab.sessionId;
-        toast.error(`${label}: Session terminated unexpectedly`);
+        toast.error(t("terminal.sessionTerminated", { label }));
         emit("tab:close", { tab });
         return;
       }
