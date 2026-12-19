@@ -2,29 +2,29 @@
   <div class="modal-scroll-body ws-settings-detail">
     <div class="ws-settings-section">
       <div class="ws-settings-section-header">
-        <span>Details</span>
+        <span>{{ t("workspaceEdit.details") }}</span>
       </div>
       <div class="ws-settings-row">
-        <span class="ws-settings-label">Icon</span>
+        <span class="ws-settings-label">{{ t("workspaceEdit.icon") }}</span>
         <button type="button" class="icon-select-btn" @click="openIconPicker">
           <span class="icon-select-preview">
             <span v-html="renderIconStr(editIcon || 'mdi-console', editIconColor, 18)"></span>
-            <span class="icon-select-label">{{ editIcon || 'Default' }}</span>
+            <span class="icon-select-label">{{ editIcon || t('workspaceEdit.default') }}</span>
           </span>
         </button>
       </div>
       <div class="ws-settings-row">
-        <span class="ws-settings-label">Name</span>
+        <span class="ws-settings-label">{{ t("workspaceEdit.name") }}</span>
         <input type="text" class="form-input" v-model="editName" autocomplete="off" />
       </div>
       <div class="ws-settings-row">
-        <span class="ws-settings-label">Path</span>
+        <span class="ws-settings-label">{{ t("workspaceEdit.path") }}</span>
         <input type="text" class="form-input" v-model="editPath" autocomplete="off" />
       </div>
       <WorkspaceGroupField v-model="editGroupId" />
       <div class="ws-settings-row" style="gap:8px">
         <button type="button" class="primary" :disabled="savingDetails || !isDetailsDirty" @click="saveDetails">
-          {{ savingDetails ? 'Saving...' : 'Save' }}
+          {{ savingDetails ? t("common.saving") : t("common.save") }}
         </button>
       </div>
     </div>
@@ -32,7 +32,7 @@
     <div class="ws-settings-section ws-delete-section">
       <button type="button" class="ws-delete-btn" :disabled="deleting" @click="onDelete">
         <span class="mdi mdi-delete-outline"></span>
-        {{ deleting ? 'Deleting...' : 'Delete Workspace' }}
+        {{ deleting ? t("workspaceEdit.deleting") : t("workspaceEdit.delete") }}
       </button>
     </div>
 
@@ -71,7 +71,7 @@ const savingDetails = ref(false);
 const deleting = ref(false);
 const saveError = ref("");
 
-modalTitle!.value = editWs.value?.name || "Workspace";
+modalTitle!.value = editWs.value?.name || t("workspaceEdit.title");
 
 const isDetailsDirty = computed(() =>
   editName.value.trim() !== (editWs.value?.name || "")
@@ -86,14 +86,14 @@ const { confirm } = useConfirm();
 async function onDelete() {
   if (!editWs.value) return;
   const name = editWs.value.name;
-  if (!await confirm(`Delete "${name}"?\nThe directory will remain.`)) return;
+  if (!await confirm(t("workspaceEdit.deleteConfirm", { name }))) return;
   deleting.value = true;
   try {
     const { ok, data } = await apiDelete(`${EP_WORKSPACES}/${encodeURIComponent(name)}`, { errorMessage: t("common.deleteFailed") });
     if (ok) {
       await workspaceStore.fetchWorkspaces();
       popView!();
-      toast.info(`Deleted "${name}"`);
+      toast.info(t("workspaceEdit.deleted", { name }));
     } else if (data?.detail) {
       saveError.value = data.detail;
     }
@@ -147,7 +147,7 @@ async function saveDetails() {
     });
     if (ok) {
       popView!();
-      toast.success(`Saved "${editName.value}"`);
+      toast.success(t("workspaceEdit.saved", { name: editName.value }));
     }
   } finally {
     savingDetails.value = false;

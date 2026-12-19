@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { ref } from "vue";
 import { LS_KEY_RECENT_JOBS, RECENT_JOBS_MAX } from "../utils/constants.ts";
 import { EP_RECENT_JOBS } from "../utils/endpoints.ts";
@@ -48,7 +49,7 @@ export function useRecentJobs() {
   let _inFlight: Promise<unknown> | null = null;
   function _syncToServer() {
     const recent_jobs = recentJobs.value;
-    const send = () => apiPut(EP_RECENT_JOBS, { recent_jobs }, { errorMessage: "Failed to save recent jobs" });
+    const send = () => apiPut(EP_RECENT_JOBS, { recent_jobs }, { errorMessage: t("recentJobs.saveFailed") });
     const run = _inFlight ? _inFlight.then(send, send) : send();
     _inFlight = run.finally(() => {
       if (_inFlight === run) _inFlight = null;

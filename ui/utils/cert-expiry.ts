@@ -1,3 +1,4 @@
+import { t, tp } from "./i18n.ts";
 import { CERT_EXPIRY_WARN_DAYS } from "./constants.ts";
 
 const SECONDS_PER_DAY = 86_400;
@@ -16,7 +17,7 @@ export function certExpiryStatus(expiresAtSec: number, nowMs: number = Date.now(
   const expired = expiresAtSec * 1000 <= nowMs;
   const dateLabel = new Date(expiresAtSec * 1000).toISOString().slice(0, 10);
   const summary = expired
-    ? `${dateLabel} (expired)`
-    : `${dateLabel} (${daysLeft} ${daysLeft === 1 ? "day" : "days"} left)`;
+    ? t("sysinfo.certExpired", { date: dateLabel })
+    : tp("sysinfo.certDaysLeft", daysLeft, { date: dateLabel });
   return { daysLeft, expired, warn: expired || daysLeft < CERT_EXPIRY_WARN_DAYS, dateLabel, summary };
 }

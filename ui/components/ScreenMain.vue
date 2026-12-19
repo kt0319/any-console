@@ -24,7 +24,7 @@
         ref="terminalBaseView"
         :is-tab-bar-at-bottom="isTabBarAtBottom"
       >
-        <StatusOverlay :visible="isOffline" label="Connection lost" variant="error" />
+        <StatusOverlay :visible="isOffline" :label="t('terminal.connectionLost')" variant="error" />
       </TerminalBase>
       <SessionListOverlay />
       <SessionOpenModal />

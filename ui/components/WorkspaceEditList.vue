@@ -1,7 +1,7 @@
 <template>
   <div class="modal-scroll-body edit-workspaces">
     <button type="button" class="list-outline-btn" @click="pushView('WorkspaceAdd')">
-      <span class="mdi mdi-plus" aria-hidden="true"></span> Add workspace
+      <span class="mdi mdi-plus" aria-hidden="true"></span> {{ t("workspaceEdit.add") }}
     </button>
     <div ref="listEl" class="edit-workspace-list">
       <template v-for="(item, flatIdx) in (dragFlatList || rows)" :key="item.type === 'header' ? 'h-' + item.group.id : item.ws.name">
@@ -30,7 +30,7 @@
         </div>
       </template>
     </div>
-    <div v-if="rows.length === 0" class="workspace-list-empty">No workspaces to display</div>
+    <div v-if="rows.length === 0" class="workspace-list-empty">{{ t("workspaceEdit.none") }}</div>
   </div>
 </template>
 

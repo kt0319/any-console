@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { uploadImageFile } from "./upload-image.ts";
 
 const encoder = new TextEncoder();
@@ -10,13 +11,13 @@ export async function uploadImageToTerminal({ file, apiFetch, ws, notify }: {
 }): Promise<boolean> {
   if (!file) return false;
   if (!ws || ws.readyState !== WebSocket.OPEN) {
-    notify?.("No active terminal", "error");
+    notify?.(t("files.noActiveTerminal"), "error");
     return false;
   }
 
   try {
     const uploaded = await uploadImageFile({ file, apiFetch });
-    if (!uploaded) throw new Error("Upload failed");
+    if (!uploaded) throw new Error(t("uploadImage.uploadFailed"));
     if (uploaded.clipboard) {
       ws.send(encoder.encode("\x16"));
     } else {
@@ -25,7 +26,7 @@ export async function uploadImageToTerminal({ file, apiFetch, ws, notify }: {
     return true;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    notify?.(`Image upload failed: ${message}`, "error");
+    notify?.(t("uploadImage.failed", { message }), "error");
     return false;
   }
 }

@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 function summarizePrompt(text: string): string {
   if (!text) return "(no input)";
   const cleaned = text.replace(/\s+/g, " ").trim();
@@ -20,22 +21,22 @@ interface ActionSummaryOptions {
 
 export function buildActionSummary(opts: ActionSummaryOptions): string {
   const lines: string[] = [];
-  if (opts.workspace) lines.push(`Workspace: ${opts.workspace}`);
-  if (opts.worktree) lines.push(`Worktree: ${opts.worktree}`);
-  if (opts.session) lines.push(`Session: ${opts.session}`);
-  if (opts.job && opts.job !== "terminal") lines.push(`Job: ${opts.job}`);
-  if (opts.pane) lines.push(`Pane: ${opts.pane}`);
+  if (opts.workspace) lines.push(t("actionSummary.workspace", { value: opts.workspace }));
+  if (opts.worktree) lines.push(t("actionSummary.worktree", { value: opts.worktree }));
+  if (opts.session) lines.push(t("actionSummary.session", { value: opts.session }));
+  if (opts.job && opts.job !== "terminal") lines.push(t("actionSummary.job", { value: opts.job }));
+  if (opts.pane) lines.push(t("actionSummary.pane", { value: opts.pane }));
   if (opts.branch) {
     let note = "";
-    if (opts.branchStatus === "current") note = " (already current)";
-    else if (opts.branchStatus === "exists") note = " (checkout)";
+    if (opts.branchStatus === "current") note = t("actionSummary.branchAlreadyCurrent");
+    else if (opts.branchStatus === "exists") note = t("actionSummary.branchCheckout");
     else if (opts.branchStatus === "missing") {
-      if (opts.baseBranch) note = ` (new from "${opts.baseBranch}")`;
-      else if (opts.createBranch) note = " (new branch)";
-      else note = " (does not exist — will fail)";
-    } else if (opts.createBranch) note = " (create if missing)";
-    lines.push(`Branch: ${opts.branch}${note}`);
+      if (opts.baseBranch) note = t("actionSummary.branchNewFrom", { base: opts.baseBranch });
+      else if (opts.createBranch) note = t("actionSummary.branchNew");
+      else note = t("actionSummary.branchMissingFail");
+    } else if (opts.createBranch) note = t("actionSummary.branchCreateIfMissing");
+    lines.push(t("actionSummary.branch", { value: opts.branch + note }));
   }
-  if (opts.text) lines.push(`Input: ${summarizePrompt(opts.text)}`);
+  if (opts.text) lines.push(t("actionSummary.input", { value: summarizePrompt(opts.text) }));
   return `${opts.title}\n\n${lines.join("\n")}`;
 }

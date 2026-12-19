@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { computed, type ComputedRef, type Ref } from "vue";
 import { useApi } from "./useApi.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
@@ -22,7 +23,7 @@ export function useWorkspaceOrdering(options: {
       const groups = [...workspaceStore.groups];
       const [moved] = groups.splice(from, 1);
       groups.splice(to, 0, moved);
-      await apiPut(EP_GROUP_ORDER, { order: groups.map((g) => g.id) }, { errorMessage: "Failed to save group order" });
+      await apiPut(EP_GROUP_ORDER, { order: groups.map((g) => g.id) }, { errorMessage: t("workspaceOrder.groupOrderFailed") });
       await workspaceStore.fetchGroups();
     },
   });
@@ -38,7 +39,7 @@ export function useWorkspaceOrdering(options: {
         icon: ws.icon || "",
         icon_color: ws.icon_color || "",
         group_id: newGroupId,
-      }, { errorMessage: "Failed to update group" });
+      }, { errorMessage: t("workspaceOrder.groupUpdateFailed") });
     }
 
     // 非表示(折りたたみ)のワークスペースを末尾に温存してフル順序を構築
@@ -47,7 +48,7 @@ export function useWorkspaceOrdering(options: {
     const hiddenOrder = allWsIds.filter((id) => !visibleSet.has(id));
     const fullOrder = [...visibleOrder, ...hiddenOrder];
 
-    await apiPut(EP_WORKSPACE_ORDER, { order: fullOrder }, { errorMessage: "Failed to save workspace order" });
+    await apiPut(EP_WORKSPACE_ORDER, { order: fullOrder }, { errorMessage: t("workspaceOrder.workspaceOrderFailed") });
     await workspaceStore.fetchWorkspaces();
   }
 

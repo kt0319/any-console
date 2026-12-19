@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { nextTick } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
@@ -39,7 +40,7 @@ export function useDeepLink() {
     session: string | null,
   }) {
     return buildActionSummary({
-      title: "Open from URL?",
+      title: t("deepLink.openFromUrl"),
       workspace: ws,
       worktree,
       session,
@@ -63,18 +64,18 @@ export function useDeepLink() {
       await checkoutBranch(ws, branch, false);
       return;
     }
-    const base = baseBranch || currentBranch || "current branch";
+    const base = baseBranch || currentBranch || t("deepLink.currentBranch");
     const newName = await prompt({
-      title: "Create branch",
-      message: `Create branch from "${base}":`,
+      title: t("deepLink.createBranchTitle"),
+      message: t("deepLink.createBranchMessage", { base }),
       initialValue: branch,
-      placeholder: "branch name",
-      confirmLabel: "Create",
+      placeholder: t("deepLink.branchNamePlaceholder"),
+      confirmLabel: t("group.create"),
     });
     if (!newName) return;
     const body: { branch: string, base_branch?: string } = { branch: newName };
     if (baseBranch) body.base_branch = baseBranch;
-    const res = await apiCommand(wsEndpoint(ws, "create-branch"), body, { errorMessage: "Failed to create branch" });
+    const res = await apiCommand(wsEndpoint(ws, "create-branch"), body, { errorMessage: t("deepLink.createFailed") });
     if (!res.ok) return;
     await checkoutBranch(ws, newName, false);
   }
@@ -123,7 +124,7 @@ export function useDeepLink() {
       pane: resolvedPane,
       session,
     });
-    if (!await confirm(message, { ok: { label: "Open", icon: "mdi-open-in-new" } })) return;
+    if (!await confirm(message, { ok: { label: t("deepLink.open"), icon: "mdi-open-in-new" } })) return;
 
     if (effectiveWs) workspaceStore.selectedWorkspace = effectiveWs;
 

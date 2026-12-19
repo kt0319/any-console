@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import type { Ref } from "vue";
 import { useAuthStore } from "../stores/auth.ts";
 import { useApi } from "../composables/useApi.ts";
@@ -30,7 +31,7 @@ export function createServerSettings(
 
   async function save() {
     const { apiPut } = useApi();
-    const { ok } = await apiPut(endpoint, serialize(), { errorMessage: "Failed to save settings" });
+    const { ok } = await apiPut(endpoint, serialize(), { errorMessage: t("settings.saveFailed") });
     return ok;
   }
 

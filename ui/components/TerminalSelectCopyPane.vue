@@ -20,10 +20,10 @@
     </div>
     <div class="copy-row">
       <button type="button" class="primary copy-full-btn" @mousedown.prevent @click="copySelection">
-        <span class="mdi mdi-content-copy"></span> Copy
+        <span class="mdi mdi-content-copy"></span> {{ t("files.copyText") }}
       </button>
       <button type="button" class="copy-full-btn" @mousedown.prevent @click="copyTrimmed(removeAllWhitespace)">
-        <span class="mdi mdi-content-copy"></span> Copy with Trim
+        <span class="mdi mdi-content-copy"></span> {{ t("files.copyWithTrim") }}
       </button>
     </div>
   </div>

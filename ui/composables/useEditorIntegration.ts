@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n.ts";
 import { ref } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useApi } from "./useApi.ts";
@@ -52,7 +53,7 @@ export function useEditorIntegration() {
   function openInEditor(path?: string) {
     // モバイルでは vscode:// 等を開くアプリが無く window.open() が黙って失敗するため、トーストで理由を示す。
     if (isTouchInput()) {
-      toast.info("Editor integration isn't available on mobile");
+      toast.info(t("terminal.editorUnavailableOnMobile"));
       return;
     }
     const url = buildEditorUrl(path);

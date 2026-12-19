@@ -110,7 +110,7 @@
             <span class="flick-hint-top">Tab</span>
             <span class="flick-hint-left">BS</span>
             <span class="flick-main">&crarr;</span>
-            <span class="flick-hint-bottom">Space</span>
+            <span class="flick-hint-bottom">{{ t("keyboard.space") }}</span>
             <span class="flick-hint-right">Del</span>
           </template>
         </div>
