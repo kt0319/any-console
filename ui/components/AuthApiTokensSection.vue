@@ -102,10 +102,12 @@ import { formatClockDateTime, formatRelativeTime } from "../utils/format.ts";
 import { useCopyFeedback } from "../composables/useCopyFeedback.ts";
 import { runUnlessComposing } from "../utils/keyboard-event.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
+import { useOrchestratorWorkspaces } from "../composables/useOrchestratorWorkspaces.ts";
 
 // API Tokens セクション（作成・一覧・失効）。AuthConfig から分離。
 
 const { apiGet, apiPost, apiDelete } = useApi();
+const { setTokens: setOrchestratorTokens } = useOrchestratorWorkspaces();
 const { confirm } = useConfirm();
 
 // /api-tokens の1件分。max_per_day / allowed_workspaces / expires_at は direct スコープのみ。
@@ -164,6 +166,7 @@ async function loadApiTokens() {
   apiTokensLoading.value = true;
   const res = await getWithRetry(apiGet, EP_API_TOKENS);
   apiTokens.value = res.ok && Array.isArray(res.data) ? res.data : [];
+  if (res.ok) setOrchestratorTokens(apiTokens.value);
   apiTokensLoading.value = false;
 }
 

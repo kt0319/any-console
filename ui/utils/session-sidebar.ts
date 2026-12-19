@@ -103,6 +103,44 @@ export function tablessSidebarItem(
   };
 }
 
+/** 期限内の orchestrator トークンの `allowed_workspaces` を、重複なしで連結する。範囲の指定が無い（全ワークスペース）トークンは行を増やさない。 */
+export function orchestratorWorkspaceNames(
+  tokens: { scope?: string, allowed_workspaces?: string[], expires_at?: number | null }[],
+  nowSec: number,
+): string[] {
+  const names = new Set<string>();
+  for (const token of tokens || []) {
+    if (token.scope !== "orchestrator") continue;
+    if (token.expires_at != null && token.expires_at <= nowSec) continue;
+    for (const name of token.allowed_workspaces || []) names.add(name);
+  }
+  return [...names];
+}
+
+/**
+ * orchestrator が束ねるワークスペースを、セッションが無くても薄い行で出す。
+ * 既にタブがある（worktree のタブを含む）ワークスペースと、除外指定（承認待ち行で出るもの）は出さない。
+ */
+export function orchestratedWorkspaceSidebarItems(
+  workspaces: any[],
+  names: string[],
+  openTabWorkspaceNames: Set<string>,
+  excludeNames: Set<string>,
+  ctx: Parameters<typeof sessionSidebarItems>[2] = {},
+) {
+  const openBases = new Set([...openTabWorkspaceNames].map((name) => baseWorkspaceName(name)));
+  const seen = new Set<string>();
+  const rows: ReturnType<typeof tablessSidebarItem>[] = [];
+  for (const name of names) {
+    const ws = (workspaces || []).find((w) => w.name === name && !w.worktree);
+    if (!ws || seen.has(ws.name)) continue;
+    seen.add(ws.name);
+    if (openBases.has(ws.name) || excludeNames.has(ws.name)) continue;
+    rows.push(tablessSidebarItem(ws.name, workspaces, ctx));
+  }
+  return rows;
+}
+
 /** ベースのセッションが開いているワークスペースについて、タブの無い worktree をベース名ごとに集める。 */
 export function inactiveWorktreesByBase(
   tabs: { workspace?: string | null }[],
