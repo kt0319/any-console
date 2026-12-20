@@ -1,6 +1,17 @@
 <template>
   <BaseDialog class="path-preview-overlay" :visible="!!path" :z-index="DIALOG_Z_INDEX_TOP" @dismiss="close">
-    <div class="path-preview-dialog dialog-box" :class="{ 'path-preview-dialog-image': isImage }" role="dialog" aria-modal="true" :aria-label="dialogTitle">
+    <div
+      class="path-preview-dialog dialog-box"
+      :class="{ 'path-preview-dialog-image': isImage, 'path-preview-drop-active': isDropActive }"
+      :data-drop-label="t('files.dropToUpload')"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="dialogTitle"
+      @dragenter="onDragEnter"
+      @dragover="onDragOver"
+      @dragleave="onDragLeave"
+      @drop="onDropFiles"
+    >
       <DialogCloseButton @close="close" />
       <div class="dialog-title dialog-title-closable path-preview-title" @click="close">{{ dialogTitle }}</div>
       <DialogCopyField :value="path" :label="t('common.pathLabel')" />
@@ -82,6 +93,8 @@ import { formatRelativeTime } from "../utils/format.ts";
 import { useApi } from "../composables/useApi.ts";
 import { useBusListener } from "../composables/useBusListener.ts";
 import { useWorkspaceFile } from "../composables/useWorkspaceFile.ts";
+import { useFileActions } from "../composables/useFileActions.ts";
+import { useFileDragDrop } from "../composables/useFileDragDrop.ts";
 import { stepZoom } from "../utils/pinch-zoom.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
@@ -110,6 +123,17 @@ const isDirectory = computed(() => !!directory.value);
 const dialogTitle = computed(() => (isDirectory.value ? t("files.previewDirectory") : t("files.previewFile")));
 const parentPath = computed(() => path.value.replace(/\/[^/]*\/?$/, "") || "/");
 const isImage = computed(() => !!imageSourceOf(fileContent.value));
+
+const { uploadDroppedFiles } = useFileActions({
+  getCurrentPath: () => path.value,
+  getFileContent: () => fileContent.value,
+  navigateToPath: openPath,
+  getOpenPathSessionId: () => sessionId.value,
+});
+const { isDropActive, onDragEnter, onDragOver, onDragLeave, onDropFiles, setupWindowListeners, cleanupWindowListeners } = useFileDragDrop({
+  uploadFn: (entries) => (directory.value ? uploadDroppedFiles(entries) : undefined),
+  isDiffMode: () => false,
+});
 
 function download() {
   return downloadTerminalOpenedPath(sessionId.value, path.value);
@@ -184,8 +208,14 @@ async function openPath(requested: string) {
 function closeOnBarPointerUp(e: PointerEvent) {
   if (path.value && (e.target as Element).closest(".tab-bar, .active-tab-title, .keyboard-bar")) close();
 }
-onMounted(() => document.addEventListener("pointerup", closeOnBarPointerUp, true));
-onBeforeUnmount(() => document.removeEventListener("pointerup", closeOnBarPointerUp, true));
+onMounted(() => {
+  document.addEventListener("pointerup", closeOnBarPointerUp, true);
+  setupWindowListeners();
+});
+onBeforeUnmount(() => {
+  document.removeEventListener("pointerup", closeOnBarPointerUp, true);
+  cleanupWindowListeners();
+});
 
 useBusListener("terminal:path", ({ path: requested, sessionId: requestedSessionId }) => {
   sessionId.value = requestedSessionId;
@@ -241,6 +271,23 @@ useBusListener("terminal:url", () => close());
   width: 100%;
   max-height: 100%;
   box-sizing: border-box;
+}
+
+.path-preview-dialog.path-preview-drop-active::after {
+  content: attr(data-drop-label);
+  position: absolute;
+  inset: 12px;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--success) 8%, transparent);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .path-preview-zoom {

@@ -429,6 +429,12 @@ fn terminal_routes() -> AppRouter {
             post(terminal::existing_terminal_session_open_paths),
         )
         .route(
+            "/terminal/sessions/{session_id}/open-path/upload",
+            post(terminal::upload_terminal_session_open_path).layer(
+                axum::extract::DefaultBodyLimit::max(UPLOAD_BODY_LIMIT_BYTES),
+            ),
+        )
+        .route(
             "/terminal/sessions/{session_id}/open-path/mkdir",
             post(terminal::mkdir_terminal_session_open_path),
         )

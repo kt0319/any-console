@@ -212,6 +212,35 @@ describe("useFileActions: 複数ファイルドロップの上書き衝突", () 
     expect(fileOps).toEqual([]);
   });
 
+  it("パスプレビューで開いたディレクトリでは、open-path 用エンドポイントへ開いた場所を指定してアップロードする", async () => {
+    useWorkspaceStore().selectedWorkspace = "";
+    const auth = useAuthStore();
+    auth.apiFetch = vi.fn(async (url) => {
+      if (String(url).includes("/open-path?path=")) return jsonResponse({ directory: true, entries: [{ name: "old.txt" }] });
+      return { ok: true };
+    });
+    const navigateToPath = vi.fn();
+    const { uploadDroppedFiles } = useFileActions({
+      getCurrentPath: () => "/srv/data",
+      getFileContent: () => null,
+      navigateToPath,
+      getOpenPathSessionId: () => "sess 1",
+    });
+
+    await uploadDroppedFiles([
+      { file: fakeFile("a.txt"), relativePath: "a.txt" },
+      { file: fakeFile("x.js"), relativePath: "dir/x.js" },
+    ]);
+
+    const calls = auth.apiFetch.mock.calls.map(([url, init]) => [String(url), init?.body]);
+    const uploads = calls.filter(([url]) => url.endsWith("/open-path/upload"));
+    expect(uploads.map(([url]) => url)).toEqual(Array(2).fill("/terminal/sessions/sess%201/open-path/upload"));
+    expect(uploads.map(([, body]) => body.get("path"))).toEqual(["/srv/data", "/srv/data/dir"]);
+    expect(calls.filter(([url]) => url.includes("/open-path?path=")).map(([url]) => url)).toEqual(["/terminal/sessions/sess%201/open-path?path=%2Fsrv%2Fdata"]);
+    expect(toasts.map((t) => t.message)).toEqual(["2 file(s) uploaded"]);
+    expect(navigateToPath).toHaveBeenCalledWith("/srv/data");
+  });
+
   it("ワークスペースもセッションも無ければ何もアップロードしない", async () => {
     useWorkspaceStore().selectedWorkspace = "";
     const auth = setupAuthFetch({});

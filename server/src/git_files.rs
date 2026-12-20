@@ -481,8 +481,20 @@ pub async fn upload(
 /// ワークスペースとターミナルセッションのカレントディレクトリの両方が共有する。
 pub async fn save_multipart_upload(
     root: &FsPath,
-    mut multipart: Multipart,
+    multipart: Multipart,
 ) -> Result<Json<Value>, ApiError> {
+    let form = read_upload_form(multipart).await?;
+    write_uploaded_file(root, form)
+}
+
+pub struct UploadForm {
+    pub path: String,
+    overwrite: bool,
+    file_name: Option<String>,
+    data: axum::body::Bytes,
+}
+
+pub async fn read_upload_form(mut multipart: Multipart) -> Result<UploadForm, ApiError> {
     let mut path = String::new();
     let mut overwrite = false;
     let mut file_name: Option<String> = None;
@@ -513,9 +525,25 @@ pub async fn save_multipart_upload(
     let Some(data) = data else {
         return Err(crate::errors::unprocessable("file field required"));
     };
+    Ok(UploadForm {
+        path,
+        overwrite,
+        file_name,
+        data,
+    })
+}
 
+/// `form.path`（root 相対のディレクトリ）へ、アップロードされたファイルを保存する。
+pub fn write_uploaded_file(root: &FsPath, form: UploadForm) -> Result<Json<Value>, ApiError> {
+    let UploadForm {
+        path,
+        overwrite,
+        file_name,
+        data,
+    } = form;
+    let path = path.as_str();
     let ws_path = root;
-    let (target_dir, rel_dir) = resolve_and_validate_workspace_path(ws_path, &path)?;
+    let (target_dir, rel_dir) = resolve_and_validate_workspace_path(ws_path, path)?;
     if target_dir.exists() && !target_dir.is_dir() {
         return Err(bad_request(format!("Not a directory: {path}")));
     }

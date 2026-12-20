@@ -68,6 +68,25 @@ pub async fn upload_terminal_session_file(
     crate::git_files::save_multipart_upload(&root, multipart).await
 }
 
+/// パスプレビューから開いたディレクトリ用。open-path と同じくセッションの cwd 外も対象にする。
+pub async fn upload_terminal_session_open_path(
+    State(state): State<Arc<AppState>>,
+    Path(session_id): Path<String>,
+    _auth: RequireAuth,
+    multipart: Multipart,
+) -> Result<Json<Value>, ApiError> {
+    let cwd = terminal_session_root(&state, &session_id).await?;
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let mut form = crate::git_files::read_upload_form(multipart).await?;
+    let dir = resolve_terminal_open_path(&cwd, home.as_deref(), form.path.trim());
+    form.path = dir
+        .strip_prefix("/")
+        .unwrap_or(&dir)
+        .to_string_lossy()
+        .into_owned();
+    crate::git_files::write_uploaded_file(std::path::Path::new("/"), form)
+}
+
 pub async fn rename_terminal_session_file(
     State(state): State<Arc<AppState>>,
     Path(session_id): Path<String>,

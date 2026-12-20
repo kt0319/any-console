@@ -75,6 +75,10 @@ fn terminal_router(state: Arc<AppState>) -> Router {
             axum::routing::post(terminal::mkdir_terminal_session_open_path),
         )
         .route(
+            "/terminal/sessions/{session_id}/open-path/upload",
+            axum::routing::post(terminal::upload_terminal_session_open_path),
+        )
+        .route(
             "/terminal/sessions/{session_id}/delete-file",
             axum::routing::post(terminal::delete_terminal_session_file),
         )
@@ -370,6 +374,68 @@ async fn terminal_session_rename_download_delete_stay_inside_cwd() {
         assert_eq!(resp.status(), status, "path={path:?}");
     }
     assert!(target.is_dir());
+
+    // open-path のアップロードも cwd の外へ置け、既存ファイルは 409、サブディレクトリは作る。
+    let upload = |dir: String, name: &'static str, overwrite: bool| {
+        let mut form = reqwest::multipart::Form::new().text("path", dir).part(
+            "file",
+            reqwest::multipart::Part::bytes(b"hello".to_vec()).file_name(name),
+        );
+        if overwrite {
+            form = form.text("overwrite", "true");
+        }
+        common::client()
+            .post(format!("{base}/open-path/upload"))
+            .bearer_auth(TOKEN)
+            .multipart(form)
+            .send()
+    };
+    let target_dir = target.to_string_lossy().into_owned();
+    assert_eq!(
+        upload(target_dir.clone(), "up.txt", false)
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(std::fs::read(target.join("up.txt")).unwrap(), b"hello");
+    assert_eq!(
+        upload(target_dir.clone(), "up.txt", false)
+            .await
+            .unwrap()
+            .status(),
+        409
+    );
+    assert_eq!(
+        upload(target_dir.clone(), "up.txt", true)
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(
+        upload(format!("{target_dir}/sub/deep"), "n.txt", false)
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert!(target.join("sub/deep/n.txt").is_file());
+    assert_eq!(
+        upload("made".into(), "rel.txt", false)
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert!(cwd.path().join("made/rel.txt").is_file());
+    assert_eq!(
+        upload(target_dir.clone(), "../evil.txt", false)
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
 
     let existing: serde_json::Value = post(
         "open-path/exists",

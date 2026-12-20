@@ -45,6 +45,7 @@ pub use files::mkdir_terminal_session_open_path;
 pub use files::open_terminal_session_path;
 pub use files::rename_terminal_session_file;
 pub use files::upload_terminal_session_file;
+pub use files::upload_terminal_session_open_path;
 pub(crate) use pending_text::deliver_pending_text_to_agent;
 pub use ws::terminal_ws;
 

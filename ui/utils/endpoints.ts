@@ -108,6 +108,10 @@ export function terminalSessionDownloadPath(sessionId: string, filePath: string)
   return `/terminal/sessions/${encodeURIComponent(sessionId)}/download?path=${encodeURIComponent(filePath)}`;
 }
 
+export function terminalSessionOpenPathUploadPath(sessionId: string): string {
+  return `/terminal/sessions/${encodeURIComponent(sessionId)}/open-path/upload`;
+}
+
 export function terminalSessionUploadPath(sessionId: string): string {
   return `/terminal/sessions/${encodeURIComponent(sessionId)}/upload`;
 }

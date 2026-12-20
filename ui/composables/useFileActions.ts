@@ -14,7 +14,7 @@ import { usePrompt } from "./usePrompt.ts";
 import { splitRelativePath, resolveUploadTargetDir, formatUploadFailures, formatLargeUploadWarning, uploadTooLargeReason, type UploadFailure } from "../utils/file-upload-path.ts";
 import { basename, dirname } from "../utils/path.ts";
 import { joinEntryPath } from "../utils/file-browser.ts";
-import { workspaceFilesPath, terminalSessionFilesPath, terminalSessionMkdirPath, terminalSessionRenamePath, terminalSessionUploadPath } from "../utils/endpoints.ts";
+import { workspaceFilesPath, terminalSessionFilesPath, terminalSessionMkdirPath, terminalSessionOpenPath, terminalSessionOpenPathUploadPath, terminalSessionRenamePath, terminalSessionUploadPath } from "../utils/endpoints.ts";
 
 type DroppedEntry = { file: File, relativePath: string };
 
@@ -25,11 +25,13 @@ type UploadTarget = {
   reportSuccess: (count: number) => void,
 };
 
-export function useFileActions({ getCurrentPath, getFileContent, navigateToPath, getTerminalSessionId = () => "" }: {
+export function useFileActions({ getCurrentPath, getFileContent, navigateToPath, getTerminalSessionId = () => "", getOpenPathSessionId = () => "" }: {
   getCurrentPath: () => string,
   getFileContent: () => unknown,
   navigateToPath: (path: string) => Promise<void>,
   getTerminalSessionId?: () => string,
+  // パスプレビューで開いたディレクトリ（セッションの cwd の外も指す）へアップロードする時のセッション。
+  getOpenPathSessionId?: () => string,
 }) {
   const auth = useAuthStore();
   const { withWorkspace } = useWorkspace();
@@ -168,6 +170,15 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
   // サブディレクトリ内のファイルは上書き確認の対象にせずアップロードする（衝突チェックは直下ファイルのみ）。
   async function uploadDroppedFiles(entries: DroppedEntry[]) {
     if (entries.length === 0) return;
+    const openPathSessionId = getOpenPathSessionId();
+    if (openPathSessionId) {
+      await uploadToTarget({
+        uploadEndpoint: terminalSessionOpenPathUploadPath(openPathSessionId),
+        listingPath: (dir) => terminalSessionOpenPath(openPathSessionId, dir),
+        reportSuccess: (count) => toast.success(t("files.uploaded", { count })),
+      }, entries);
+      return;
+    }
     const sessionId = getTerminalSessionId();
     if (sessionId) {
       await uploadToTarget({
