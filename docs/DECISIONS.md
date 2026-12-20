@@ -462,3 +462,12 @@
 - **Decision**: コード・API・ドキュメントの「orchestrator」を、すべて「manager」に改める。トークンの `scope` は `"manager"`、API は `/manager/sessions` と `/manager/sessions/{id}/keys`、ワークスペース一覧の項目は `manager_token_name`、モジュールは `server/src/manager.rs`。起動時に `auth.json` の `scope: "orchestrator"` を `"manager"` へ書き換え、保存済みのトークンを使い続けられるようにする。ADR 36 以前の記録は、当時の名前のまま残す。
 - **Consequences**: 旧パス `/orchestrator/*` は 404 になる（互換は設けない。ADR 36 の remote → orchestrator と同じ扱い）。作成済みの `AGENTS.md`（旧パスの `curl` 例を含む）は書き換わらないため、使っている司令塔のワークスペースでは、手で直すか、消してから追加し直す。`.env` のキー（`ANY_CONSOLE_URL` / `ANY_CONSOLE_TOKEN`）は変わらない。
 - **Alternatives considered**: **旧名を、しばらく併存させる** — パスとスコープの両方に別名の受け付けが要り、あとで消す手間が残る。利用者が自分だけで、影響範囲が小さいため見送った。**内部名だけ残す** — 画面とコードの言葉の食い違いが残る。
+
+### 40. manager トークンの /dispatch は、`"direct": true` を付けなくても即時に実行する
+
+- **Status**: Accepted
+- **Date**: 2026-12
+- **Context**: manager トークンの `POST /dispatch` は、direct トークンと同じ経路を通り、`"direct": true` が無いと 400 になった。manager は承認のキューに積む用途が無く、毎回付けるのは冗長だった。
+- **Decision**: manager トークンの `/dispatch` は、`direct` の指定に関係なく、即時に実行する。ほかの検証（エージェントのジョブだけ・`worktree` 必須・新しいセッションだけ・`dedup_key` 不可・`allowed_workspaces`・この機械からの接続だけ）は、direct と同じまま残す。direct トークンは、従来どおり `"direct": true` を要る。
+- **Consequences**: 既存の呼び出し（`"direct": true` 付き）は、そのまま動く。作成済みの `AGENTS.md` の例には、`"direct": true` が残るが、付けても害は無い。
+- **Alternatives considered**: **manager 専用の経路（`dispatch_manager`）を作り、direct 用の制限を外す** — worktree 必須や新セッションのみは安全のための制限で、外すと、ベースのワークスペースや、動いているセッションに触れる。必要が出てから段階的に検討する。

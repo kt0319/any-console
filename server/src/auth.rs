@@ -702,10 +702,11 @@ pub async fn create_api_token(
     match crate::env_file::write_env_file(&dir, &entries).await {
         Ok(path) => {
             // 案内ファイルは補助。無くても使えるので、書けなくてもトークンは失効させない。
+            let guide = crate::manager::render_workspace_guide(&state.paths, &dir, &url);
             if let Err(detail) = crate::env_file::write_file_if_missing(
                 &dir,
                 crate::manager::WORKSPACE_GUIDE_FILE_NAME,
-                crate::manager::WORKSPACE_GUIDE,
+                &guide,
             ) {
                 tracing::warn!("manager guide not written: {detail}");
             }

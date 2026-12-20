@@ -187,8 +187,24 @@ pub async fn send_keys(
 
 pub const WORKSPACE_GUIDE_FILE_NAME: &str = "AGENTS.md";
 
-/// 管理ワークスペースの追加で、管理ワークスペースのディレクトリへ置く `AGENTS.md`（無い時だけ）。トークンの値は含めず、`.env` を読むよう案内する。
-pub const WORKSPACE_GUIDE: &str = r#"# AGENTS.md
+/// 作成先ディレクトリと、この any-console の接続先・設定ファイルの場所を埋めた `AGENTS.md` の本文。
+pub fn render_workspace_guide(
+    paths: &crate::paths::Paths,
+    workspace_dir: &std::path::Path,
+    url: &str,
+) -> String {
+    let display = |p: &std::path::Path| p.to_string_lossy().into_owned();
+    WORKSPACE_GUIDE_TEMPLATE
+        .replace("@WORKSPACE_DIR@", &display(workspace_dir))
+        .replace("@URL@", url)
+        .replace("@CONFIG_FILE@", &display(&paths.config_file))
+        .replace("@DATA_DIR@", &display(&paths.data_dir))
+        .replace("@PROJECT_ROOT@", &display(&paths.project_root))
+}
+
+/// 管理ワークスペースの追加で、管理ワークスペースのディレクトリへ置く `AGENTS.md`（無い時だけ）の雛形。
+/// トークンの値は含めず、`.env` を読むよう案内する。`@NAME@` は `render_workspace_guide` が埋める。
+const WORKSPACE_GUIDE_TEMPLATE: &str = r#"# AGENTS.md
 
 This directory is the workspace of an any-console manager ("Manage workspaces"). An agent running here drives the work of the allowed workspaces through the any-console API.
 
@@ -202,6 +218,14 @@ set -a; . ./.env; set +a
 
 - `ANY_CONSOLE_URL`: the any-console address (loopback on this machine)
 - `ANY_CONSOLE_TOKEN`: a token with the `manager` scope. Send it as `Authorization: Bearer`
+
+## Environment
+
+- This directory: `@WORKSPACE_DIR@`
+- any-console address: `@URL@`
+- Config file: `@CONFIG_FILE@` (workspaces, jobs, and settings). Read it to see what exists; change settings through the any-console UI or API, not by editing the file.
+- Data directory: `@DATA_DIR@` (runtime state). It holds secrets such as `auth.json`: never read, print, or copy them.
+- Install directory: `@PROJECT_ROOT@` (contains `agent_manifests/`, the agent definitions).
 
 ## What you can do
 
@@ -219,7 +243,7 @@ curl -s -X POST "$ANY_CONSOLE_URL/manager/sessions/<id>/keys" \
 # Start a new agent job in a workspace (a worktree is required)
 curl -s -X POST "$ANY_CONSOLE_URL/dispatch" \
   -H "Authorization: Bearer $ANY_CONSOLE_TOKEN" -H "Content-Type: application/json" \
-  -d '{"workspace": "<name>", "worktree": "<worktree>", "job": "<job>", "text": "<instruction>", "direct": true}'
+  -d '{"workspace": "<name>", "worktree": "<worktree>", "job": "<job>", "text": "<instruction>"}'
 ```
 
 ## How to work

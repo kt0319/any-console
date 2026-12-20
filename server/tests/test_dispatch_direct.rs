@@ -468,6 +468,33 @@ async fn manager_token_starts_jobs_like_direct_but_only_from_this_machine() {
 }
 
 #[tokio::test]
+async fn manager_token_runs_without_the_direct_flag_but_direct_token_still_needs_it() {
+    if common::skip_if_no_tmux() {
+        return;
+    }
+    let front = spawn_front().await;
+    front.add_worktree("auto/ci-fix", "proj-wt");
+    let mut body = direct_body();
+    body.as_object_mut().unwrap().remove("direct");
+
+    let direct_token = front
+        .state
+        .auth
+        .create_direct_api_token("cron", &Default::default())
+        .1;
+    assert_eq!(
+        front.dispatch(&direct_token, body.clone()).await.status(),
+        400
+    );
+
+    let manager_token = front.state.auth.create_manager_api_token("boss", None).1;
+    let resp = front.dispatch(&manager_token, body).await;
+    assert_eq!(resp.status(), 200);
+    let result: Value = resp.json().await.unwrap();
+    assert_eq!(result["status"], "executed");
+}
+
+#[tokio::test]
 async fn manager_token_is_written_to_env_file_instead_of_returned() {
     let front = spawn_front().await;
     let post = |body: Value| {
@@ -502,6 +529,10 @@ async fn manager_token_is_written_to_env_file_instead_of_returned() {
     );
     let guide = std::fs::read_to_string(front.repo.join("AGENTS.md")).unwrap();
     assert!(guide.contains("ANY_CONSOLE_TOKEN"));
+    assert!(!guide.contains('@'), "every placeholder must be filled");
+    assert!(guide.contains(&front.state.paths.config_file.to_string_lossy().into_owned()));
+    assert!(guide.contains(&front.state.paths.data_dir.to_string_lossy().into_owned()));
+    assert!(guide.contains(&front.repo.to_string_lossy().into_owned()));
     assert!(
         !guide.contains(token),
         "the guide must not contain the token"
