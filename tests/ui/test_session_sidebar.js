@@ -403,3 +403,16 @@ describe("managedWorkspaceSidebarItems", () => {
     expect(items).toEqual([]);
   });
 });
+
+describe("サイドバーの行に出す manager のトークン名", () => {
+  const workspaces = [
+    { name: "boss", branch: "main", is_git_repo: true, manager_token_name: "boss-token" },
+    { name: "app", branch: "main", is_git_repo: true },
+  ];
+
+  it("タブのある行と、タブの無い行の両方に、トークン名を載せる（無ければ null）", () => {
+    const rows = sessionSidebarItems([{ id: "t1", workspace: "boss", sessionId: "s1" }, { id: "t2", workspace: "app", sessionId: "s2" }], workspaces);
+    expect(rows.map((r) => r.managerTokenName)).toEqual(["boss-token", null]);
+    expect(managedWorkspaceSidebarItems(workspaces, ["boss"], new Set(), new Set())[0].managerTokenName).toBe("boss-token");
+  });
+});

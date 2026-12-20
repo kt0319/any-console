@@ -61,6 +61,7 @@ export function buildPillFields(
     isGitRepo,
     branch,
     dirty: ws?.clean === false,
+    managerTokenName: (ws?.manager_token_name as string | undefined) ?? null,
     ahead,
     behind,
     changedFiles,

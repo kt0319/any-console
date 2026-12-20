@@ -7,6 +7,7 @@
     <span v-if="jobIconHtml" class="session-sidebar-icon" v-html="jobIconHtml"></span>
     <span v-if="!wsIconHtml && !jobIconHtml && !(item.isWorktree && item.inGroup)" class="mdi mdi-console session-sidebar-icon session-sidebar-icon-default"></span>
     <span class="session-sidebar-label" :class="{ 'session-sidebar-label-dim': dim }">{{ item.label }}</span>
+    <WorkspaceManagerBadge :token-name="item.managerTokenName" />
     <span v-if="item.phraseNotify" class="mdi mdi-bell-ring-outline session-sidebar-notify" :aria-label="t('sessionRow.phraseDetected')"></span>
   </span>
 </template>
@@ -16,6 +17,7 @@ import { t } from "../utils/i18n.ts";
 import { computed } from "vue";
 import { renderIconStr } from "../utils/render-icon.ts";
 import { isDefaultJob } from "../composables/useDefaultJob.ts";
+import WorkspaceManagerBadge from "./WorkspaceManagerBadge.vue";
 
 // SessionListView.vue の通常表示・編集モード共通の行1行目（アイコン・ラベル・worktree・フレーズ通知）。
 // ブランチ名/エージェント状態は行2（SessionRowMeta.vue）が担当する。
