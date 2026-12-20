@@ -184,3 +184,5 @@ export const DIALOG_Z_INDEX_PROMPT = 1010;
 
 /** 司令塔（Manage workspaces）の作業ディレクトリを置く親。トークン名がそのままディレクトリ名になる。 */
 export const MANAGER_DIRECTORY_BASE = "~/work";
+
+export const MANAGED_ACTIVITY_VISIBLE_MS = 5 * 60 * 1000;

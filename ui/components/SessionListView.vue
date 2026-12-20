@@ -55,7 +55,7 @@
         </ul>
       </template>
 
-      <!-- manager トークンの範囲内でセッションが無いワークスペース。承認待ち行と同じ薄い見た目で、押すと開く。 -->
+      <!-- manager トークンの範囲内で、最近動いたセッションの無いワークスペース。承認待ち行と同じ薄い見た目で、押すと開く。 -->
       <ul v-if="managedWorkspaces.length > 0" class="session-sidebar-list session-sidebar-list-pending">
         <SessionTablessRow
           v-for="o in managedWorkspaces"
@@ -82,6 +82,7 @@ import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
 import { useDockerContainers } from "../composables/useDockerContainers.ts";
 import { useDispatchQueue } from "../composables/useDispatchQueue.ts";
 import { useManagerWorkspaces } from "../composables/useManagerWorkspaces.ts";
+import { useRecentlyActiveManagedWorkspaces } from "../composables/useManagedWorkspaceActivity.ts";
 import { useSessionListOverlay } from "../composables/useSessionListOverlay.ts";
 import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useInfoPillActions } from "../composables/useInfoPillActions.ts";
@@ -129,12 +130,14 @@ const pendingDispatchWorkspaces = computed(() => {
   return pendingDispatchSidebarItems(workspaceStore.allWorkspaces, openTabWorkspaces, pillContext());
 });
 
-// manager トークンの範囲にあるワークスペースは、セッションが無くても薄い行で出す（承認待ち行と重複させない）。
+// manager トークンの範囲のうち、最近動いたワークスペースは、セッションが無くても薄い行で出す（承認待ち行と重複させない）。
 const { names: managerNames, load: loadManagerTokens } = useManagerWorkspaces();
+const recentlyActiveNames = useRecentlyActiveManagedWorkspaces();
 const managedWorkspaces = computed(() => {
   const openTabWorkspaces = new Set(terminalStore.openTabs.map((t) => t.workspace).filter((w): w is string => Boolean(w)));
   const pending = new Set(pendingDispatchWorkspaces.value.map((p) => p.workspace));
-  return managedWorkspaceSidebarItems(workspaceStore.allWorkspaces, managerNames.value, openTabWorkspaces, pending, pillContext());
+  const activeNames = managerNames.value.filter((name) => recentlyActiveNames.value.has(name));
+  return managedWorkspaceSidebarItems(workspaceStore.allWorkspaces, activeNames, openTabWorkspaces, pending, pillContext());
 });
 
 function pillContext() {

@@ -1,0 +1,61 @@
+import { buildTrailingPeekItems, findChangedTrailingItems, trailingItemsSignature } from "./pill-peek.ts";
+import { buildPillFields } from "./pill-fields.ts";
+
+// タブの無いワークスペースの「最近動いた」判定。ピーク（usePillPeek）と同じ項目・同じ比較関数で、
+// 値が変わったワークスペースを一定時間だけサイドバーに出すために使う。
+// ワークスペースのステータス（変更・ブランチ）だけが対象。PR / Actions などはタブのあるワークスペースしか取得しない。
+const ACTIVITY_ITEM_KEYS = new Set(["changes", "branch"]);
+
+export type WorkspaceActivityState = {
+  signatures: Map<string, Map<string, string>>;
+  changedAt: Map<string, number>;
+};
+
+export function createWorkspaceActivityState(): WorkspaceActivityState {
+  return { signatures: new Map(), changedAt: new Map() };
+}
+
+/** ステータスが未取得（`clean` が無い）なら null。取得前の空の値を「変化」と誤検知しないため。 */
+export function workspaceActivityItems(
+  name: string,
+  ws: any,
+  infoPillConfig: Record<string, boolean>,
+): { key: string; text: string }[] | null {
+  if (typeof ws?.clean !== "boolean") return null;
+  const pill = buildPillFields(name, ws, {});
+  return buildTrailingPeekItems({
+    isGitRepo: pill.isGitRepo,
+    isDirty: pill.dirty,
+    changedFiles: pill.changedFiles,
+    insertions: pill.insertions,
+    deletions: pill.deletions,
+    statusCounts: pill.statusCounts,
+    branch: pill.branch,
+    ahead: pill.ahead,
+    behind: pill.behind,
+  }, infoPillConfig).filter((item) => ACTIVITY_ITEM_KEYS.has(item.key));
+}
+
+/** 初めて見たワークスペースは基準にするだけで、「動いた」とはしない。 */
+export function reduceWorkspaceActivity(
+  state: WorkspaceActivityState,
+  observations: { name: string; items: { key: string; text: string }[] }[],
+  now: number,
+): WorkspaceActivityState {
+  const signatures = new Map<string, Map<string, string>>();
+  const changedAt = new Map(state.changedAt);
+  for (const { name, items } of observations) {
+    const previous = state.signatures.get(name);
+    if (previous && findChangedTrailingItems(items, previous).length > 0) changedAt.set(name, now);
+    signatures.set(name, trailingItemsSignature(items));
+  }
+  return { signatures, changedAt };
+}
+
+export function recentlyActiveWorkspaceNames(state: WorkspaceActivityState, now: number, visibleMs: number): Set<string> {
+  const names = new Set<string>();
+  for (const [name, at] of state.changedAt) {
+    if (now - at < visibleMs) names.add(name);
+  }
+  return names;
+}
