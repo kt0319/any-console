@@ -628,7 +628,7 @@ const ja: Record<MessageKey, string> = {
   "display.debugMode": "デバッグモード",
   "display.debugModeNote": "リアルタイムのログ（WS / API / イベント）を、タブのタイトルの代わりに、タイトルバーに出します。上でタイトルバーを有効にする必要があります。",
   "display.deviceOnly": "これらの設定は、この端末にだけ保存され、ほかの端末とは同期されません。",
-  "display.float": "浮かせる",
+  "display.float": "フロート表示",
   "display.fullWidth": "全幅（サイドバーの下）",
   "display.infoPills": "情報ピル",
   "display.keyboardBar": "キーボードバー",
