@@ -349,17 +349,19 @@ async fn recent_jobs_roundtrip_and_prune() {
             {"key": "k1", "workspace": "proj", "jobName": job_name, "pinned": true},
             {"key": "k2", "workspace": "proj", "jobName": "job_deleted"},
             {"key": "k3"},
+            {"key": "k4", "workspace": "ws_deleted", "jobName": ""},
+            {"key": "k5", "workspace": "ws_deleted", "jobName": "job_x"},
         ]}),
     )
     .await;
     assert_eq!(resp.status(), 200);
     let body: Value = resp.json().await.unwrap();
-    assert_eq!(body["recent_jobs"].as_array().unwrap().len(), 3);
+    assert_eq!(body["recent_jobs"].as_array().unwrap().len(), 5);
     // 全フィールドを返す
     assert_eq!(body["recent_jobs"][0]["jobName"], job_name);
     assert_eq!(body["recent_jobs"][0]["pinned"], true);
 
-    // GET で参照先が消えたスナップショット（k2）だけ除去される
+    // GET で参照先が消えたスナップショット（k2: 消えたジョブ、k4・k5: 存在しないワークスペース）が除去される
     let got = get_json(&front, "/recent-jobs").await;
     let keys: Vec<&str> = got["recent_jobs"]
         .as_array()
@@ -367,7 +369,11 @@ async fn recent_jobs_roundtrip_and_prune() {
         .iter()
         .map(|i| i["key"].as_str().unwrap())
         .collect();
-    assert_eq!(keys, vec!["k1", "k3"], "k2 は job が存在しないため除去");
+    assert_eq!(
+        keys,
+        vec!["k1", "k3"],
+        "k2 は job、k4・k5 は workspace が存在しないため除去"
+    );
 }
 
 #[tokio::test]

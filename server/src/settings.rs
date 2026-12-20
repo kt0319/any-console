@@ -607,18 +607,21 @@ pub async fn put_snippets(
     Ok(Json(json!({"status": "ok", "snippets": snippets})))
 }
 
-// GET はジョブが削除→再作成されて参照先が消えたスナップショットを除去し、除去があれば
+// GET はワークスペースやジョブが削除されて参照先が消えたスナップショットを除去し、除去があれば
 // compare_and_update で排他ロック下に書き戻す（除去計算中に割り込んだ他クライアントの PUT を上書きしない）。
 
 fn recent_job_still_exists(state: &AppState, item: &Value) -> bool {
     let workspace = item.get("workspace").and_then(Value::as_str).unwrap_or("");
     let job_name = item.get("jobName").and_then(Value::as_str).unwrap_or("");
-    if workspace.is_empty() || job_name.is_empty() {
+    if workspace.is_empty() {
         return true;
     }
     let owner = crate::jobs_common::resolve_jobs_owner(state, workspace);
     if state.config.resolve_workspace_id(&owner).is_none() {
-        return true; // 判定できない場合は素通し（Python と同一）
+        return false;
+    }
+    if job_name.is_empty() {
+        return true;
     }
     crate::jobs_common::workspace_job_names(state, workspace)
         .iter()
