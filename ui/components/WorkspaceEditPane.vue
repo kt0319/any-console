@@ -22,7 +22,7 @@
         <input type="text" class="form-input" v-model="editPath" autocomplete="off" />
       </div>
       <WorkspaceGroupField v-model="editGroupId" />
-      <div class="ws-settings-row">
+      <div class="ws-settings-row ws-settings-row-stack">
         <label class="form-check-label">
           <input type="checkbox" :checked="!editSidebarHidden" :disabled="savingSidebar" @change="onSidebarActiveChange(($event.target as HTMLInputElement).checked)" />
           {{ t("workspaceEdit.sidebarActive") }}

@@ -893,7 +893,7 @@ const ja: Record<MessageKey, string> = {
   "workspaceEdit.deleting": "削除しています...",
   "workspaceEdit.details": "詳細",
   "workspaceEdit.sidebarActive": "動いたらサイドバーに出す",
-  "workspaceEdit.sidebarActiveNote": "このワークスペースに変化（変更、ブランチ）があると、タブを開いていなくても、しばらくの間、サイドバーに非活性で出します。時間は、設定 > 表示で決めます。",
+  "workspaceEdit.sidebarActiveNote": "変化があると、タブがなくても、サイドバーに非活性で表示されます。",
   "workspaceEdit.icon": "アイコン",
   "workspaceEdit.name": "名前",
   "workspaceEdit.none": "表示するワークスペースはありません",

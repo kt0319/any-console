@@ -890,7 +890,7 @@ const en = {
   "workspaceEdit.deleting": "Deleting...",
   "workspaceEdit.details": "Details",
   "workspaceEdit.sidebarActive": "Show in the sidebar when active",
-  "workspaceEdit.sidebarActiveNote": "When this workspace changes (changes, branch), it appears in the sidebar as inactive for a while, even with no tab open. The duration is set in Settings > Display.",
+  "workspaceEdit.sidebarActiveNote": "Shown in the sidebar as inactive when it changes, even with no tab open.",
   "workspaceEdit.icon": "Icon",
   "workspaceEdit.name": "Name",
   "workspaceEdit.none": "No workspaces to display",
