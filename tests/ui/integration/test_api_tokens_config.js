@@ -513,7 +513,7 @@ describe("ApiTokensConfig: 発行済みトークンのワークスペース編�
   });
 });
 
-describe("ApiTokensConfig: 司令塔の Set up", () => {
+describe("ApiTokensConfig: 管理ワークスペースの追加", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     document.body.innerHTML = "";

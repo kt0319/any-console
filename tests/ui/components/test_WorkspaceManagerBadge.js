@@ -10,7 +10,7 @@ describe("WorkspaceManagerBadge", () => {
     setLocalePreference("en");
   });
 
-  it("司令塔のトークンを持つワークスペースには、トークン名つきの鍵を出す", () => {
+  it("管理のトークンを持つワークスペースには、トークン名つきの鍵を出す", () => {
     const wrapper = mount(WorkspaceManagerBadge, { props: { tokenName: "boss" } });
     expect(wrapper.text()).toBe("Manager");
     expect(wrapper.find(".workspace-manager-badge").attributes("aria-label")).toBe("Holds manager token: boss");
@@ -25,6 +25,6 @@ describe("WorkspaceManagerBadge", () => {
     setLocalePreference("ja");
     const wrapper = mount(WorkspaceManagerBadge, { props: { tokenName: "boss" } });
     expect(wrapper.text()).toBe("管理");
-    expect(wrapper.find(".workspace-manager-badge").attributes("data-tooltip")).toBe("司令塔のトークンを持っています: boss");
+    expect(wrapper.find(".workspace-manager-badge").attributes("data-tooltip")).toBe("管理のトークンを持っています: boss");
   });
 });

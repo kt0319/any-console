@@ -26,7 +26,7 @@ pub const API_TOKEN_SCOPE_DISPATCH: &str = "dispatch";
 pub const API_TOKEN_SCOPE_DIRECT: &str = "direct";
 pub const API_TOKEN_SCOPE_MANAGER: &str = "manager";
 pub const DIRECT_TOKEN_DEFAULT_MAX_PER_DAY: u32 = 10;
-/// manager のトークンを `.env` へ書くときのキー（司令塔のエージェントが読む）。
+/// manager のトークンを `.env` へ書くときのキー（管理のエージェントが読む）。
 const MANAGER_ENV_URL_KEY: &str = "ANY_CONSOLE_URL";
 pub const MANAGER_ENV_TOKEN_KEY: &str = "ANY_CONSOLE_TOKEN";
 /// `max_per_day` がこの値のトークンは1日の実行回数に上限を設けない。
@@ -382,7 +382,7 @@ impl Auth {
         self.insert_api_token(name, API_TOKEN_SCOPE_DIRECT, extra)
     }
 
-    /// manager スコープのトークンを発行する。1日の回数は制限しない（司令塔が複数の
+    /// manager スコープのトークンを発行する。1日の回数は制限しない（管理のエージェントが複数の
     /// エージェントを起動するため。範囲は `allowed_workspaces` で絞る）。期限も持たず、止めるときは失効させる）。
     pub fn create_manager_api_token(
         &self,

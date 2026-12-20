@@ -279,7 +279,7 @@ async function createApiToken() {
   await loadApiTokens();
 }
 
-// 司令塔は、作業ディレクトリ（トークン名）を Add Workspace で登録してからトークンを発行する。
+// 管理ワークスペースは、作業ディレクトリ（トークン名）を Add Workspace で登録してからトークンを発行する。
 // 登録せずに戻った場合は、何も発行しない。発行に失敗したら、登録した分は取り消す。
 function startManagerSetup(name: string, body: Record<string, unknown>) {
   pushView!("WorkspaceAdd", {

@@ -187,7 +187,7 @@ pub async fn send_keys(
 
 pub const WORKSPACE_GUIDE_FILE_NAME: &str = "AGENTS.md";
 
-/// 管理ワークスペースの追加で、司令塔のディレクトリへ置く `AGENTS.md`（無い時だけ）。トークンの値は含めず、`.env` を読むよう案内する。
+/// 管理ワークスペースの追加で、管理ワークスペースのディレクトリへ置く `AGENTS.md`（無い時だけ）。トークンの値は含めず、`.env` を読むよう案内する。
 pub const WORKSPACE_GUIDE: &str = r#"# AGENTS.md
 
 This directory is the workspace of an any-console manager ("Manage workspaces"). An agent running here drives the work of the allowed workspaces through the any-console API.

@@ -1,11 +1,11 @@
-/** 管理ワークスペースを追加すると、その .env に司令塔のトークンが置かれ、ワークスペース一覧に token 名が出ることの E2E。 */
+/** 管理ワークスペースを追加すると、その .env に管理のトークンが置かれ、ワークスペース一覧に token 名が出ることの E2E。 */
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, BASE_URL, loadToken, bearerHeaders, createGitWorkspace, removeGitWorkspace, TOKEN_REQUIRED_MSG } from "./helpers.js";
 
 const TOKEN_NAME = "e2e-boss";
 
-test.describe("司令塔のトークンを持つワークスペース", () => {
+test.describe("管理のトークンを持つワークスペース", () => {
   let workspace = null;
   let tokenId = "";
 

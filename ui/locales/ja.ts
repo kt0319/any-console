@@ -913,7 +913,7 @@ const ja: Record<MessageKey, string> = {
   "terminal.reconnectRetry": "{count} 回目の再試行",
   "terminal.reconnectStale": "応答なし",
   "workspaceRow.manager": "管理",
-  "workspaceRow.holdsToken": "司令塔のトークンを持っています: {token}",
+  "workspaceRow.holdsToken": "管理のトークンを持っています: {token}",
   "circleKeypadPreset.auth": "認証",
   "circleKeypadPreset.changes": "変更",
   "circleKeypadPreset.clear": "クリア",
