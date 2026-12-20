@@ -38,9 +38,9 @@ pub mod jobs;
 pub mod jobs_common;
 pub mod json_store;
 pub mod logging;
+pub mod manager;
 pub mod manifest_update;
 pub mod middleware;
-pub mod orchestrator;
 pub mod pairing;
 pub mod paths;
 pub mod port_scan;
@@ -487,10 +487,10 @@ fn auth_routes() -> AppRouter {
         .route("/devices/register", post(devices::register))
         .route("/devices", get(devices::list))
         .route("/devices/{device_id}", delete(devices::revoke))
-        .route("/orchestrator/sessions", get(orchestrator::list_sessions))
+        .route("/manager/sessions", get(manager::list_sessions))
         .route(
-            "/orchestrator/sessions/{session_id}/keys",
-            post(orchestrator::send_keys),
+            "/manager/sessions/{session_id}/keys",
+            post(manager::send_keys),
         )
         .route(
             "/api-tokens",

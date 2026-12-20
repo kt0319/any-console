@@ -198,12 +198,12 @@ pub async fn list_workspaces(
         }
         let dir = expand_user_path(item["path"].as_str().unwrap_or(""));
         let Some(raw_token) =
-            crate::env_file::read_env_value(&dir, crate::auth::ORCHESTRATOR_ENV_TOKEN_KEY)
+            crate::env_file::read_env_value(&dir, crate::auth::MANAGER_ENV_TOKEN_KEY)
         else {
             continue;
         };
-        if let Some(name) = state.auth.orchestrator_token_name(&raw_token) {
-            item["orchestrator_token_name"] = json!(name);
+        if let Some(name) = state.auth.manager_token_name(&raw_token) {
+            item["manager_token_name"] = json!(name);
         }
     }
 
@@ -601,11 +601,11 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         let outside = tempfile::tempdir().unwrap();
 
-        let target = home.path().join("work/orchestrator");
+        let target = home.path().join("work/manager");
         create_directory_under_home(&target, home.path()).unwrap();
         assert!(target.is_dir());
 
-        let escaped = outside.path().join("orchestrator");
+        let escaped = outside.path().join("manager");
         assert!(create_directory_under_home(&escaped, home.path()).is_err());
         assert!(!escaped.exists());
 

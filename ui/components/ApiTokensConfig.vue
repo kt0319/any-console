@@ -30,7 +30,7 @@
           @keydown.enter="(e) => runUnlessComposing(e, createApiToken)"
         />
       </label>
-      <div v-if="openScope === 'orchestrator'" class="settings-note" v-html="tHtml('tokens.directoryNote', { path: `${ORCHESTRATOR_DIRECTORY_BASE}/${newTokenName.trim() || '<name>'}` })"></div>
+      <div v-if="openScope === 'manager'" class="settings-note" v-html="tHtml('tokens.directoryNote', { path: `${MANAGER_DIRECTORY_BASE}/${newTokenName.trim() || '<name>'}` })"></div>
       <div v-if="expiresEnabled || maxPerDayEnabled || workspacesEnabled" class="api-token-limits">
         <label v-if="expiresEnabled" class="api-token-limit-row">
           <span class="ws-settings-label">{{ t("tokens.expiresAt") }}</span>
@@ -48,7 +48,7 @@
           </button>
         </div>
       </div>
-      <button type="button" class="primary api-token-create" :disabled="creatingToken || !newTokenName.trim() || !limitsValid || !nameUsable" @click="createApiToken">
+      <button type="button" class="primary api-token-create" :disabled="creatingToken || !newTokenName.trim() || !limitsValid || !nameUsable || !workspacesChosen" @click="createApiToken">
         {{ t(creatingToken ? TOKEN_PURPOSES[openScope].busyKey : TOKEN_PURPOSES[openScope].submitKey) }}
       </button>
     </div>
@@ -125,7 +125,7 @@ import { useApi } from "../composables/useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
 import { useConfirm } from "../composables/useConfirm.ts";
 import { EP_API_TOKENS, apiTokenPath, workspaceApiPath } from "../utils/endpoints.ts";
-import { ORCHESTRATOR_DIRECTORY_BASE } from "../utils/constants.ts";
+import { MANAGER_DIRECTORY_BASE } from "../utils/constants.ts";
 import { formatClockDateTime, formatRelativeTime } from "../utils/format.ts";
 import { useCopyFeedback } from "../composables/useCopyFeedback.ts";
 import { runUnlessComposing } from "../utils/keyboard-event.ts";
@@ -133,7 +133,7 @@ import { useWorkspaceStore } from "../stores/workspace.ts";
 import TokenWorkspacesDialog from "./TokenWorkspacesDialog.vue";
 import { useModalView } from "../composables/useModalView.ts";
 import { useToast } from "../composables/useToast.ts";
-import { useOrchestratorWorkspaces } from "../composables/useOrchestratorWorkspaces.ts";
+import { useManagerWorkspaces } from "../composables/useManagerWorkspaces.ts";
 
 // Tokens 画面（作成・一覧・失効）。設定モーダル配下でのみ使われるため provide 値は常に入っている（useModalView.ts 参照）。
 
@@ -143,7 +143,7 @@ modalView.modalTitle!.value = t("settings.tokens");
 
 const { apiGet, apiPost, apiPatch, apiDelete } = useApi();
 const toast = useToast();
-const { setTokens: setOrchestratorTokens, setupResult } = useOrchestratorWorkspaces();
+const { setTokens: setManagerTokens, setupResult } = useManagerWorkspaces();
 const { confirm } = useConfirm();
 
 // /api-tokens の1件分。max_per_day / allowed_workspaces / expires_at は direct スコープのみ。
@@ -160,9 +160,9 @@ type ApiToken = {
 const workspaceStore = useWorkspaceStore();
 const workspaceNames = computed<string[]>(() => workspaceStore.allWorkspaces.map((w) => w.name));
 const DEFAULT_MAX_PER_DAY = 10;
-type TokenScope = "dispatch" | "direct" | "orchestrator";
-const TOKEN_SCOPES: TokenScope[] = ["dispatch", "direct", "orchestrator"];
-// 画面には用途の言葉だけを出し、API の scope 名（dispatch / direct / orchestrator）は内部に留める。
+type TokenScope = "dispatch" | "direct" | "manager";
+const TOKEN_SCOPES: TokenScope[] = ["dispatch", "direct", "manager"];
+// 画面には用途の言葉だけを出し、API の scope 名（dispatch / direct / manager）は内部に留める。
 type TokenPurpose = { labelKey: MessageKey, descriptionKey: MessageKey, exampleName: string, submitKey: MessageKey, busyKey: MessageKey };
 const TOKEN_PURPOSES: Record<TokenScope, TokenPurpose> = {
   dispatch: {
@@ -179,9 +179,9 @@ const TOKEN_PURPOSES: Record<TokenScope, TokenPurpose> = {
     submitKey: "tokens.create",
     busyKey: "tokens.creating",
   },
-  orchestrator: {
-    labelKey: "tokens.purposeOrchestrator.label",
-    descriptionKey: "tokens.purposeOrchestrator.description",
+  manager: {
+    labelKey: "tokens.purposeManager.label",
+    descriptionKey: "tokens.purposeManager.description",
     exampleName: "workspace-manager",
     submitKey: "tokens.setUp",
     busyKey: "tokens.settingUp",
@@ -195,23 +195,24 @@ function tokenPurposeLabel(scope: string): string {
 
 const openScope = ref<TokenScope>("dispatch");
 // どの入力が効く用途かは、ここで一括して決める（効かない入力は非活性にして、送信にも含めない）。
-const expiresEnabled = computed(() => openScope.value !== "orchestrator");
+const expiresEnabled = computed(() => openScope.value !== "manager");
 const maxPerDayEnabled = computed(() => openScope.value === "direct");
 // トークン名がそのままディレクトリ名になるため、パスの区切りや相対指定になる名前は使えない。
 const nameUsable = computed(() => {
-  if (openScope.value !== "orchestrator") return true;
+  if (openScope.value !== "manager") return true;
   const name = newTokenName.value.trim();
   return !/[\\/]/.test(name) && name !== "." && name !== ".." && !name.startsWith("~");
 });
-const workspacesEnabled = computed(() => openScope.value === "direct" || openScope.value === "orchestrator");
+const workspacesEnabled = computed(() => openScope.value === "direct" || openScope.value === "manager");
 const newTokenMaxPerDay = ref<number>(DEFAULT_MAX_PER_DAY);
 const newTokenExpiresAt = ref("");
 const newTokenWorkspaces = ref<string[]>([]);
 const workspaceDialogOpen = ref(false);
 const SUMMARY_NAMES_MAX = 2;
+const workspacesChosen = computed(() => openScope.value !== "manager" || newTokenWorkspaces.value.length > 0);
 const workspacesSummary = computed(() => {
   const names = newTokenWorkspaces.value;
-  if (!names.length) return t("tokens.allWorkspaces");
+  if (!names.length) return t(openScope.value === "manager" ? "tokens.selectWorkspaces" : "tokens.allWorkspaces");
   return names.length <= SUMMARY_NAMES_MAX ? names.join(", ") : tp("tokens.workspacesCount", names.length);
 });
 
@@ -233,9 +234,9 @@ function tokenSub(token: ApiToken): string {
   const expires = token.expires_at
     ? t(token.expires_at * 1000 <= Date.now() ? "tokens.expired" : "tokens.expires", { when: formatClockDateTime(token.expires_at) })
     : t("tokens.noExpiry");
-  if (token.scope !== "direct" && token.scope !== "orchestrator") return token.expires_at ? `${expires} · ${lastUsed}` : lastUsed;
+  if (token.scope !== "direct" && token.scope !== "manager") return token.expires_at ? `${expires} · ${lastUsed}` : lastUsed;
   const workspaces = token.allowed_workspaces?.length ? token.allowed_workspaces.join(", ") : t("tokens.allWorkspacesLowercase");
-  if (token.scope === "orchestrator") return `${t("tokens.workspacesList", { list: workspaces })} · ${lastUsed}`;
+  if (token.scope === "manager") return `${t("tokens.workspacesList", { list: workspaces })} · ${lastUsed}`;
   const maxPerDay = token.max_per_day ?? DEFAULT_MAX_PER_DAY;
   const limit = maxPerDay === 0 ? t("tokens.unlimitedRuns") : t("tokens.maxPerDay", { count: maxPerDay });
   return `${limit} · ${t("tokens.workspacesList", { list: workspaces })} · ${expires} · ${lastUsed}`;
@@ -252,20 +253,20 @@ async function loadApiTokens() {
   apiTokensLoading.value = true;
   const res = await getWithRetry(apiGet, EP_API_TOKENS);
   apiTokens.value = res.ok && Array.isArray(res.data) ? res.data : [];
-  if (res.ok) setOrchestratorTokens(apiTokens.value);
+  if (res.ok) setManagerTokens(apiTokens.value);
   apiTokensLoading.value = false;
 }
 
 async function createApiToken() {
   const name = newTokenName.value.trim();
   const scope = openScope.value;
-  if (!name || creatingToken.value || !limitsValid.value || !nameUsable.value) return;
+  if (!name || creatingToken.value || !limitsValid.value || !nameUsable.value || !workspacesChosen.value) return;
   const body: Record<string, unknown> = { name, scope };
   if (expiresEnabled.value && expiresAtEpoch.value !== null) body.expires_at = expiresAtEpoch.value;
   if (maxPerDayEnabled.value) body.max_per_day = newTokenMaxPerDay.value;
   if (workspacesEnabled.value && newTokenWorkspaces.value.length) body.allowed_workspaces = newTokenWorkspaces.value;
-  if (scope === "orchestrator") {
-    startOrchestratorSetup(name, body);
+  if (scope === "manager") {
+    startManagerSetup(name, body);
     return;
   }
   creatingToken.value = true;
@@ -280,9 +281,9 @@ async function createApiToken() {
 
 // 司令塔は、作業ディレクトリ（トークン名）を Add Workspace で登録してからトークンを発行する。
 // 登録せずに戻った場合は、何も発行しない。発行に失敗したら、登録した分は取り消す。
-function startOrchestratorSetup(name: string, body: Record<string, unknown>) {
+function startManagerSetup(name: string, body: Record<string, unknown>) {
   pushView!("WorkspaceAdd", {
-    initialPath: `${ORCHESTRATOR_DIRECTORY_BASE}/${name}`,
+    initialPath: `${MANAGER_DIRECTORY_BASE}/${name}`,
     onReturn: async (added: unknown) => {
       if (typeof added !== "string") {
         toast.error(t("tokens.unknownWorkspace"));
@@ -315,7 +316,7 @@ const editingWorkspaces = ref<string[]>([]);
 const editDialogOpen = ref(false);
 
 function hasWorkspaceScope(scope: string): boolean {
-  return scope === "direct" || scope === "orchestrator";
+  return scope === "direct" || scope === "manager";
 }
 
 function startEditWorkspaces(token: ApiToken) {

@@ -453,3 +453,12 @@
 - **Decision**: (1) `ui/utils/i18n.ts` の `t(key, params)` を自前で持つ（`vue-i18n` は入れない）。カタログは `ui/locales/en.ts`（基準。キーの型の元）と `ja.ts`（同じキーを型で強制）。言語は、保存値（`LS_KEY_LOCALE`）→ ブラウザの言語 → 英語の順で決め（選択の画面は、翻訳が主要な画面に揃うまで出さない）、`<html lang>` を合わせる。現在の言語に無いキーは、英語を表示する。欠落は `tests/ui/test_locales.js` が検出する。(2) サーバの `ApiError` に `code` と `params` を任意で足す（`with_code`）。応答は `{"detail", "code"?, "params"?}` で、`detail`（英語）は常に残す。画面は `utils/api-error.ts` の `extractApiError` で、`error.<code>` がカタログにあれば翻訳し、無ければ `detail` を出す。(3) 文は断片を連結せず、キーごとに `{name}` つきの全文で持つ。(4) 翻訳しないもの: ターミナル・git・エージェントの出力、ログ、利用者のデータ（ジョブ名など）。プッシュ通知（サーバが作る文言）は、この ADR の対象外。
 - **Consequences**: 既存の `curl` やクライアントは壊れない（追加のみ）。英語を基準にしたので、英語の文言を探す既存のテストは、そのまま通る。移行は、領域ごとに段階的に進め、途中でも英語は常に動く。言語を足すときは、`locales/<code>.ts` を足し、`i18n.ts` の `CATALOGS` に登録する。`detail` の文言は、`curl` の利用者のために、変えない。
 - **Alternatives considered**: **`vue-i18n` を使う** — 複数形や日時の書式は揃うが、依存とバンドルが増え、コンポーネント外では別の呼び方になる。**サーバが `Accept-Language` で翻訳した `detail` を返す** — 翻訳ファイルがサーバにも要り、保守が二重になる。**サーバのエラーを英語のまま出す** — 実装は最小だが、他の言語の人には、エラーだけ英語に見える。
+
+### 39. 内部の名前「orchestrator」を「manager」に改める
+
+- **Status**: Accepted
+- **Date**: 2026-12
+- **Context**: 画面では、この役割を「Manage workspaces」「管理ワークスペース」と呼び、バッジも「Manager」と出している。内部の名前だけ「orchestrator」のままで、画面とコードの言葉が食い違っていた。
+- **Decision**: コード・API・ドキュメントの「orchestrator」を、すべて「manager」に改める。トークンの `scope` は `"manager"`、API は `/manager/sessions` と `/manager/sessions/{id}/keys`、ワークスペース一覧の項目は `manager_token_name`、モジュールは `server/src/manager.rs`。起動時に `auth.json` の `scope: "orchestrator"` を `"manager"` へ書き換え、保存済みのトークンを使い続けられるようにする。ADR 36 以前の記録は、当時の名前のまま残す。
+- **Consequences**: 旧パス `/orchestrator/*` は 404 になる（互換は設けない。ADR 36 の remote → orchestrator と同じ扱い）。作成済みの `AGENTS.md`（旧パスの `curl` 例を含む）は書き換わらないため、使っている司令塔のワークスペースでは、手で直すか、消してから追加し直す。`.env` のキー（`ANY_CONSOLE_URL` / `ANY_CONSOLE_TOKEN`）は変わらない。
+- **Alternatives considered**: **旧名を、しばらく併存させる** — パスとスコープの両方に別名の受け付けが要り、あとで消す手間が残る。利用者が自分だけで、影響範囲が小さいため見送った。**内部名だけ残す** — 画面とコードの言葉の食い違いが残る。

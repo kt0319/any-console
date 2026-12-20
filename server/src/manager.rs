@@ -1,4 +1,4 @@
-//! `orchestrator` スコープのトークン向け API（開いているタブの状態取得とキー送信）。
+//! `manager` スコープのトークン向け API（開いているタブの状態取得とキー送信）。
 //! 起動は `POST /dispatch`（direct と同じ制限）。
 //!
 //! 任意の文字を送れるため、範囲内のワークスペースではシェルへの入力と同等の権限になる。
@@ -13,7 +13,7 @@ use axum::Json;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::auth::{bearer_from_headers, DirectTokenLimits, API_TOKEN_SCOPE_ORCHESTRATOR};
+use crate::auth::{bearer_from_headers, DirectTokenLimits, API_TOKEN_SCOPE_MANAGER};
 use crate::dispatch::workspace_allowed;
 use crate::errors::{bad_request, forbidden, not_found, server_error, unauthorized, ApiError};
 use crate::state::AppState;
@@ -23,13 +23,13 @@ const MAX_TEXT_LENGTH: usize = 2000;
 const MAX_KEY_LENGTH: usize = 20;
 const LOGGED_TEXT_LENGTH: usize = 200;
 
-/// 認証済みの orchestrator トークン。
-pub struct RequireOrchestrator {
+/// 認証済みの manager トークン。
+pub struct RequireManager {
     name: String,
     limits: DirectTokenLimits,
 }
 
-impl RequireOrchestrator {
+impl RequireManager {
     /// `allowed_workspaces` が無ければ全セッション、あれば属するワークスペースが
     /// 範囲内のものだけ（ワークスペースの無いセッションは範囲外）。
     fn allows_session(&self, state: &AppState, session: &Value) -> bool {
@@ -67,7 +67,7 @@ pub(crate) fn is_direct_local(
     local_peer && local_host && !forwarded
 }
 
-impl FromRequestParts<Arc<AppState>> for RequireOrchestrator {
+impl FromRequestParts<Arc<AppState>> for RequireManager {
     type Rejection = ApiError;
 
     async fn from_request_parts(
@@ -81,18 +81,16 @@ impl FromRequestParts<Arc<AppState>> for RequireOrchestrator {
         if !is_direct_local(peer, &parts.uri, &parts.headers) {
             return Err(ApiError::new(
                 http::StatusCode::FORBIDDEN,
-                "Orchestrator tokens are only available from this machine",
+                "Manager tokens are only available from this machine",
             ));
         }
         let entry = state
             .auth
             .verify_and_touch_api_token(bearer_from_headers(&parts.headers))
-            .filter(|e| {
-                e.get("scope").and_then(Value::as_str) == Some(API_TOKEN_SCOPE_ORCHESTRATOR)
-            })
+            .filter(|e| e.get("scope").and_then(Value::as_str) == Some(API_TOKEN_SCOPE_MANAGER))
             .ok_or_else(|| unauthorized("Invalid token"))?;
         let name = entry.get("name").and_then(Value::as_str).unwrap_or("");
-        Ok(RequireOrchestrator {
+        Ok(RequireManager {
             name: name.to_string(),
             limits: DirectTokenLimits::from_entry(&entry),
         })
@@ -101,7 +99,7 @@ impl FromRequestParts<Arc<AppState>> for RequireOrchestrator {
 
 pub async fn list_sessions(
     State(state): State<Arc<AppState>>,
-    auth: RequireOrchestrator,
+    auth: RequireManager,
 ) -> Result<Json<Value>, ApiError> {
     let sessions = crate::terminal::session_entries(&state).await?;
     let states = crate::agent_watch::collect_states_on_demand(&state).await;
@@ -145,7 +143,7 @@ fn is_key_name(key: &str) -> bool {
 pub async fn send_keys(
     State(state): State<Arc<AppState>>,
     Path(session_id): Path<String>,
-    auth: RequireOrchestrator,
+    auth: RequireManager,
     JsonBody(body): JsonBody<KeysRequest>,
 ) -> Result<Json<Value>, ApiError> {
     let ids = crate::tmux::list_session_ids(&state.paths.tmux_prefix)
@@ -180,9 +178,7 @@ pub async fn send_keys(
         _ => return Err(bad_request("Specify either text or key")),
     };
     let token_name = &auth.name;
-    tracing::info!(
-        "orchestrator keys token={token_name:?} session={session_id} {logged} ok={sent}"
-    );
+    tracing::info!("manager keys token={token_name:?} session={session_id} {logged} ok={sent}");
     if !sent {
         return Err(server_error("Failed to send keys"));
     }
@@ -194,7 +190,7 @@ pub const WORKSPACE_GUIDE_FILE_NAME: &str = "AGENTS.md";
 /// 管理ワークスペースの追加で、司令塔のディレクトリへ置く `AGENTS.md`（無い時だけ）。トークンの値は含めず、`.env` を読むよう案内する。
 pub const WORKSPACE_GUIDE: &str = r#"# AGENTS.md
 
-This directory is the workspace of an any-console orchestrator ("Manage workspaces"). An agent running here drives the work of the allowed workspaces through the any-console API.
+This directory is the workspace of an any-console manager ("Manage workspaces"). An agent running here drives the work of the allowed workspaces through the any-console API.
 
 ## Connection
 
@@ -205,7 +201,7 @@ set -a; . ./.env; set +a
 ```
 
 - `ANY_CONSOLE_URL`: the any-console address (loopback on this machine)
-- `ANY_CONSOLE_TOKEN`: a token with the `orchestrator` scope. Send it as `Authorization: Bearer`
+- `ANY_CONSOLE_TOKEN`: a token with the `manager` scope. Send it as `Authorization: Bearer`
 
 ## What you can do
 
@@ -213,10 +209,10 @@ Only inside the token's `allowed_workspaces`. Anything outside returns 403.
 
 ```bash
 # Open tabs and their state (working / blocked / idle)
-curl -s "$ANY_CONSOLE_URL/orchestrator/sessions" -H "Authorization: Bearer $ANY_CONSOLE_TOKEN"
+curl -s "$ANY_CONSOLE_URL/manager/sessions" -H "Authorization: Bearer $ANY_CONSOLE_TOKEN"
 
 # Send text to a tab (type text without a newline, then confirm with enter)
-curl -s -X POST "$ANY_CONSOLE_URL/orchestrator/sessions/<id>/keys" \
+curl -s -X POST "$ANY_CONSOLE_URL/manager/sessions/<id>/keys" \
   -H "Authorization: Bearer $ANY_CONSOLE_TOKEN" -H "Content-Type: application/json" \
   -d '{"text": "continue", "enter": true}'
 
@@ -229,7 +225,7 @@ curl -s -X POST "$ANY_CONSOLE_URL/dispatch" \
 ## How to work
 
 - Split the requested work into one job per workspace and start them.
-- Check `/orchestrator/sessions` regularly. `blocked` means a person has to decide: report it instead of approving on your own.
+- Check `/manager/sessions` regularly. `blocked` means a person has to decide: report it instead of approving on your own.
 - Do not start destructive operations (deletion, force push, production changes) unless you are told to.
 "#;
 
@@ -248,10 +244,8 @@ mod tests {
     fn only_direct_local_connections_are_accepted() {
         let local: SocketAddr = "127.0.0.1:5000".parse().unwrap();
         let lan: SocketAddr = "192.168.1.5:5000".parse().unwrap();
-        let path: http::Uri = "/orchestrator/sessions".parse().unwrap();
-        let h2: http::Uri = "https://localhost:8888/orchestrator/sessions"
-            .parse()
-            .unwrap();
+        let path: http::Uri = "/manager/sessions".parse().unwrap();
+        let h2: http::Uri = "https://localhost:8888/manager/sessions".parse().unwrap();
         assert!(is_direct_local(Some(local), &h2, &headers(&[])));
         assert!(!is_direct_local(Some(local), &path, &headers(&[])));
         for host in ["127.0.0.1:8888", "localhost", "[::1]:8888"] {

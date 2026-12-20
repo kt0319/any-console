@@ -31,21 +31,21 @@ test.describe("司令塔のトークンを持つワークスペース", () => {
 
   test("トークンを作ると token 名が付き、失効すると外れる", async ({ request }) => {
     const token = loadToken();
-    expect((await fetchWorkspace(request, token)).orchestrator_token_name).toBeUndefined();
+    expect((await fetchWorkspace(request, token)).manager_token_name).toBeUndefined();
 
     const created = await request.post(`${BASE_URL}/api-tokens`, {
       headers: bearerHeaders(token),
-      data: { name: TOKEN_NAME, scope: "orchestrator", env_workspace: workspace.name },
+      data: { name: TOKEN_NAME, scope: "manager", env_workspace: workspace.name },
     });
     expect(created.ok()).toBeTruthy();
     tokenId = (await created.json()).id;
     expect(fs.readFileSync(path.join(workspace.dir, ".env"), "utf8")).toContain("ANY_CONSOLE_TOKEN=");
 
-    expect((await fetchWorkspace(request, token)).orchestrator_token_name).toBe(TOKEN_NAME);
+    expect((await fetchWorkspace(request, token)).manager_token_name).toBe(TOKEN_NAME);
 
     const revoked = await request.delete(`${BASE_URL}/api-tokens/${encodeURIComponent(tokenId)}`, { headers: bearerHeaders(token) });
     expect(revoked.ok()).toBeTruthy();
     tokenId = "";
-    expect((await fetchWorkspace(request, token)).orchestrator_token_name).toBeUndefined();
+    expect((await fetchWorkspace(request, token)).manager_token_name).toBeUndefined();
   });
 });

@@ -55,10 +55,10 @@
         </ul>
       </template>
 
-      <!-- orchestrator トークンの範囲内でセッションが無いワークスペース。承認待ち行と同じ薄い見た目で、押すと開く。 -->
-      <ul v-if="orchestratedWorkspaces.length > 0" class="session-sidebar-list session-sidebar-list-pending">
+      <!-- manager トークンの範囲内でセッションが無いワークスペース。承認待ち行と同じ薄い見た目で、押すと開く。 -->
+      <ul v-if="managedWorkspaces.length > 0" class="session-sidebar-list session-sidebar-list-pending">
         <SessionTablessRow
-          v-for="o in orchestratedWorkspaces"
+          v-for="o in managedWorkspaces"
           :key="o.workspace"
           :item="o"
           @open="onOpenInactiveWorktree(o.workspace)"
@@ -76,12 +76,12 @@ import { useTerminalStore } from "../stores/terminal.ts";
 import { useAgentStateStore } from "../stores/agent-state.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
-import { sessionSidebarItems, pendingDispatchSidebarItems, orchestratedWorkspaceSidebarItems, inactiveWorktreesByBase, tablessSidebarItem } from "../utils/session-sidebar.ts";
+import { sessionSidebarItems, pendingDispatchSidebarItems, managedWorkspaceSidebarItems, inactiveWorktreesByBase, tablessSidebarItem } from "../utils/session-sidebar.ts";
 import { useGitHubPollingFor } from "../composables/useGitHubPolling.ts";
 import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
 import { useDockerContainers } from "../composables/useDockerContainers.ts";
 import { useDispatchQueue } from "../composables/useDispatchQueue.ts";
-import { useOrchestratorWorkspaces } from "../composables/useOrchestratorWorkspaces.ts";
+import { useManagerWorkspaces } from "../composables/useManagerWorkspaces.ts";
 import { useSessionListOverlay } from "../composables/useSessionListOverlay.ts";
 import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useInfoPillActions } from "../composables/useInfoPillActions.ts";
@@ -129,12 +129,12 @@ const pendingDispatchWorkspaces = computed(() => {
   return pendingDispatchSidebarItems(workspaceStore.allWorkspaces, openTabWorkspaces, pillContext());
 });
 
-// orchestrator トークンの範囲にあるワークスペースは、セッションが無くても薄い行で出す（承認待ち行と重複させない）。
-const { names: orchestratorNames, load: loadOrchestratorTokens } = useOrchestratorWorkspaces();
-const orchestratedWorkspaces = computed(() => {
+// manager トークンの範囲にあるワークスペースは、セッションが無くても薄い行で出す（承認待ち行と重複させない）。
+const { names: managerNames, load: loadManagerTokens } = useManagerWorkspaces();
+const managedWorkspaces = computed(() => {
   const openTabWorkspaces = new Set(terminalStore.openTabs.map((t) => t.workspace).filter((w): w is string => Boolean(w)));
   const pending = new Set(pendingDispatchWorkspaces.value.map((p) => p.workspace));
-  return orchestratedWorkspaceSidebarItems(workspaceStore.allWorkspaces, orchestratorNames.value, openTabWorkspaces, pending, pillContext());
+  return managedWorkspaceSidebarItems(workspaceStore.allWorkspaces, managerNames.value, openTabWorkspaces, pending, pillContext());
 });
 
 function pillContext() {
@@ -327,7 +327,7 @@ async function onCloseTab(item: SessionItem) {
 startPreviewPolling();
 startDockerPolling();
 loadDefaultJob();
-loadOrchestratorTokens();
+loadManagerTokens();
 
 onBeforeUnmount(() => {
   stopPreviewPolling();

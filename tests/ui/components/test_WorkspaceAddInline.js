@@ -77,14 +77,14 @@ describe("WorkspaceAddInline", () => {
     const toasts = [];
     const off = on("toast:show", (payload) => toasts.push(payload));
 
-    const wrapper = mount(WorkspaceAddInline, { ...mountOptions(), props: { initialPath: "~/orchestrators/boss" } });
+    const wrapper = mount(WorkspaceAddInline, { ...mountOptions(), props: { initialPath: "~/managers/boss" } });
     await flushPromises();
     await wrapper.find("button.ws-add-submit-btn").trigger("click");
     await flushPromises();
-    expect(bodies[0].path).toBe("~/orchestrators/boss");
+    expect(bodies[0].path).toBe("~/managers/boss");
     expect(bodies[0].create_directory).toBe(true);
     // ディレクトリを作ったときだけ、トーストで知らせる。
-    expect(toasts.map((t) => t.message)).toEqual(["Created directory ~/orchestrators/boss"]);
+    expect(toasts.map((t) => t.message)).toEqual(["Created directory ~/managers/boss"]);
 
     created = false;
     await wrapper.setProps({ initialPath: "~/existing" });

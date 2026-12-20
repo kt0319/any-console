@@ -104,14 +104,14 @@ export function tablessSidebarItem(
   };
 }
 
-/** 期限内の orchestrator トークンの `allowed_workspaces` を、重複なしで連結する。範囲の指定が無い（全ワークスペース）トークンは行を増やさない。 */
-export function orchestratorWorkspaceNames(
+/** 期限内の manager トークンの `allowed_workspaces` を、重複なしで連結する。範囲の指定が無い（全ワークスペース）トークンは行を増やさない。 */
+export function managerWorkspaceNames(
   tokens: { scope?: string, allowed_workspaces?: string[], expires_at?: number | null }[],
   nowSec: number,
 ): string[] {
   const names = new Set<string>();
   for (const token of tokens || []) {
-    if (token.scope !== "orchestrator") continue;
+    if (token.scope !== "manager") continue;
     if (token.expires_at != null && token.expires_at <= nowSec) continue;
     for (const name of token.allowed_workspaces || []) names.add(name);
   }
@@ -119,10 +119,10 @@ export function orchestratorWorkspaceNames(
 }
 
 /**
- * orchestrator が束ねるワークスペースを、セッションが無くても薄い行で出す。
+ * manager が束ねるワークスペースを、セッションが無くても薄い行で出す。
  * 既にタブがある（worktree のタブを含む）ワークスペースと、除外指定（承認待ち行で出るもの）は出さない。
  */
-export function orchestratedWorkspaceSidebarItems(
+export function managedWorkspaceSidebarItems(
   workspaces: any[],
   names: string[],
   openTabWorkspaceNames: Set<string>,

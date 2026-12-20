@@ -9,8 +9,8 @@ import {
   resolveAgentBadgeState,
   sessionSidebarItems,
   pendingDispatchSidebarItems,
-  orchestratorWorkspaceNames,
-  orchestratedWorkspaceSidebarItems,
+  managerWorkspaceNames,
+  managedWorkspaceSidebarItems,
   inactiveWorktreesByBase,
 } from "../../ui/utils/session-sidebar.ts";
 
@@ -373,20 +373,20 @@ describe("一覧から消えた worktree のタブ", () => {
   });
 });
 
-describe("orchestratorWorkspaceNames", () => {
-  it("期限内の orchestrator トークンの allowed_workspaces だけを重複なしで集める", () => {
-    const names = orchestratorWorkspaceNames([
-      { scope: "orchestrator", allowed_workspaces: ["app", "api"], expires_at: 2000 },
-      { scope: "orchestrator", allowed_workspaces: ["api", "web"], expires_at: 2000 },
-      { scope: "orchestrator", allowed_workspaces: ["old"], expires_at: 1000 },
+describe("managerWorkspaceNames", () => {
+  it("期限内の manager トークンの allowed_workspaces だけを重複なしで集める", () => {
+    const names = managerWorkspaceNames([
+      { scope: "manager", allowed_workspaces: ["app", "api"], expires_at: 2000 },
+      { scope: "manager", allowed_workspaces: ["api", "web"], expires_at: 2000 },
+      { scope: "manager", allowed_workspaces: ["old"], expires_at: 1000 },
       { scope: "direct", allowed_workspaces: ["direct-only"] },
-      { scope: "orchestrator", expires_at: 2000 },
+      { scope: "manager", expires_at: 2000 },
     ], 1500);
     expect(names).toEqual(["app", "api", "web"]);
   });
 });
 
-describe("orchestratedWorkspaceSidebarItems", () => {
+describe("managedWorkspaceSidebarItems", () => {
   const workspaces = [
     { name: "app", branch: "main", is_git_repo: true },
     { name: "api", branch: "main", is_git_repo: true },
@@ -394,12 +394,12 @@ describe("orchestratedWorkspaceSidebarItems", () => {
   ];
 
   it("タブも承認待ち行も無い、実在するベースのワークスペースだけを出す", () => {
-    const items = orchestratedWorkspaceSidebarItems(workspaces, ["app", "api", "missing", "wt"], new Set(), new Set());
+    const items = managedWorkspaceSidebarItems(workspaces, ["app", "api", "missing", "wt"], new Set(), new Set());
     expect(items.map((i) => i.workspace)).toEqual(["app", "api"]);
   });
 
   it("worktree のタブが開いているベースと、承認待ち行で出るワークスペースは出さない", () => {
-    const items = orchestratedWorkspaceSidebarItems(workspaces, ["app", "api"], new Set(["app:feat/x"]), new Set(["api"]));
+    const items = managedWorkspaceSidebarItems(workspaces, ["app", "api"], new Set(["app:feat/x"]), new Set(["api"]));
     expect(items).toEqual([]);
   });
 });

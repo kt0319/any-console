@@ -2,7 +2,7 @@ import { computed, ref } from "vue";
 import { useApi } from "./useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
 import { EP_API_TOKENS } from "../utils/endpoints.ts";
-import { orchestratorWorkspaceNames } from "../utils/session-sidebar.ts";
+import { managerWorkspaceNames } from "../utils/session-sidebar.ts";
 
 type ApiTokenLike = { scope?: string, name?: string, allowed_workspaces?: string[], expires_at?: number | null };
 
@@ -14,10 +14,10 @@ type SetupResult = { id: string, name: string, token: string | null, workspace: 
 // Set up は Add Workspace 画面へ遷移して戻るため、発行結果は画面の外（ここ）で受け渡す。
 const setupResult = ref<SetupResult | null>(null);
 
-export function useOrchestratorWorkspaces() {
+export function useManagerWorkspaces() {
   const { apiGet } = useApi();
 
-  const names = computed(() => orchestratorWorkspaceNames(tokens.value, Math.floor(Date.now() / 1000)));
+  const names = computed(() => managerWorkspaceNames(tokens.value, Math.floor(Date.now() / 1000)));
 
   async function load() {
     const res = await getWithRetry(apiGet, EP_API_TOKENS);

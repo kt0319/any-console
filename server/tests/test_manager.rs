@@ -1,4 +1,4 @@
-//! `orchestrator` スコープの API（タブの状態取得とキー送信）の統合テスト。
+//! `manager` スコープの API（タブの状態取得とキー送信）の統合テスト。
 
 mod common;
 
@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 
 use any_console_server::json_store::save_json_file;
 use any_console_server::state::AppState;
-use any_console_server::{orchestrator, subprocess};
+use any_console_server::{manager, subprocess};
 
 struct Front {
     base: String,
@@ -38,10 +38,10 @@ async fn spawn_front() -> Front {
         },
     );
     let router = Router::new()
-        .route("/orchestrator/sessions", get(orchestrator::list_sessions))
+        .route("/manager/sessions", get(manager::list_sessions))
         .route(
-            "/orchestrator/sessions/{session_id}/keys",
-            post(orchestrator::send_keys),
+            "/manager/sessions/{session_id}/keys",
+            post(manager::send_keys),
         )
         .with_state(state.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -55,7 +55,7 @@ async fn spawn_front() -> Front {
         .unwrap();
     });
     Front {
-        base: format!("http://{addr}/orchestrator/sessions"),
+        base: format!("http://{addr}/manager/sessions"),
         state,
         _dir: dir,
         _tmux_cleanup: tmux_cleanup,
@@ -63,11 +63,11 @@ async fn spawn_front() -> Front {
 }
 
 fn issue(front: &Front, name: &str) -> String {
-    front.state.auth.create_orchestrator_api_token(name, None).1
+    front.state.auth.create_manager_api_token(name, None).1
 }
 
 #[tokio::test]
-async fn orchestrator_tokens_are_accepted_only_from_this_machine() {
+async fn manager_tokens_are_accepted_only_from_this_machine() {
     let front = spawn_front().await;
     let auth = &front.state.auth;
     let remote_token = issue(&front, "esp");
@@ -76,7 +76,7 @@ async fn orchestrator_tokens_are_accepted_only_from_this_machine() {
     let get = |token: &str| common::client().get(&front.base).bearer_auth(token);
     assert_eq!(get(&remote_token).send().await.unwrap().status(), 200);
     assert_eq!(get(&dispatch).send().await.unwrap().status(), 401);
-    // orchestrator の鍵は、ほかの API を開けられない。
+    // manager の鍵は、ほかの API を開けられない。
     assert!(auth.authenticate("main-token", None).is_some());
     assert!(auth.authenticate(&remote_token, None).is_none());
     let proxied = get(&remote_token).header("x-forwarded-for", "100.64.0.1");
@@ -159,7 +159,7 @@ async fn tokens_only_see_and_type_into_allowed_workspaces() {
     let (_, token) = front
         .state
         .auth
-        .create_orchestrator_api_token("scoped", Some(&workspaces));
+        .create_manager_api_token("scoped", Some(&workspaces));
     let full_name = format!("{}tab1", front.state.paths.tmux_prefix);
     subprocess::run_subprocess_safe(
         &["tmux", "new-session", "-d", "-s", &full_name, "cat"],

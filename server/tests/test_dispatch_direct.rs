@@ -431,7 +431,7 @@ async fn direct_token_is_limited_to_its_allowed_workspaces() {
 }
 
 #[tokio::test]
-async fn orchestrator_token_starts_jobs_like_direct_but_only_from_this_machine() {
+async fn manager_token_starts_jobs_like_direct_but_only_from_this_machine() {
     if common::skip_if_no_tmux() {
         return;
     }
@@ -441,7 +441,7 @@ async fn orchestrator_token_starts_jobs_like_direct_but_only_from_this_machine()
         front
             .state
             .auth
-            .create_orchestrator_api_token("boss", Some(&workspaces))
+            .create_manager_api_token("boss", Some(&workspaces))
             .1
     };
 
@@ -468,7 +468,7 @@ async fn orchestrator_token_starts_jobs_like_direct_but_only_from_this_machine()
 }
 
 #[tokio::test]
-async fn orchestrator_token_is_written_to_env_file_instead_of_returned() {
+async fn manager_token_is_written_to_env_file_instead_of_returned() {
     let front = spawn_front().await;
     let post = |body: Value| {
         let req = common::client()
@@ -479,7 +479,7 @@ async fn orchestrator_token_is_written_to_env_file_instead_of_returned() {
     };
     let tokens_before = front.state.auth.list_api_tokens().len();
 
-    let res = post(json!({"name": "boss", "scope": "orchestrator", "env_workspace": "proj"})).await;
+    let res = post(json!({"name": "boss", "scope": "manager", "env_workspace": "proj"})).await;
     assert_eq!(res.status(), 200);
     let meta: Value = res.json().await.unwrap();
     assert!(
@@ -495,7 +495,7 @@ async fn orchestrator_token_is_written_to_env_file_instead_of_returned() {
         .expect("token line");
     assert!(env.contains("ANY_CONSOLE_URL=http://127.0.0.1:"));
     let entry = front.state.auth.verify_and_touch_api_token(token).unwrap();
-    assert_eq!(entry["scope"], "orchestrator");
+    assert_eq!(entry["scope"], "manager");
     assert_eq!(
         std::fs::read_to_string(front.repo.join(".gitignore")).unwrap(),
         ".env\n"
@@ -507,11 +507,11 @@ async fn orchestrator_token_is_written_to_env_file_instead_of_returned() {
         "the guide must not contain the token"
     );
 
-    // 書き込み先が無い・orchestrator 以外なら、トークンを作らない。
+    // 書き込み先が無い・manager 以外なら、トークンを作らない。
     let tokens_now = front.state.auth.list_api_tokens().len();
     assert_eq!(tokens_now, tokens_before + 1);
     for body in [
-        json!({"name": "x", "scope": "orchestrator", "env_workspace": "no-such-workspace"}),
+        json!({"name": "x", "scope": "manager", "env_workspace": "no-such-workspace"}),
         json!({"name": "x", "scope": "dispatch", "env_workspace": "proj"}),
     ] {
         assert_eq!(post(body).await.status(), 400);
@@ -525,7 +525,7 @@ async fn token_workspaces_can_be_replaced_with_the_main_token_only() {
     let (meta, token) = front
         .state
         .auth
-        .create_orchestrator_api_token("boss", Some(&["somewhere-else".to_string()]));
+        .create_manager_api_token("boss", Some(&["somewhere-else".to_string()]));
     let id = meta["id"].as_str().unwrap().to_string();
     let patch = |token: &str, id: &str, body: Value| {
         let req = common::client()
@@ -770,20 +770,20 @@ async fn issuing_direct_tokens_validates_scope_and_limits() {
         .unwrap();
     assert_eq!(unlimited["max_per_day"], 0);
 
-    let orchestrator: Value = post(json!({
-        "name": "boss", "scope": "orchestrator", "allowed_workspaces": ["proj"],
+    let manager: Value = post(json!({
+        "name": "boss", "scope": "manager", "allowed_workspaces": ["proj"],
     }))
     .await
     .json()
     .await
     .unwrap();
-    assert_eq!(orchestrator["scope"], "orchestrator");
-    assert_eq!(orchestrator["max_per_day"], 0);
-    assert!(orchestrator.get("expires_at").is_none());
+    assert_eq!(manager["scope"], "manager");
+    assert_eq!(manager["max_per_day"], 0);
+    assert!(manager.get("expires_at").is_none());
 
     for bad in [
-        json!({"name": "x", "scope": "orchestrator", "max_per_day": 5}),
-        json!({"name": "x", "scope": "orchestrator", "expires_at": now_epoch() + 3600}),
+        json!({"name": "x", "scope": "manager", "max_per_day": 5}),
+        json!({"name": "x", "scope": "manager", "expires_at": now_epoch() + 3600}),
         json!({"name": "x", "scope": "direct", "expires_at": now_epoch() - 1}),
         json!({"name": "x", "scope": "direct", "allowed_workspaces": []}),
         json!({"name": "x", "scope": "admin"}),

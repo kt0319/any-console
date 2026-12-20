@@ -7,7 +7,7 @@
           <span class="ws-list-name">
             <span v-if="ws.worktree" class="mdi mdi-file-tree ws-list-wt-icon" :aria-label="t('workspaceRow.worktree')" :data-tooltip="t('workspaceRow.worktree')"></span>
             {{ ws.worktree ? workspaceDisplayName(ws) : ws.name }}
-            <WorkspaceManagedKey :token-name="ws.orchestrator_token_name" />
+            <WorkspaceManagerBadge :token-name="ws.manager_token_name" />
           </span>
           <span class="ws-list-branch">{{ ws.branch || '-' }}</span>
         </span>
@@ -43,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-import WorkspaceManagedKey from "./WorkspaceManagedKey.vue";
+import WorkspaceManagerBadge from "./WorkspaceManagerBadge.vue";
 import { t } from "../utils/i18n.ts";
 import { type PropType } from "vue";
 import GitActionBtn from "./GitActionBtn.vue";

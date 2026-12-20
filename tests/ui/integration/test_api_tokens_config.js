@@ -194,7 +194,7 @@ describe("ApiTokensConfig", () => {
     await flushPromises();
 
     const purposes = wrapper.findAll(".api-token-purpose");
-    expect(purposes.map((b) => b.attributes("data-scope"))).toEqual(["dispatch", "direct", "orchestrator"]);
+    expect(purposes.map((b) => b.attributes("data-scope"))).toEqual(["dispatch", "direct", "manager"]);
     expect(purposes.map((b) => b.text())).toEqual([
       expect.stringContaining("Ask me before running"),
       expect.stringContaining("Run automatically"),
@@ -224,9 +224,9 @@ describe("ApiTokensConfig", () => {
     const submitLabel = () => wrapper.find(".api-token-create").text();
     expect(submitLabel()).toBe("Create");
 
-    // orchestrator は回数の上限と期限を持たない（ワークスペースの範囲だけ選べる）。ボタンも Set up になる。
+    // manager は回数の上限と期限を持たない（ワークスペースの範囲だけ選べる）。ボタンも Set up になる。
     await wrapper.find('input.api-token-name').setValue("keep-me");
-    await openPurpose(wrapper, "orchestrator");
+    await openPurpose(wrapper, "manager");
     expect(wrapper.find('input.api-token-name').element.value).toBe("keep-me");
     expect(submitLabel()).toBe("Add managed workspace");
     expect(enabled()).toEqual({ expires: false, max: false, workspaces: true });
@@ -465,9 +465,9 @@ describe("ApiTokensConfig: 発行済みトークンのワークスペース編�
 
   const patchCalls = (fetchMock) => fetchMock.mock.calls.filter(([, opts]) => opts?.method === "PATCH");
 
-  it("direct / orchestrator の行だけに編集ボタンがあり、閉じると変更を PATCH する", async () => {
+  it("direct / manager の行だけに編集ボタンがあり、閉じると変更を PATCH する", async () => {
     const fetchMock = setup([
-      { id: "tok_o", name: "boss", scope: "orchestrator", allowed_workspaces: ["proj"], last_used: null },
+      { id: "tok_o", name: "boss", scope: "manager", allowed_workspaces: ["proj"], last_used: null },
       { id: "tok_d", name: "cron", scope: "direct", max_per_day: 3, last_used: null },
       { id: "tok_p", name: "ci", scope: "dispatch", last_used: null },
     ]);
@@ -492,7 +492,7 @@ describe("ApiTokensConfig: 発行済みトークンのワークスペース編�
 
   it("変更が無ければ PATCH せず、全て外すと null（全ワークスペース）を送る", async () => {
     const fetchMock = setup([
-      { id: "tok_o", name: "boss", scope: "orchestrator", allowed_workspaces: ["proj"], last_used: null },
+      { id: "tok_o", name: "boss", scope: "manager", allowed_workspaces: ["proj"], last_used: null },
     ]);
     const wrapper = mount(ApiTokensConfig, { global: { provide: { modalTitle: ref("") } } });
     await flushPromises();
@@ -530,7 +530,7 @@ describe("ApiTokensConfig: 司令塔の Set up", () => {
     const fetchMock = vi.fn((url, opts = {}) => {
       const method = opts.method || "GET";
       if (url === EP_API_TOKENS && method === "POST") {
-        return tokenOk ? json({ id: "tok_1", name: "boss", scope: "orchestrator", env_file: "~/work/boss/.env" }) : json({ detail: "boom" }, 500);
+        return tokenOk ? json({ id: "tok_1", name: "boss", scope: "manager", env_file: "~/work/boss/.env" }) : json({ detail: "boom" }, 500);
       }
       if (url === EP_API_TOKENS) return json([]);
       if (url.startsWith("/workspaces/") && method === "DELETE") return json({ status: "ok" });
@@ -542,6 +542,13 @@ describe("ApiTokensConfig: 司令塔の Set up", () => {
     return { fetchMock, pushView, mountIt };
   }
 
+  const chooseWorkspaces = async (wrapper, indexes = [0]) => {
+    await wrapper.find(".api-token-workspaces-btn").trigger("click");
+    const boxes = wrapper.findAll('.token-workspaces-dialog input[type="checkbox"]');
+    for (const i of indexes) await boxes[i].setValue(true);
+    await wrapper.find(".token-workspaces-dialog .dialog-btn-ok").trigger("click");
+  };
+
   const calls = (fetchMock, method, url) => fetchMock.mock.calls.filter(([u, o]) => u === url && (o?.method || "GET") === method);
   const setupButton = (wrapper) => wrapper.findAll("button").find((b) => b.text() === "Add managed workspace");
 
@@ -549,10 +556,12 @@ describe("ApiTokensConfig: 司令塔の Set up", () => {
     const { mountIt } = setup();
     const wrapper = mountIt();
     await flushPromises();
-    await openPurpose(wrapper, "orchestrator");
+    await openPurpose(wrapper, "manager");
     const name = () => wrapper.find('input.api-token-name');
     await name().setValue("boss");
     expect(wrapper.text()).toContain("~/work/boss");
+    expect(setupButton(wrapper).element.disabled).toBe(true);
+    await chooseWorkspaces(wrapper);
     expect(setupButton(wrapper).element.disabled).toBe(false);
     for (const bad of ["a/b", "..", ".", "~x", "a\\b"]) {
       await name().setValue(bad);
@@ -565,8 +574,9 @@ describe("ApiTokensConfig: 司令塔の Set up", () => {
     const { fetchMock, pushView, mountIt } = setup();
     const wrapper = mountIt();
     await flushPromises();
-    await openPurpose(wrapper, "orchestrator");
+    await openPurpose(wrapper, "manager");
     await wrapper.find('input.api-token-name').setValue("boss");
+    await chooseWorkspaces(wrapper);
     await setupButton(wrapper).trigger("click");
     await flushPromises();
 
@@ -581,10 +591,21 @@ describe("ApiTokensConfig: 司令塔の Set up", () => {
     const posts = calls(fetchMock, "POST", EP_API_TOKENS);
     expect(posts).toHaveLength(1);
     // トークンはサーバが .env へ書く。画面には出さない。
-    expect(JSON.parse(posts[0][1].body)).toEqual({ name: "boss", scope: "orchestrator", env_workspace: "boss" });
+    expect(JSON.parse(posts[0][1].body)).toEqual({ name: "boss", scope: "manager", allowed_workspaces: ["proj"], env_workspace: "boss" });
     expect(wrapper.text()).toContain('Workspace "boss" was registered');
     expect(wrapper.text()).toContain("~/work/boss/.env");
     expect(wrapper.find('input[aria-label="New API token"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("範囲を選ぶまで、管理ワークスペースの追加は押せない（全ワークスペースにはしない）", async () => {
+    const { mountIt } = setup();
+    const wrapper = mountIt();
+    await flushPromises();
+    await openPurpose(wrapper, "manager");
+    await wrapper.find('input.api-token-name').setValue("boss");
+    expect(wrapper.find(".api-token-workspaces-summary").text()).toBe("Select workspaces");
+    expect(setupButton(wrapper).element.disabled).toBe(true);
     wrapper.unmount();
   });
 
@@ -592,7 +613,7 @@ describe("ApiTokensConfig: 司令塔の Set up", () => {
     const { fetchMock, pushView, mountIt } = setup();
     const wrapper = mountIt();
     await flushPromises();
-    await openPurpose(wrapper, "orchestrator");
+    await openPurpose(wrapper, "manager");
     await wrapper.find('input.api-token-name').setValue("boss");
     await wrapper.find(".api-token-workspaces-btn").trigger("click");
     const boxes = wrapper.findAll('.token-workspaces-dialog input[type="checkbox"]');
@@ -603,7 +624,7 @@ describe("ApiTokensConfig: 司令塔の Set up", () => {
     await pushView.mock.calls[0][1].onReturn("boss");
     await flushPromises();
     const posts = calls(fetchMock, "POST", EP_API_TOKENS);
-    expect(JSON.parse(posts[0][1].body)).toEqual({ name: "boss", scope: "orchestrator", allowed_workspaces: ["proj", "third"], env_workspace: "boss" });
+    expect(JSON.parse(posts[0][1].body)).toEqual({ name: "boss", scope: "manager", allowed_workspaces: ["proj", "third"], env_workspace: "boss" });
     wrapper.unmount();
   });
 
@@ -611,8 +632,9 @@ describe("ApiTokensConfig: 司令塔の Set up", () => {
     const { fetchMock, pushView, mountIt } = setup({ tokenOk: false });
     const wrapper = mountIt();
     await flushPromises();
-    await openPurpose(wrapper, "orchestrator");
+    await openPurpose(wrapper, "manager");
     await wrapper.find('input.api-token-name').setValue("boss");
+    await chooseWorkspaces(wrapper);
     await setupButton(wrapper).trigger("click");
     await pushView.mock.calls[0][1].onReturn("boss");
     await flushPromises();
@@ -625,8 +647,9 @@ describe("ApiTokensConfig: 司令塔の Set up", () => {
     const { fetchMock, pushView, mountIt } = setup();
     const wrapper = mountIt();
     await flushPromises();
-    await openPurpose(wrapper, "orchestrator");
+    await openPurpose(wrapper, "manager");
     await wrapper.find('input.api-token-name').setValue("boss");
+    await chooseWorkspaces(wrapper);
     await setupButton(wrapper).trigger("click");
     await pushView.mock.calls[0][1].onReturn(true);
     await flushPromises();
@@ -634,7 +657,7 @@ describe("ApiTokensConfig: 司令塔の Set up", () => {
     wrapper.unmount();
   });
 
-  it("orchestrator 以外の用途は、従来どおりその場でトークンを発行する", async () => {
+  it("manager 以外の用途は、従来どおりその場でトークンを発行する", async () => {
     const { fetchMock, pushView, mountIt } = setup();
     const wrapper = mountIt();
     await flushPromises();

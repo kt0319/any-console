@@ -725,7 +725,7 @@ async fn branch_status(ws_path: &FsPath, branch: &str) -> &'static str {
 }
 
 /// (auth_label, 呼び出し元の API トークンエントリ)。メイントークン・デバイスなら None。
-/// dispatch スコープのラベルは `token:<id>`、direct スコープは `direct:<トークン名>`（orchestrator スコープも同じ。loopback のみ）。
+/// dispatch スコープのラベルは `token:<id>`、direct スコープは `direct:<トークン名>`（manager スコープも同じ。loopback のみ）。
 async fn verify_dispatch_auth(
     state: &Arc<AppState>,
     bearer: &str,
@@ -751,14 +751,14 @@ async fn verify_dispatch_auth(
                 ));
             }
             Some(
-                scope @ (crate::auth::API_TOKEN_SCOPE_DIRECT
-                | crate::auth::API_TOKEN_SCOPE_ORCHESTRATOR),
+                scope
+                @ (crate::auth::API_TOKEN_SCOPE_DIRECT | crate::auth::API_TOKEN_SCOPE_MANAGER),
             ) => {
-                if scope == crate::auth::API_TOKEN_SCOPE_ORCHESTRATOR
-                    && !crate::orchestrator::is_direct_local(peer, uri, headers)
+                if scope == crate::auth::API_TOKEN_SCOPE_MANAGER
+                    && !crate::manager::is_direct_local(peer, uri, headers)
                 {
                     return Err(crate::errors::forbidden(
-                        "Orchestrator tokens are only available from this machine",
+                        "Manager tokens are only available from this machine",
                     ));
                 }
                 let name = entry
@@ -787,9 +787,7 @@ pub async fn dispatch(
         Some(entry)
             if matches!(
                 entry.get("scope").and_then(Value::as_str),
-                Some(
-                    crate::auth::API_TOKEN_SCOPE_DIRECT | crate::auth::API_TOKEN_SCOPE_ORCHESTRATOR
-                )
+                Some(crate::auth::API_TOKEN_SCOPE_DIRECT | crate::auth::API_TOKEN_SCOPE_MANAGER)
             ) =>
         {
             dispatch_direct(&state, body, &entry, &auth_label).await

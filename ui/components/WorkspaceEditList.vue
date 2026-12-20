@@ -26,7 +26,7 @@
           <button type="button" class="settings-menu-item edit-workspace-row" @click="editWorkspace(item.ws)">
             <span v-html="renderIconStr(item.ws.icon || 'mdi-console', item.ws.icon_color, 18)"></span>
             <span class="edit-workspace-name">{{ item.ws.name }}</span>
-            <WorkspaceManagedKey :token-name="item.ws.orchestrator_token_name" />
+            <WorkspaceManagerBadge :token-name="item.ws.manager_token_name" />
           </button>
         </div>
       </template>
@@ -36,8 +36,8 @@
 </template>
 
 <script setup lang="ts">
-import WorkspaceManagedKey from "./WorkspaceManagedKey.vue";
-import { useOrchestratorWorkspaces } from "../composables/useOrchestratorWorkspaces.ts";
+import WorkspaceManagerBadge from "./WorkspaceManagerBadge.vue";
+import { useManagerWorkspaces } from "../composables/useManagerWorkspaces.ts";
 import { t } from "../utils/i18n.ts";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
@@ -79,10 +79,10 @@ function editWorkspace(ws: Record<string, any>) {
   pushView("WorkspaceEdit", { workspace: ws });
 }
 
-const { load: loadOrchestratorTokens } = useOrchestratorWorkspaces();
+const { load: loadManagerTokens } = useManagerWorkspaces();
 
 onMounted(async () => {
-  void loadOrchestratorTokens();
+  void loadManagerTokens();
   await workspaceStore.fetchGroups();
   await workspaceStore.fetchWorkspaces();
 });
