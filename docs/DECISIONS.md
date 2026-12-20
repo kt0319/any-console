@@ -436,7 +436,7 @@
 
 ### 37. remote スコープを orchestrator スコープへ置き換え、起動・状態取得・キー送信を範囲つきの1トークンにまとめる
 
-- **Status**: Accepted（ADR 36 を置き換える）
+- **Status**: Deprecated（2026-12 に manager スコープごと削除。ADR 41）
 - **Date**: 2026-12
 - **Context**: 複数のワークスペースを束ね、指示だけで子のエージェントを進める司令塔（orchestrator）には、起動（direct。ADR 34）・タブの状態取得・キー送信（remote。ADR 36）の3つが要る。2 つのトークンに分かれていると、司令塔に渡す鍵が増える。remote は範囲を絞れず権限がメイントークン相当で、司令塔に持たせるには広すぎた。remote を使う利用者は居なかった。
 - **Decision**: `remote` スコープを廃止し、`orchestrator` スコープに置き換える（互換や移行は設けない）。(1) `POST /dispatch` は direct と同じ検証（`direct: true`・agent ジョブ・worktree 必須・新規セッションのみ・期限・`allowed_workspaces`）で起動する。1日の回数上限は設けない（司令塔が複数のエージェントを起動するため。範囲は `allowed_workspaces`、接続元は loopback で絞る。トークン発行時に `max_per_day` を指定すると 400）。履歴の `auth` は `direct:<トークン名>` のまま。(2) `GET /orchestrator/sessions` と `POST /orchestrator/sessions/{id}/keys`（ADR 36 の API をパスだけ変えて引き継ぐ）は、`allowed_workspaces` の範囲内のセッションだけを見せ、送れるようにする。範囲外のキー送信は 403。範囲が未指定なら全セッション。(3) 接続元の制限（loopback の接続元・`Host`・転送ヘッダ無し）は起動も含めて全操作に適用する。(4) 有効期限は持たない（発行時に `expires_at` を指定すると 400。止めるときは Revoke する。範囲は `allowed_workspaces` と loopback で絞られているため、失効を強制しない）。(5) 送った内容はトークン名・セッションとともにログへ残す。
@@ -456,7 +456,7 @@
 
 ### 39. 内部の名前「orchestrator」を「manager」に改める
 
-- **Status**: Accepted
+- **Status**: Deprecated（2026-12 に manager スコープごと削除。ADR 41）
 - **Date**: 2026-12
 - **Context**: 画面では、この役割を「Manage workspaces」「管理ワークスペース」と呼び、バッジも「Manager」と出している。内部の名前だけ「orchestrator」のままで、画面とコードの言葉が食い違っていた。
 - **Decision**: コード・API・ドキュメントの「orchestrator」を、すべて「manager」に改める。トークンの `scope` は `"manager"`、API は `/manager/sessions` と `/manager/sessions/{id}/keys`、ワークスペース一覧の項目は `manager_token_name`、モジュールは `server/src/manager.rs`。起動時に `auth.json` の `scope: "orchestrator"` を `"manager"` へ書き換え、保存済みのトークンを使い続けられるようにする。ADR 36 以前の記録は、当時の名前のまま残す。
@@ -465,9 +465,18 @@
 
 ### 40. manager トークンの /dispatch は、`"direct": true` を付けなくても即時に実行する
 
-- **Status**: Accepted
+- **Status**: Deprecated（2026-12 に manager スコープごと削除。ADR 41）
 - **Date**: 2026-12
 - **Context**: manager トークンの `POST /dispatch` は、direct トークンと同じ経路を通り、`"direct": true` が無いと 400 になった。manager は承認のキューに積む用途が無く、毎回付けるのは冗長だった。
 - **Decision**: manager トークンの `/dispatch` は、`direct` の指定に関係なく、即時に実行する。ほかの検証（エージェントのジョブだけ・`worktree` 必須・新しいセッションだけ・`dedup_key` 不可・`allowed_workspaces`・この機械からの接続だけ）は、direct と同じまま残す。direct トークンは、従来どおり `"direct": true` を要る。
 - **Consequences**: 既存の呼び出し（`"direct": true` 付き）は、そのまま動く。作成済みの `AGENTS.md` の例には、`"direct": true` が残るが、付けても害は無い。
 - **Alternatives considered**: **manager 専用の経路（`dispatch_manager`）を作り、direct 用の制限を外す** — worktree 必須や新セッションのみは安全のための制限で、外すと、ベースのワークスペースや、動いているセッションに触れる。必要が出てから段階的に検討する。
+
+### 41. manager スコープを廃止し、サイドバーに出すワークスペースは、サイドバーの設定で選ぶ
+
+- **Status**: Accepted（ADR 37・39・40 を置き換える）
+- **Date**: 2026-12
+- **Context**: manager トークンは、タブの状態取得・キー送信・即時の起動を1つにまとめ、さらに「サイドバーに、どのワークスペースの動きを出すか」を、トークンの許可範囲（`allowed_workspaces`）から借りていた。権限（誰が何に触れるか）と、表示の好みが結びつき、管理ワークスペースの追加の流れ（ディレクトリ作成、`.env`、`AGENTS.md` の自動作成、バッジ）まで抱えて、仕組みが大きくなった。実際の用途は、サイドバーの表示だけで、管理のエージェントは使わない。
+- **Decision**: `manager` スコープを廃止する。`/manager/sessions`、`/manager/sessions/{id}/keys`、manager の `/dispatch`（`direct` 指定なし・loopback 限定）、`env_workspace`（`.env` と `AGENTS.md` の書き込み）、`manager_token_name`、「Manager」バッジ、`env_file.rs`、`manager.rs` を削除する。起動時に、`auth.json` の `manager`（旧 `orchestrator` を含む）スコープのトークンを取り除く。サイドバーの対象は、設定 > サイドバーの「動いたワークスペースを出す」（出さない / すべて / 選んだもの）で選ぶ。保存先はこの端末の localStorage で、既定は「すべて」。
+- **Consequences**: 権限と表示が別になり、トークンは dispatch / direct の2種になる。タブの状態取得とキー送信を行う API は、なくなる（再び要るなら、ADR 36 のように別の用途で、設計し直す）。対象のワークスペースの選択は端末ごとで、同期されない。作成済みの `AGENTS.md` と `.env` のトークン行は、手で消す。
+- **Alternatives considered**: **manager を残し、サイドバーの設定だけ切り離す** — 使わない API と、追加の流れが残るため見送った。**サーバに設定を保存する** — 端末をまたいで揃うが、サーバ変更と同期の仕組みが要り、他の表示設定（端末ごと）と揃わない。

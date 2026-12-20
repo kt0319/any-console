@@ -89,7 +89,6 @@ import WorkspaceJobDialog from "./WorkspaceJobDialog.vue";
 import { useLaunchWorkspace } from "../composables/useLaunchWorkspace.ts";
 import DetachedSessionsList from "./DetachedSessionsList.vue";
 import WorkspaceListRow from "./WorkspaceListRow.vue";
-import { useManagerWorkspaces } from "../composables/useManagerWorkspaces.ts";
 import { emit as bridgeEmit } from "../app-bridge.ts";
 import { buildFlatList, workspacesInGroup } from "../utils/workspace-groups.ts";
 import { useModalView } from "../composables/useModalView.ts";
@@ -184,10 +183,7 @@ function removeWorktree(base: Record<string, any>, wt: Record<string, any>) {
   return confirmAndRemoveWorktree(base.name, wt);
 }
 
-const { load: loadManagerTokens } = useManagerWorkspaces();
-
 onMounted(() => {
-  void loadManagerTokens();
   loadWorkspaceOverview();
   loadRecentJobs();
   loadDefaultJob();

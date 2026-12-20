@@ -115,6 +115,7 @@ export const LS_KEY_DEBUG_LEVELS = "any_console_debug_levels";
 export const LS_KEY_SESSION_SIDEBAR_OPEN = "any_console_session_sidebar_open";
 export const LS_KEY_COLLAPSED_WORKSPACE_GROUPS = "any_console_collapsed_workspace_groups";
 export const LS_KEY_LAYOUT_PREFS = "any_console_layout_prefs";
+export const LS_KEY_SIDEBAR_PREFS = "any_console_sidebar_prefs";
 export const LS_KEY_NOTIF_PREFS = "notifPrefs";
 export const LS_KEY_TAB_BAR_SCROLL = "any_console_tab_bar_scroll";
 
@@ -182,7 +183,4 @@ export const DIALOG_Z_INDEX_TOP = 1000;
 // 最前面のダイアログから開く入力ダイアログ用。
 export const DIALOG_Z_INDEX_PROMPT = 1010;
 
-/** 管理（Manage workspaces）の作業ディレクトリを置く親。トークン名がそのままディレクトリ名になる。 */
-export const MANAGER_DIRECTORY_BASE = "~/work";
-
-export const MANAGED_ACTIVITY_VISIBLE_MS = 5 * 60 * 1000;
+export const ACTIVE_WORKSPACE_VISIBLE_MS = 5 * 60 * 1000;

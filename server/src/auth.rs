@@ -20,15 +20,10 @@ pub const COOKIE_DEVICE_SECRET: &str = "any_console_secret";
 /// スコープ付き API トークン。外部連携から /dispatch を呼ぶ際、全 API を解錠する
 /// メイントークンをそのまま渡さないための用途限定トークン。
 /// "dispatch" は承認キューへ積むだけ、"direct" は制限付きで即時実行する
-/// （ADR 27 / ADR 34）。"manager" は direct と同じ制限つきの起動に加え、
-/// タブの状態取得とキー送信を許可する（ADR 37）。
+/// （ADR 27 / ADR 34）。
 pub const API_TOKEN_SCOPE_DISPATCH: &str = "dispatch";
 pub const API_TOKEN_SCOPE_DIRECT: &str = "direct";
-pub const API_TOKEN_SCOPE_MANAGER: &str = "manager";
 pub const DIRECT_TOKEN_DEFAULT_MAX_PER_DAY: u32 = 10;
-/// manager のトークンを `.env` へ書くときのキー（管理のエージェントが読む）。
-const MANAGER_ENV_URL_KEY: &str = "ANY_CONSOLE_URL";
-pub const MANAGER_ENV_TOKEN_KEY: &str = "ANY_CONSOLE_TOKEN";
 /// `max_per_day` がこの値のトークンは1日の実行回数に上限を設けない。
 pub const DIRECT_TOKEN_UNLIMITED_PER_DAY: u32 = 0;
 const DIRECT_TOKEN_MAX_ALLOWED_WORKSPACES: usize = 100;
@@ -113,7 +108,7 @@ pub enum UpdateApiTokenError {
     UnsupportedScope,
 }
 
-/// direct スコープのトークンの制限（manager は `allowed_workspaces` だけが効く）。未指定フィールドの既定値は `Default`。
+/// direct スコープのトークンの制限。未指定フィールドの既定値は `Default`。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DirectTokenLimits {
     pub max_per_day: u32,
@@ -181,26 +176,28 @@ impl Auth {
             devices: crate::devices::DevicesState::new(),
             auth_file_lock: std::sync::Mutex::new(()),
         };
-        auth.rename_legacy_orchestrator_scope();
+        auth.remove_retired_manager_tokens();
         auth
     }
 
-    /// 旧名 "orchestrator" のスコープを "manager" に書き換える（保存済みトークンを読めなくしないため）。
-    fn rename_legacy_orchestrator_scope(&self) {
+    /// 廃止した管理トークン（旧名 "orchestrator" を含む）を、起動時に auth.json から取り除く。
+    fn remove_retired_manager_tokens(&self) {
+        const RETIRED_SCOPES: [&str; 2] = ["manager", "orchestrator"];
         let _guard = self.auth_file_lock.lock().expect("auth_file lock poisoned");
-        let mut tokens = self.load_api_tokens_unlocked();
-        let mut renamed = 0;
-        for token in tokens.iter_mut() {
-            if token.get("scope").and_then(Value::as_str) == Some("orchestrator") {
-                token["scope"] = json!(API_TOKEN_SCOPE_MANAGER);
-                renamed += 1;
-            }
-        }
-        if renamed > 0 {
-            self.save_api_tokens_unlocked(&tokens);
-            tracing::info!(
-                "renamed legacy api token scope orchestrator -> manager count={renamed}"
-            );
+        let tokens = self.load_api_tokens_unlocked();
+        let kept: Vec<Value> = tokens
+            .iter()
+            .filter(|t| {
+                !t.get("scope")
+                    .and_then(Value::as_str)
+                    .is_some_and(|scope| RETIRED_SCOPES.contains(&scope))
+            })
+            .cloned()
+            .collect();
+        let removed = tokens.len() - kept.len();
+        if removed > 0 {
+            self.save_api_tokens_unlocked(&kept);
+            tracing::info!("removed retired manager api tokens count={removed}");
         }
     }
 
@@ -382,24 +379,6 @@ impl Auth {
         self.insert_api_token(name, API_TOKEN_SCOPE_DIRECT, extra)
     }
 
-    /// manager スコープのトークンを発行する。1日の回数は制限しない（管理のエージェントが複数の
-    /// エージェントを起動するため。範囲は `allowed_workspaces` で絞る）。期限も持たず、止めるときは失効させる）。
-    pub fn create_manager_api_token(
-        &self,
-        name: &str,
-        allowed_workspaces: Option<&[String]>,
-    ) -> (Value, String) {
-        let mut extra = Map::new();
-        extra.insert(
-            "max_per_day".to_string(),
-            json!(DIRECT_TOKEN_UNLIMITED_PER_DAY),
-        );
-        if let Some(workspaces) = allowed_workspaces {
-            extra.insert("allowed_workspaces".to_string(), json!(workspaces));
-        }
-        self.insert_api_token(name, API_TOKEN_SCOPE_MANAGER, extra)
-    }
-
     fn insert_api_token(
         &self,
         name: &str,
@@ -455,7 +434,7 @@ impl Auth {
             .map(crate::devices::strip_secret_hash)
     }
 
-    /// direct / manager トークンの `allowed_workspaces` を差し替える（None は全ワークスペース）。
+    /// direct トークンの `allowed_workspaces` を差し替える（None は全ワークスペース）。
     /// 範囲の判定はリクエストのたびに保存値を読むため、使用中のトークンにもすぐ効く。
     pub fn update_api_token_workspaces(
         &self,
@@ -469,7 +448,7 @@ impl Auth {
             .find(|t| !token_id.is_empty() && t.get("id").and_then(Value::as_str) == Some(token_id))
             .ok_or(UpdateApiTokenError::NotFound)?;
         let scope = entry.get("scope").and_then(Value::as_str).unwrap_or("");
-        if scope != API_TOKEN_SCOPE_DIRECT && scope != API_TOKEN_SCOPE_MANAGER {
+        if scope != API_TOKEN_SCOPE_DIRECT {
             return Err(UpdateApiTokenError::UnsupportedScope);
         }
         let Value::Object(map) = entry else {
@@ -502,31 +481,6 @@ impl Auth {
         self.save_api_tokens_unlocked(&filtered);
         tracing::info!("api token revoked id={token_id}");
         true
-    }
-
-    /// raw_token が、期限内の manager トークンと一致すれば、その名前を返す（last_used は更新しない）。
-    pub fn manager_token_name(&self, raw_token: &str) -> Option<String> {
-        if raw_token.is_empty() {
-            return None;
-        }
-        let expected = crate::devices::hash_secret(&self.data_dir, &self.devices, raw_token);
-        let now = now_epoch();
-        let _guard = self.auth_file_lock.lock().expect("auth_file lock poisoned");
-        self.load_api_tokens_unlocked().into_iter().find_map(|t| {
-            let stored = t.get("secret_hash").and_then(Value::as_str).unwrap_or("");
-            let is_manager =
-                t.get("scope").and_then(Value::as_str) == Some(API_TOKEN_SCOPE_MANAGER);
-            let expired = t
-                .get("expires_at")
-                .and_then(Value::as_i64)
-                .is_some_and(|expires_at| expires_at <= now);
-            (is_manager && !expired && constant_time_eq(stored, &expected)).then(|| {
-                t.get("name")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_string()
-            })
-        })
     }
 
     /// raw_token がどれかの api_tokens エントリと一致すれば last_used を
@@ -565,16 +519,16 @@ impl Auth {
 //
 // すべてメイントークン認証（`RequireAuth`）のみを要求する。dispatch / direct scope の
 // API トークン自身でこれらのエンドポイントを呼ぶことはできない
-// （API トークンを受け付けるのは `POST /dispatch` と `manager.rs` だけ）。
+// （API トークンを受け付けるのは `POST /dispatch` だけ）。
 
 #[derive(serde::Deserialize, Default)]
 pub struct CreateApiTokenBody {
     #[serde(default)]
     pub name: String,
-    /// "dispatch"（既定）、"direct"、"manager" のいずれか。
+    /// "dispatch"（既定）、"direct" のいずれか。
     #[serde(default)]
     pub scope: Option<String>,
-    /// `max_per_day` は direct のみ、`allowed_workspaces` は direct / manager で指定できる。
+    /// `max_per_day` と `allowed_workspaces` は direct のみ。
     #[serde(default)]
     pub max_per_day: Option<u32>,
     #[serde(default)]
@@ -582,9 +536,6 @@ pub struct CreateApiTokenBody {
     /// 有効期限（UNIX 秒）。どのスコープでも指定でき、省略すると無期限。
     #[serde(default)]
     pub expires_at: Option<i64>,
-    /// manager のみ。指定したワークスペースの `.env` へトークンを書き込み、応答にはトークンを含めない。
-    #[serde(default)]
-    pub env_workspace: Option<String>,
 }
 
 fn validate_expires_at(expires_at: Option<i64>) -> Result<(), crate::errors::ApiError> {
@@ -639,23 +590,6 @@ pub async fn create_api_token(
     };
     let has_direct_limits = body.max_per_day.is_some() || body.allowed_workspaces.is_some();
     let scope = body.scope.as_deref().unwrap_or(API_TOKEN_SCOPE_DISPATCH);
-    // 発行の前に書き込み先を解決する（解決できないのにトークンだけ作らない）。
-    let env_dir = match body
-        .env_workspace
-        .as_deref()
-        .map(str::trim)
-        .filter(|w| !w.is_empty())
-    {
-        None => None,
-        Some(_) if scope != API_TOKEN_SCOPE_MANAGER => {
-            return Err(crate::errors::bad_request(
-                "env_workspace is only valid for scope \"manager\"",
-            ));
-        }
-        Some(workspace) => {
-            Some(crate::git_utils::resolve_workspace_path(&state.config, workspace).await?)
-        }
-    };
     let (mut meta, raw_token) = match scope {
         API_TOKEN_SCOPE_DISPATCH if has_direct_limits => {
             return Err(crate::errors::bad_request(
@@ -666,17 +600,6 @@ pub async fn create_api_token(
             validate_expires_at(body.expires_at)?;
             state.auth.create_dispatch_api_token(name, body.expires_at)
         }
-        API_TOKEN_SCOPE_MANAGER => {
-            if body.max_per_day.is_some() || body.expires_at.is_some() {
-                return Err(crate::errors::bad_request(
-                    "max_per_day / expires_at are not valid for scope \"manager\"",
-                ));
-            }
-            let limits = direct_limits_from_body(&body)?;
-            state
-                .auth
-                .create_manager_api_token(name, limits.allowed_workspaces.as_deref())
-        }
         API_TOKEN_SCOPE_DIRECT => state
             .auth
             .create_direct_api_token(name, &direct_limits_from_body(&body)?),
@@ -686,45 +609,10 @@ pub async fn create_api_token(
             )));
         }
     };
-    let Some(dir) = env_dir else {
-        if let Value::Object(ref mut map) = meta {
-            map.insert("token".to_string(), json!(raw_token));
-        }
-        return Ok(Json(meta));
-    };
-    // トークンは画面に出さず、`.env` にだけ置く。書けなかったら、使えないトークンを残さない。
-    let (_, port) = state.config.resolve_bind();
-    let url = format!("http://127.0.0.1:{port}");
-    let entries = [
-        (MANAGER_ENV_URL_KEY, url.as_str()),
-        (MANAGER_ENV_TOKEN_KEY, raw_token.as_str()),
-    ];
-    match crate::env_file::write_env_file(&dir, &entries).await {
-        Ok(path) => {
-            // 案内ファイルは補助。無くても使えるので、書けなくてもトークンは失効させない。
-            let guide = crate::manager::render_workspace_guide(&state.paths, &dir, &url);
-            if let Err(detail) = crate::env_file::write_file_if_missing(
-                &dir,
-                crate::manager::WORKSPACE_GUIDE_FILE_NAME,
-                &guide,
-            ) {
-                tracing::warn!("manager guide not written: {detail}");
-            }
-            if let Value::Object(ref mut map) = meta {
-                map.insert(
-                    "env_file".to_string(),
-                    json!(crate::paths::collapse_user_path(&path)),
-                );
-            }
-            Ok(Json(meta))
-        }
-        Err(detail) => {
-            if let Some(id) = meta["id"].as_str() {
-                state.auth.revoke_api_token(id);
-            }
-            Err(crate::errors::server_error(detail))
-        }
+    if let Value::Object(ref mut map) = meta {
+        map.insert("token".to_string(), json!(raw_token));
     }
+    Ok(Json(meta))
 }
 
 #[derive(serde::Deserialize)]
@@ -733,7 +621,7 @@ pub struct UpdateApiTokenBody {
     pub allowed_workspaces: Value,
 }
 
-/// direct / manager トークンの `allowed_workspaces` を差し替える（メイントークンのみ）。
+/// direct トークンの `allowed_workspaces` を差し替える（メイントークンのみ）。
 pub async fn update_api_token(
     State(state): State<std::sync::Arc<crate::state::AppState>>,
     axum::extract::Path(token_id): axum::extract::Path<String>,
@@ -764,7 +652,7 @@ pub async fn update_api_token(
         .map_err(|e| match e {
             UpdateApiTokenError::NotFound => crate::errors::not_found("API token not found"),
             UpdateApiTokenError::UnsupportedScope => {
-                crate::errors::bad_request("Only direct and manager tokens have allowed_workspaces")
+                crate::errors::bad_request("Only direct tokens have allowed_workspaces")
             }
         })?;
     crate::activity::log_activity(
@@ -1223,49 +1111,17 @@ mod tests {
     }
 
     #[test]
-    fn manager_token_has_no_daily_limit_and_no_expiry() {
-        let dir = tempfile::tempdir().unwrap();
-        let auth = setup(&dir, "main-token");
-        let workspaces = vec!["proj".to_string()];
-        let (meta, raw) = auth.create_manager_api_token("boss", Some(&workspaces));
-        assert_eq!(meta["scope"], API_TOKEN_SCOPE_MANAGER);
-        assert!(meta.get("expires_at").is_none());
-        let entry = auth.verify_and_touch_api_token(&raw).unwrap();
-        let stored = DirectTokenLimits::from_entry(&entry);
-        assert_eq!(stored.max_per_day, DIRECT_TOKEN_UNLIMITED_PER_DAY);
-        assert_eq!(stored.allowed_workspaces, Some(workspaces));
-        assert_eq!(stored.expires_at, None);
-    }
-
-    #[test]
-    fn legacy_orchestrator_scope_is_renamed_to_manager_on_startup() {
+    fn retired_manager_tokens_are_removed_on_startup() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("auth.json"),
-            r#"{"token":"main","api_tokens":[{"id":"tok_1","name":"boss","scope":"orchestrator","secret_hash":"h"},{"id":"tok_2","name":"cron","scope":"direct","secret_hash":"i"}]}"#,
+            r#"{"token":"main","api_tokens":[{"id":"tok_1","name":"a","scope":"orchestrator","secret_hash":"h"},{"id":"tok_2","name":"b","scope":"manager","secret_hash":"i"},{"id":"tok_3","name":"cron","scope":"direct","secret_hash":"j"}]}"#,
         )
         .unwrap();
         let auth = Auth::new(dir.path().to_path_buf());
-        let scopes: Vec<String> = auth
-            .list_api_tokens()
-            .iter()
-            .map(|t| t["scope"].as_str().unwrap().to_string())
-            .collect();
-        assert_eq!(scopes, vec!["manager", "direct"]);
-    }
-
-    #[test]
-    fn manager_token_name_matches_only_live_manager_tokens() {
-        let dir = tempfile::tempdir().unwrap();
-        let auth = setup(&dir, "main-token");
-        let (meta, raw) = auth.create_manager_api_token("boss", None);
-        let (_, direct_raw) = auth.create_direct_api_token("cron", &DirectTokenLimits::default());
-        assert_eq!(auth.manager_token_name(&raw).as_deref(), Some("boss"));
-        assert_eq!(auth.manager_token_name(&direct_raw), None);
-        assert_eq!(auth.manager_token_name(""), None);
-        assert_eq!(auth.manager_token_name("unknown"), None);
-        assert!(auth.revoke_api_token(meta["id"].as_str().unwrap()));
-        assert_eq!(auth.manager_token_name(&raw), None);
+        let tokens = auth.list_api_tokens();
+        assert_eq!(tokens.len(), 1);
+        assert_eq!(tokens[0]["scope"], "direct");
     }
 
     #[test]

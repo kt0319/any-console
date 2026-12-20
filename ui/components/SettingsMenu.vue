@@ -26,6 +26,9 @@
         <button type="button" class="settings-menu-item" @click="pushView('DisplayConfig')">
           <span class="mdi mdi-monitor-eye"></span> {{ t("settings.display") }}
         </button>
+        <button type="button" class="settings-menu-item" @click="pushView('SidebarConfig')">
+          <span class="mdi mdi-page-layout-sidebar-left"></span> {{ t("settings.sidebar") }}
+        </button>
         <button type="button" class="settings-menu-item" @click="pushView('CircleKeypadConfig')">
           <span class="mdi mdi-gesture-tap"></span> {{ t("settings.circleKeypad") }}
           <StateCheckbox class="settings-menu-state" :on="circleKeypad.enabled" :label="circleKeypad.enabled ? t('settings.on') : t('settings.off')" />

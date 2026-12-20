@@ -104,27 +104,11 @@ export function tablessSidebarItem(
   };
 }
 
-/** 期限内の manager トークンの `allowed_workspaces` を、重複なしで連結する。範囲の指定が無い（全ワークスペース）トークンがあれば、`allNames`（全ワークスペース）を返す。 */
-export function managerWorkspaceNames(
-  tokens: { scope?: string, allowed_workspaces?: string[], expires_at?: number | null }[],
-  nowSec: number,
-  allNames: string[],
-): string[] {
-  const names = new Set<string>();
-  for (const token of tokens || []) {
-    if (token.scope !== "manager") continue;
-    if (token.expires_at != null && token.expires_at <= nowSec) continue;
-    if (!token.allowed_workspaces?.length) return [...allNames];
-    for (const name of token.allowed_workspaces) names.add(name);
-  }
-  return [...names];
-}
-
 /**
- * manager が束ねるワークスペースを、セッションが無くても薄い行で出す。
+ * 最近動いたワークスペースを、セッションが無くても薄い行で出す。
  * 既にタブがある（worktree のタブを含む）ワークスペースと、除外指定（承認待ち行で出るもの）は出さない。
  */
-export function managedWorkspaceSidebarItems(
+export function activeWorkspaceSidebarItems(
   workspaces: any[],
   names: string[],
   openTabWorkspaceNames: Set<string>,

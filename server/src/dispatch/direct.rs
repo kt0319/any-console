@@ -140,9 +140,7 @@ pub(super) async fn dispatch_direct(
 ) -> Result<axum::response::Response, ApiError> {
     use axum::response::IntoResponse;
 
-    let is_manager =
-        token.get("scope").and_then(Value::as_str) == Some(crate::auth::API_TOKEN_SCOPE_MANAGER);
-    if !body.direct && !is_manager {
+    if !body.direct {
         return Err(bad_request(
             "direct tokens cannot queue dispatches; send \"direct\": true",
         ));

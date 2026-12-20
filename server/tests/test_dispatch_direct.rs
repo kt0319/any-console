@@ -431,132 +431,15 @@ async fn direct_token_is_limited_to_its_allowed_workspaces() {
 }
 
 #[tokio::test]
-async fn manager_token_starts_jobs_like_direct_but_only_from_this_machine() {
-    if common::skip_if_no_tmux() {
-        return;
-    }
-    let front = spawn_front().await;
-    front.add_worktree("auto/ci-fix", "proj-wt");
-    let token_for = |workspaces: Vec<String>| {
-        front
-            .state
-            .auth
-            .create_manager_api_token("boss", Some(&workspaces))
-            .1
-    };
-
-    let outside = token_for(vec!["somewhere-else".to_string()]);
-    assert_eq!(front.dispatch(&outside, direct_body()).await.status(), 403);
-
-    let token = token_for(vec!["proj".to_string()]);
-    let proxied = common::client()
-        .post(front.url("/dispatch"))
-        .bearer_auth(&token)
-        .header("x-forwarded-for", "100.64.0.1")
-        .json(&direct_body())
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(proxied.status(), 403);
-
-    let resp = front.dispatch(&token, direct_body()).await;
-    assert_eq!(resp.status(), 200);
-    let body: Value = resp.json().await.unwrap();
-    assert_eq!(body["status"], "executed");
-    let recent = front.state.dispatch.recent.lock().await;
-    assert_eq!(recent[0]["auth"], "direct:boss");
-}
-
-#[tokio::test]
-async fn manager_token_runs_without_the_direct_flag_but_direct_token_still_needs_it() {
-    if common::skip_if_no_tmux() {
-        return;
-    }
-    let front = spawn_front().await;
-    front.add_worktree("auto/ci-fix", "proj-wt");
-    let mut body = direct_body();
-    body.as_object_mut().unwrap().remove("direct");
-
-    let direct_token = front
-        .state
-        .auth
-        .create_direct_api_token("cron", &Default::default())
-        .1;
-    assert_eq!(
-        front.dispatch(&direct_token, body.clone()).await.status(),
-        400
-    );
-
-    let manager_token = front.state.auth.create_manager_api_token("boss", None).1;
-    let resp = front.dispatch(&manager_token, body).await;
-    assert_eq!(resp.status(), 200);
-    let result: Value = resp.json().await.unwrap();
-    assert_eq!(result["status"], "executed");
-}
-
-#[tokio::test]
-async fn manager_token_is_written_to_env_file_instead_of_returned() {
-    let front = spawn_front().await;
-    let post = |body: Value| {
-        let req = common::client()
-            .post(front.url("/api-tokens"))
-            .bearer_auth(TOKEN)
-            .json(&body);
-        async move { req.send().await.unwrap() }
-    };
-    let tokens_before = front.state.auth.list_api_tokens().len();
-
-    let res = post(json!({"name": "boss", "scope": "manager", "env_workspace": "proj"})).await;
-    assert_eq!(res.status(), 200);
-    let meta: Value = res.json().await.unwrap();
-    assert!(
-        meta.get("token").is_none(),
-        "the token must not be returned"
-    );
-    assert!(meta["env_file"].as_str().unwrap().ends_with("/.env"));
-
-    let env = std::fs::read_to_string(front.repo.join(".env")).unwrap();
-    let token = env
-        .lines()
-        .find_map(|l| l.strip_prefix("ANY_CONSOLE_TOKEN="))
-        .expect("token line");
-    assert!(env.contains("ANY_CONSOLE_URL=http://127.0.0.1:"));
-    let entry = front.state.auth.verify_and_touch_api_token(token).unwrap();
-    assert_eq!(entry["scope"], "manager");
-    assert_eq!(
-        std::fs::read_to_string(front.repo.join(".gitignore")).unwrap(),
-        ".env\n"
-    );
-    let guide = std::fs::read_to_string(front.repo.join("AGENTS.md")).unwrap();
-    assert!(guide.contains("ANY_CONSOLE_TOKEN"));
-    assert!(!guide.contains('@'), "every placeholder must be filled");
-    assert!(guide.contains(&front.state.paths.config_file.to_string_lossy().into_owned()));
-    assert!(guide.contains(&front.state.paths.data_dir.to_string_lossy().into_owned()));
-    assert!(guide.contains(&front.repo.to_string_lossy().into_owned()));
-    assert!(
-        !guide.contains(token),
-        "the guide must not contain the token"
-    );
-
-    // 書き込み先が無い・manager 以外なら、トークンを作らない。
-    let tokens_now = front.state.auth.list_api_tokens().len();
-    assert_eq!(tokens_now, tokens_before + 1);
-    for body in [
-        json!({"name": "x", "scope": "manager", "env_workspace": "no-such-workspace"}),
-        json!({"name": "x", "scope": "dispatch", "env_workspace": "proj"}),
-    ] {
-        assert_eq!(post(body).await.status(), 400);
-    }
-    assert_eq!(front.state.auth.list_api_tokens().len(), tokens_now);
-}
-
-#[tokio::test]
 async fn token_workspaces_can_be_replaced_with_the_main_token_only() {
     let front = spawn_front().await;
-    let (meta, token) = front
-        .state
-        .auth
-        .create_manager_api_token("boss", Some(&["somewhere-else".to_string()]));
+    let (meta, token) = front.state.auth.create_direct_api_token(
+        "boss",
+        &DirectTokenLimits {
+            allowed_workspaces: Some(vec!["somewhere-else".to_string()]),
+            ..Default::default()
+        },
+    );
     let id = meta["id"].as_str().unwrap().to_string();
     let patch = |token: &str, id: &str, body: Value| {
         let req = common::client()
@@ -801,20 +684,8 @@ async fn issuing_direct_tokens_validates_scope_and_limits() {
         .unwrap();
     assert_eq!(unlimited["max_per_day"], 0);
 
-    let manager: Value = post(json!({
-        "name": "boss", "scope": "manager", "allowed_workspaces": ["proj"],
-    }))
-    .await
-    .json()
-    .await
-    .unwrap();
-    assert_eq!(manager["scope"], "manager");
-    assert_eq!(manager["max_per_day"], 0);
-    assert!(manager.get("expires_at").is_none());
-
     for bad in [
-        json!({"name": "x", "scope": "manager", "max_per_day": 5}),
-        json!({"name": "x", "scope": "manager", "expires_at": now_epoch() + 3600}),
+        json!({"name": "x", "scope": "manager"}),
         json!({"name": "x", "scope": "direct", "expires_at": now_epoch() - 1}),
         json!({"name": "x", "scope": "direct", "allowed_workspaces": []}),
         json!({"name": "x", "scope": "admin"}),

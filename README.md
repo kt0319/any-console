@@ -213,23 +213,6 @@ Keep the token in a file readable only by you. Be especially careful before plac
 | `403` | Workspace is not in the token's `allowed_workspaces` |
 | `429` | The token reached `max_per_day` |
 
-## Manager API
-
-`manager`-scope tokens (Settings > Tokens) let an agent **on the same machine** drive other workspaces: start agent jobs (same rules as `direct`, via `POST /dispatch`, but with no daily run limit), see the open tabs and type into them. Everything is limited to the token's `allowed_workspaces`.
-
-| Endpoint | Description |
-|---|---|
-| `GET /manager/sessions` | `{"sessions": [{"id", "workspace", "job", "state"}]}` — `state` is `working` / `blocked` / `idle`. Sessions outside `allowed_workspaces` are not listed |
-| `POST /manager/sessions/{id}/keys` | `{"text": "p", "enter": true}` types the string as is; `{"key": "Escape"}` sends a tmux key name. `403` outside `allowed_workspaces` |
-
-```bash
-curl -s http://127.0.0.1:8888/manager/sessions -H "Authorization: Bearer $(cat ~/.config/any-console/manager.token)"
-```
-
-In Settings > Tokens, **Manage workspaces** uses a Set up button: the token name is also the directory name, so Set up opens Add Workspace with `~/work/<token name>` filled in. Add Workspace creates a missing directory (under your home directory only; `POST /workspaces` with `"create_directory": true`). Once the workspace is added, the token is issued and written to that directory's `.env` as `ANY_CONSOLE_URL` and `ANY_CONSOLE_TOKEN` (mode 600; added to `.gitignore` when the directory is a git repository that does not ignore `.env`). It is never shown on screen. If the token cannot be created or written, the registration is undone (a directory that was created stays). Through the API, pass `"env_workspace": "<workspace name>"` to `POST /api-tokens` with scope `manager` to get the same behaviour (the response has `env_file` instead of `token`). To change the workspaces of an issued `direct` / `manager` token without reissuing it, use the gear button in Settings > Tokens (or `PATCH /api-tokens/{id}` with `{"allowed_workspaces": ["name", ...]}`; `null` means all workspaces; main token only).
-
-Inside its workspaces an `manager` token can type any command, so treat it like a shell. Requests are rejected unless they come straight from this machine (loopback peer, loopback `Host`, no forwarding headers), the token has no expiry (revoke it when you no longer need it), and everything it types is written to the server log. Use `https://` if the server itself serves TLS.
-
 ## HTTPS
 
 PWA installation and service workers require HTTPS.

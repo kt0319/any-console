@@ -73,7 +73,7 @@ import { useSidebarBottomInset } from "../composables/useSidebarBottomInset.ts";
 import { useSplitLayoutPersist } from "../composables/useSplitLayoutPersist.ts";
 import { emit } from "../app-bridge.ts";
 import { useBusListener } from "../composables/useBusListener.ts";
-import { observeManagedWorkspaceActivity } from "../composables/useManagedWorkspaceActivity.ts";
+import { observeActiveWorkspaces } from "../composables/useActiveWorkspaces.ts";
 
 const layoutStore = useLayoutStore();
 const terminalStore = useTerminalStore();
@@ -100,7 +100,7 @@ const {
 } = useTerminalLifecycle({ terminalBaseView });
 
 useSessionResume({ terminalBaseView });
-observeManagedWorkspaceActivity();
+observeActiveWorkspaces();
 useGlobalShortcuts({ terminateTab });
 
 const openTabs = computed(() => terminalStore.openTabs);

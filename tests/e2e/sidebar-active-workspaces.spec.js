@@ -1,38 +1,44 @@
-/** manager トークンの範囲のワークスペースが、変化したときだけサイドバーに出ることの E2E。 */
+/** サイドバーの設定で対象にしたワークスペースが、変化したときだけサイドバーに出ることの E2E。 */
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { test, expect, BASE_URL, loadToken, bearerHeaders, createGitWorkspace, removeGitWorkspace, useLoginWithSessionCleanup, TOKEN_REQUIRED_MSG } from "./helpers.js";
 
-test.describe("管理トークンの範囲のワークスペースのサイドバー表示", () => {
-  let managerWorkspace = null;
+const SIDEBAR_PREFS_KEY = "any_console_sidebar_prefs";
+
+async function setSidebarPrefs(page, prefs) {
+  await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [SIDEBAR_PREFS_KEY, JSON.stringify(prefs)]);
+}
+
+async function openSidebar(page) {
+  const list = page.locator(".session-sidebar-list >> visible=true").first();
+  if (!(await list.count())) await page.locator(".mdi-menu >> visible=true").first().click();
+  await expect(list).toBeVisible({ timeout: 10_000 });
+}
+
+test.describe("サイドバーの設定で対象にしたワークスペースの表示", () => {
+  let tabWorkspace = null;
   let managedWorkspace = null;
-  let tokenId = "";
-  const tokenIds = [];
 
   test.beforeAll(async ({ request }) => {
     const token = loadToken();
     test.skip(!token, TOKEN_REQUIRED_MSG);
-    managerWorkspace = await createGitWorkspace(request, token);
+    tabWorkspace = await createGitWorkspace(request, token);
     managedWorkspace = await createGitWorkspace(request, token);
-    const created = await request.post(`${BASE_URL}/api-tokens`, {
-      headers: bearerHeaders(token),
-      data: { name: "e2e-sidebar-boss", scope: "manager", allowed_workspaces: [managedWorkspace.name], env_workspace: managerWorkspace.name },
-    });
-    expect(created.ok()).toBeTruthy();
-    tokenId = (await created.json()).id;
-    tokenIds.push(tokenId);
   });
 
   test.afterAll(async ({ request }) => {
     const token = loadToken();
     if (!token) return;
-    for (const id of tokenIds) await request.delete(`${BASE_URL}/api-tokens/${encodeURIComponent(id)}`, { headers: bearerHeaders(token) });
-    await removeGitWorkspace(request, token, managerWorkspace);
+    await removeGitWorkspace(request, token, tabWorkspace);
     await removeGitWorkspace(request, token, managedWorkspace);
   });
 
   useLoginWithSessionCleanup(test);
+
+  test.beforeEach(async ({ page }) => {
+    await setSidebarPrefs(page, { activeWorkspaceNames: [managedWorkspace.name] });
+  });
 
   // 各テストが作る worktree は、他のテストの行数に影響するので、毎回消す。
   test.afterEach(async ({ request }) => {
@@ -45,14 +51,12 @@ test.describe("管理トークンの範囲のワークスペースのサイド�
   });
 
   test("変化があるまで出ず、変更が起きると薄い行で出る", async ({ page }) => {
-    const res = await page.request.post("/run", { data: { job: "terminal", workspace: managerWorkspace.name } });
+    const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
     expect(res.ok()).toBeTruthy();
     await page.goto("/");
-    await expect(page.locator(".tab-btn", { hasText: managerWorkspace.name })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
 
-    const list = page.locator(".session-sidebar-list >> visible=true").first();
-    if (!(await list.count())) await page.locator(".mdi-menu >> visible=true").first().click();
-    await expect(list).toBeVisible({ timeout: 10_000 });
+    await openSidebar(page);
 
     const tablessRow = page.locator(".session-sidebar-li-tabless >> visible=true", { hasText: managedWorkspace.name });
     await page.waitForTimeout(3000);
@@ -77,13 +81,11 @@ test.describe("管理トークンの範囲のワークスペースのサイド�
       data: { branch, create_branch: true },
     });
     expect(created.ok()).toBeTruthy();
-    const res = await page.request.post("/run", { data: { job: "terminal", workspace: managerWorkspace.name } });
+    const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
     expect(res.ok()).toBeTruthy();
     await page.goto("/");
-    await expect(page.locator(".tab-btn", { hasText: managerWorkspace.name })).toBeVisible({ timeout: 15_000 });
-    const list = page.locator(".session-sidebar-list >> visible=true").first();
-    if (!(await list.count())) await page.locator(".mdi-menu >> visible=true").first().click();
-    await expect(list).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
+    await openSidebar(page);
     await page.waitForTimeout(3000);
     fs.writeFileSync(path.join(managedWorkspace.dir, "README.md"), "# e2e\nwt\n");
 
@@ -109,13 +111,11 @@ test.describe("管理トークンの範囲のワークスペースのサイド�
       .find((w) => w.worktree_base === managedWorkspace.name && (w.worktree_branch || w.branch) === branch)?.path;
     expect(wtDir).toBeTruthy();
 
-    const res = await page.request.post("/run", { data: { job: "terminal", workspace: managerWorkspace.name } });
+    const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
     expect(res.ok()).toBeTruthy();
     await page.goto("/");
-    await expect(page.locator(".tab-btn", { hasText: managerWorkspace.name })).toBeVisible({ timeout: 15_000 });
-    const list = page.locator(".session-sidebar-list >> visible=true").first();
-    if (!(await list.count())) await page.locator(".mdi-menu >> visible=true").first().click();
-    await expect(list).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
+    await openSidebar(page);
     await page.waitForTimeout(3000);
     const baseRow = page.locator(".session-sidebar-li-tabless:not(.session-compact) >> visible=true", { hasText: managedWorkspace.name });
     await expect(baseRow).toHaveCount(0);
@@ -135,28 +135,41 @@ test.describe("管理トークンの範囲のワークスペースのサイド�
     await expect(wtRow).toHaveCount(1, { timeout: 20_000 });
   });
 
-  test("範囲が空のトークンなら、範囲外に見えるワークスペースの変化も出る", async ({ page, request }) => {
+  async function openWithOtherWorkspaceChanged(page, request, prefs) {
     const token = loadToken();
-    const unscoped = await request.post(`${BASE_URL}/api-tokens`, {
-      headers: bearerHeaders(token),
-      data: { name: "e2e-sidebar-all", scope: "manager" },
-    });
-    expect(unscoped.ok()).toBeTruthy();
-    tokenIds.push((await unscoped.json()).id);
+    await setSidebarPrefs(page, prefs);
     const other = await createGitWorkspace(request, token);
+    const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
+    expect(res.ok()).toBeTruthy();
+    await page.goto("/");
+    await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
+    await openSidebar(page);
+    await page.waitForTimeout(3000);
+    fs.writeFileSync(path.join(other.dir, "README.md"), "# e2e\nchanged\n");
+    return other;
+  }
+
+  test("既定の「すべて」なら、選ばなくても、どのワークスペースの変化も出る", async ({ page, request }) => {
+    const other = await openWithOtherWorkspaceChanged(page, request, { activeWorkspaceNames: null });
     try {
-      const res = await page.request.post("/run", { data: { job: "terminal", workspace: managerWorkspace.name } });
-      expect(res.ok()).toBeTruthy();
-      await page.goto("/");
-      await expect(page.locator(".tab-btn", { hasText: managerWorkspace.name })).toBeVisible({ timeout: 15_000 });
-      const list = page.locator(".session-sidebar-list >> visible=true").first();
-      if (!(await list.count())) await page.locator(".mdi-menu >> visible=true").first().click();
-      await expect(list).toBeVisible({ timeout: 10_000 });
-      await page.waitForTimeout(3000);
-      fs.writeFileSync(path.join(other.dir, "README.md"), "# e2e\nchanged\n");
       await expect(page.locator(".session-sidebar-li-tabless >> visible=true", { hasText: other.name })).toBeVisible({ timeout: 20_000 });
     } finally {
-      await removeGitWorkspace(request, token, other);
+      await removeGitWorkspace(request, loadToken(), other);
     }
   });
+
+  for (const [title, prefsFor] of [
+    ["全部外したら", () => ({ activeWorkspaceNames: [] })],
+    ["選んでいないものは", () => ({ activeWorkspaceNames: [managedWorkspace.name] })],
+  ]) {
+    test(`${title}、変化があっても出ない`, async ({ page, request }) => {
+      const other = await openWithOtherWorkspaceChanged(page, request, prefsFor());
+      try {
+        await page.waitForTimeout(8000);
+        await expect(page.locator(".session-sidebar-li-tabless >> visible=true", { hasText: other.name })).toHaveCount(0);
+      } finally {
+        await removeGitWorkspace(request, loadToken(), other);
+      }
+    });
+  }
 });

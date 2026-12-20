@@ -417,7 +417,7 @@ async fn add_workspace_creates_the_directory_only_when_asked_and_under_home() {
         .prefix("any-console-test-")
         .tempdir_in(&home)
         .unwrap();
-    let new_dir = base.path().join("manager");
+    let new_dir = base.path().join("boss");
 
     // 指定が無ければ、存在しないディレクトリは従来どおり 400（作らない）。
     let res = send_json(
@@ -446,11 +446,11 @@ async fn add_workspace_creates_the_directory_only_when_asked_and_under_home() {
     assert_eq!(res.status(), 200);
     assert!(new_dir.is_dir());
     let body: Value = res.json().await.unwrap();
-    assert_eq!(body["name"], "manager");
+    assert_eq!(body["name"], "boss");
     assert_eq!(body["directory_created"], true);
 
     // 名前が重複していたら、ディレクトリを作らない。
-    let other = base.path().join("second/manager");
+    let other = base.path().join("second/boss");
     let res = send_json(
         &front,
         reqwest::Method::POST,

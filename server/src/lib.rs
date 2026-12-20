@@ -14,7 +14,6 @@ pub mod config_schema;
 pub mod devices;
 pub mod dispatch;
 pub mod docker;
-pub mod env_file;
 pub mod errors;
 pub mod fallback;
 pub mod foreground;
@@ -38,7 +37,6 @@ pub mod jobs;
 pub mod jobs_common;
 pub mod json_store;
 pub mod logging;
-pub mod manager;
 pub mod manifest_update;
 pub mod middleware;
 pub mod pairing;
@@ -487,11 +485,6 @@ fn auth_routes() -> AppRouter {
         .route("/devices/register", post(devices::register))
         .route("/devices", get(devices::list))
         .route("/devices/{device_id}", delete(devices::revoke))
-        .route("/manager/sessions", get(manager::list_sessions))
-        .route(
-            "/manager/sessions/{session_id}/keys",
-            post(manager::send_keys),
-        )
         .route(
             "/api-tokens",
             post(auth::create_api_token).get(auth::list_api_tokens),

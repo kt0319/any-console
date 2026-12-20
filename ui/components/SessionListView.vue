@@ -66,11 +66,11 @@
       </template>
 
       <!-- manager トークンの範囲内で、最近動いたセッションの無いワークスペース。承認待ち行と同じ薄い見た目で、押すと開く。 -->
-      <ul v-if="managedWorkspaces.length > 0" class="session-sidebar-list session-sidebar-list-pending">
-        <template v-for="o in managedWorkspaces" :key="o.workspace">
+      <ul v-if="activeWorkspaces.length > 0" class="session-sidebar-list session-sidebar-list-pending">
+        <template v-for="o in activeWorkspaces" :key="o.workspace">
           <SessionTablessRow
             :item="o"
-            :changed-at="managedWorkspaceChangedAt(o.workspace)"
+            :changed-at="activeWorkspaceChangedAt(o.workspace)"
             :inactive-count="worktreesOf(o.workspace).length"
             :inactive-expanded="isInactiveBaseExpanded(o.workspace)"
             @toggle-inactive="toggleInactiveBase(o.workspace)"
@@ -82,7 +82,7 @@
               v-for="wt in worktreeRowsOf(o.workspace)"
               :key="wt.workspace"
               :item="wt"
-              :changed-at="managedWorkspaceChangedAt(wt.workspace)"
+              :changed-at="activeWorkspaceChangedAt(wt.workspace)"
               compact
               removable
               @open="onOpenInactiveWorktree(wt.workspace)"
@@ -108,13 +108,12 @@ import { useTerminalStore } from "../stores/terminal.ts";
 import { useAgentStateStore } from "../stores/agent-state.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
-import { sessionSidebarItems, pendingDispatchSidebarItems, managedWorkspaceSidebarItems, inactiveWorktreesByBase, tablessSidebarItem } from "../utils/session-sidebar.ts";
+import { sessionSidebarItems, pendingDispatchSidebarItems, activeWorkspaceSidebarItems, inactiveWorktreesByBase, tablessSidebarItem } from "../utils/session-sidebar.ts";
 import { useGitHubPollingFor } from "../composables/useGitHubPolling.ts";
 import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
 import { useDockerContainers } from "../composables/useDockerContainers.ts";
 import { useDispatchQueue } from "../composables/useDispatchQueue.ts";
-import { useManagerWorkspaces } from "../composables/useManagerWorkspaces.ts";
-import { managedWorkspaceChangedAt, useRecentlyActiveManagedWorkspaces } from "../composables/useManagedWorkspaceActivity.ts";
+import { activeWorkspaceChangedAt, useActiveWorkspaceTargets, useRecentlyActiveWorkspaces } from "../composables/useActiveWorkspaces.ts";
 import { useSessionListOverlay } from "../composables/useSessionListOverlay.ts";
 import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useInfoPillActions } from "../composables/useInfoPillActions.ts";
@@ -162,14 +161,14 @@ const pendingDispatchWorkspaces = computed(() => {
   return pendingDispatchSidebarItems(workspaceStore.allWorkspaces, openTabWorkspaces, pillContext());
 });
 
-// manager トークンの範囲のうち、最近動いたワークスペースは、セッションが無くても薄い行で出す（承認待ち行と重複させない）。
-const { names: managerNames, load: loadManagerTokens } = useManagerWorkspaces();
-const recentlyActiveNames = useRecentlyActiveManagedWorkspaces();
-const managedWorkspaces = computed(() => {
+// サイドバーの設定で選んだワークスペースのうち、最近動いたものは、セッションが無くても薄い行で出す（承認待ち行と重複させない）。
+const activeTargetNames = useActiveWorkspaceTargets();
+const recentlyActiveNames = useRecentlyActiveWorkspaces();
+const activeWorkspaces = computed(() => {
   const openTabWorkspaces = new Set(terminalStore.openTabs.map((t) => t.workspace).filter((w): w is string => Boolean(w)));
   const pending = new Set(pendingDispatchWorkspaces.value.map((p) => p.workspace));
-  const activeNames = managerNames.value.filter((name) => isRecentlyActiveWithWorktrees(name));
-  return managedWorkspaceSidebarItems(workspaceStore.allWorkspaces, activeNames, openTabWorkspaces, pending, pillContext());
+  const activeNames = activeTargetNames.value.filter((name) => isRecentlyActiveWithWorktrees(name));
+  return activeWorkspaceSidebarItems(workspaceStore.allWorkspaces, activeNames, openTabWorkspaces, pending, pillContext());
 });
 
 function pillContext() {
@@ -322,7 +321,7 @@ function isInactiveBaseExpanded(base: string): boolean {
   if (expandedInactiveBases.has(base)) return true;
   const collapsedAt = collapsedAtByBase.get(base) ?? 0;
   return worktreesOf(base).some((w) => {
-    const changedAt = managedWorkspaceChangedAt(w.name);
+    const changedAt = activeWorkspaceChangedAt(w.name);
     return recentlyActiveNames.value.has(w.name) && changedAt !== undefined && changedAt > collapsedAt;
   });
 }
@@ -398,7 +397,6 @@ async function onCloseTab(item: SessionItem) {
 startPreviewPolling();
 startDockerPolling();
 loadDefaultJob();
-loadManagerTokens();
 
 onBeforeUnmount(() => {
   stopPreviewPolling();

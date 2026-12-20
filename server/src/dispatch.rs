@@ -40,7 +40,6 @@ use crate::tmux;
 use crate::util::{default_true, now_epoch, JsonBody};
 
 mod direct;
-pub(crate) use direct::workspace_allowed;
 mod images;
 
 use direct::dispatch_direct;
@@ -725,13 +724,11 @@ async fn branch_status(ws_path: &FsPath, branch: &str) -> &'static str {
 }
 
 /// (auth_label, 呼び出し元の API トークンエントリ)。メイントークン・デバイスなら None。
-/// dispatch スコープのラベルは `token:<id>`、direct スコープは `direct:<トークン名>`（manager スコープも同じ。loopback のみ）。
+/// dispatch スコープのラベルは `token:<id>`、direct スコープは `direct:<トークン名>`。
 async fn verify_dispatch_auth(
     state: &Arc<AppState>,
     bearer: &str,
     headers: &http::HeaderMap,
-    uri: &http::Uri,
-    peer: Option<std::net::SocketAddr>,
 ) -> Result<(String, Option<Value>), ApiError> {
     let cookies = parse_cookies(headers);
     if let Some(result) = state.auth.authenticate(bearer, Some(&cookies)) {
@@ -750,17 +747,7 @@ async fn verify_dispatch_auth(
                     Some(entry),
                 ));
             }
-            Some(
-                scope
-                @ (crate::auth::API_TOKEN_SCOPE_DIRECT | crate::auth::API_TOKEN_SCOPE_MANAGER),
-            ) => {
-                if scope == crate::auth::API_TOKEN_SCOPE_MANAGER
-                    && !crate::manager::is_direct_local(peer, uri, headers)
-                {
-                    return Err(crate::errors::forbidden(
-                        "Manager tokens are only available from this machine",
-                    ));
-                }
+            Some(crate::auth::API_TOKEN_SCOPE_DIRECT) => {
                 let name = entry
                     .get("name")
                     .and_then(Value::as_str)
@@ -775,20 +762,15 @@ async fn verify_dispatch_auth(
 
 pub async fn dispatch(
     State(state): State<Arc<AppState>>,
-    peer: Option<axum::Extension<axum::extract::ConnectInfo<std::net::SocketAddr>>>,
-    uri: http::Uri,
     headers: http::HeaderMap,
     JsonBody(body): JsonBody<DispatchRequest>,
 ) -> Result<axum::response::Response, ApiError> {
     let bearer = crate::auth::bearer_from_headers(&headers);
-    let (auth_label, token_entry) =
-        verify_dispatch_auth(&state, bearer, &headers, &uri, peer.map(|p| p.0 .0)).await?;
+    let (auth_label, token_entry) = verify_dispatch_auth(&state, bearer, &headers).await?;
     match token_entry {
         Some(entry)
-            if matches!(
-                entry.get("scope").and_then(Value::as_str),
-                Some(crate::auth::API_TOKEN_SCOPE_DIRECT | crate::auth::API_TOKEN_SCOPE_MANAGER)
-            ) =>
+            if entry.get("scope").and_then(Value::as_str)
+                == Some(crate::auth::API_TOKEN_SCOPE_DIRECT) =>
         {
             dispatch_direct(&state, body, &entry, &auth_label).await
         }
