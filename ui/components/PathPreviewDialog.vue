@@ -89,6 +89,8 @@ import { renderFileIcon } from "../utils/file-icon.ts";
 import { entrySizeText } from "../utils/file-browser.ts";
 import { formatRelativeTime } from "../utils/format.ts";
 import { useApi } from "../composables/useApi.ts";
+import { useToast } from "../composables/useToast.ts";
+import { extractApiError } from "../utils/api-error.ts";
 import { useBusListener } from "../composables/useBusListener.ts";
 import { useWorkspaceFile } from "../composables/useWorkspaceFile.ts";
 import { useFileActions } from "../composables/useFileActions.ts";
@@ -100,7 +102,9 @@ import { emit } from "../app-bridge.ts";
 import { terminalSessionOpenPath, terminalSessionOpenPathDownload } from "../utils/endpoints.ts";
 import { imageSourceOf, withMediaUrl } from "../utils/media-preview.ts";
 
+const PATH_NOT_FOUND_DETAIL = "File not found";
 const { apiGet } = useApi();
+const toast = useToast();
 const { downloadTerminalOpenedPath } = useWorkspaceFile();
 const terminalStore = useTerminalStore();
 const workspaceStore = useWorkspaceStore();
@@ -164,9 +168,11 @@ async function openPath(requested: string) {
   directory.value = null;
   filesPath.value = null;
   imageZoom.value = 1;
-  const { ok, data } = await apiGet(terminalSessionOpenPath(sessionId.value, requested), { errorMessage: t("files.openPathFailed", { path: requested }) });
+  const { ok, data } = await apiGet(terminalSessionOpenPath(sessionId.value, requested));
   if (path.value !== requested) return;
   if (!ok) {
+    // パス風の文字列は存在しないことが多いので、見つからない場合は黙って閉じる。
+    if (data?.detail !== PATH_NOT_FOUND_DETAIL) toast.error(extractApiError(data, t("files.openPathFailed", { path: requested })));
     close();
     return;
   }

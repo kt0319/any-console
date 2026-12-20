@@ -226,6 +226,24 @@ describe("a11y: PathPreviewDialog", () => {
     return auth;
   }
 
+  it("見つからないパスは、トーストを出さずにダイアログも開かない。それ以外の失敗はトーストを出す", async () => {
+    const toasts = [];
+    const off = on("toast:show", (payload) => toasts.push(payload));
+    mockOpenPath({ ok: false, status: 404, json: async () => ({ detail: "File not found" }) });
+    const wrapper = mount(PathPreviewDialog, { attachTo: document.body });
+    emit("terminal:path", { path: "/no/such", sessionId: "s1" });
+    await flushPromises();
+    expect(toasts).toEqual([]);
+    expect(wrapper.find(".path-preview-dialog").exists()).toBe(false);
+
+    useAuthStore().apiFetch = vi.fn(() => Promise.resolve({ ok: false, status: 500, json: async () => ({ detail: "Internal error" }) }));
+    emit("terminal:path", { path: "/broken", sessionId: "s1" });
+    await flushPromises();
+    off();
+    expect(toasts.map((t) => t.message)).toEqual(["Internal error"]);
+    wrapper.unmount();
+  });
+
   it("ワークスペース内のファイルはダイアログを閉じてFilesタブで開く（workspace_pathを渡す）", async () => {
     mockOpenPath({ ok: true, json: async () => ({ content: "x", size: 1, workspace_path: "src/a.rs" }) });
     const { useTerminalStore } = await import("../../../ui/stores/terminal.ts");
