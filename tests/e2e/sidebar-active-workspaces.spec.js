@@ -134,6 +134,29 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
     await expect(wtRow).toHaveCount(1, { timeout: 20_000 });
   });
 
+  test("マイナスボタンで行を隠し、次に動くと、また出る（ワークスペースは消えない）", async ({ page, request }) => {
+    const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
+    expect(res.ok()).toBeTruthy();
+    await page.goto("/");
+    await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
+    await openSidebar(page);
+    await page.waitForTimeout(3000);
+    // 前のテストが同じファイルを書き換えているので、追加行数が確実に変わる内容にする。
+    fs.writeFileSync(path.join(managedWorkspace.dir, "README.md"), "# e2e\n" + "dismiss-before\n".repeat(7));
+    const row = page.locator(".session-sidebar-li-tabless:not(.session-compact) >> visible=true", { hasText: managedWorkspace.name });
+    await expect(row).toBeVisible({ timeout: 20_000 });
+
+    await row.locator(".pill-tab-close-btn .mdi-minus").click();
+    await expect(row).toHaveCount(0);
+    await page.waitForTimeout(2000);
+    await expect(row).toHaveCount(0);
+    const all = await (await request.get(`${BASE_URL}/workspaces`, { headers: bearerHeaders(loadToken()) })).json();
+    expect(all.some((w) => w.name === managedWorkspace.name)).toBe(true);
+
+    fs.writeFileSync(path.join(managedWorkspace.dir, "README.md"), "# e2e\n" + "dismiss-after\n".repeat(13));
+    await expect(row).toBeVisible({ timeout: 20_000 });
+  });
+
   async function openWithOtherWorkspaceChanged(page, request, { hidden }) {
     const token = loadToken();
     const other = await createGitWorkspace(request, token);

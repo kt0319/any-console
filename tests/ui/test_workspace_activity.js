@@ -5,6 +5,8 @@ import {
   reduceWorkspaceActivity,
   recentlyActiveWorkspaceNames,
   sidebarActiveWorkspaceNames,
+  latestChangedAt,
+  isDismissedUntilNextChange,
 } from "../../ui/utils/workspace-activity.ts";
 
 const ALL_ON = { branch: true, changes: true, files: true };
@@ -87,5 +89,30 @@ describe("sidebarActiveWorkspaceNames", () => {
     ];
     expect(sidebarActiveWorkspaceNames(workspaces)).toEqual(["app", "api"]);
     expect(sidebarActiveWorkspaceNames(undefined)).toEqual([]);
+  });
+});
+
+describe("latestChangedAt", () => {
+  it("指定した名前のうち、いちばん新しい変化の時刻を返し、どれも動いていなければ undefined", () => {
+    const changedAt = new Map([["app", 100], ["app:feat", 300], ["api", 999]]);
+    expect(latestChangedAt(changedAt, ["app", "app:feat"])).toBe(300);
+    expect(latestChangedAt(changedAt, ["web"])).toBeUndefined();
+    expect(latestChangedAt(changedAt, [])).toBeUndefined();
+  });
+});
+
+describe("isDismissedUntilNextChange", () => {
+  it("隠していなければ false", () => {
+    expect(isDismissedUntilNextChange(undefined, 100)).toBe(false);
+  });
+
+  it("隠した時刻と同じかそれ以前の変化しか無ければ、隠したまま", () => {
+    expect(isDismissedUntilNextChange(500, 500)).toBe(true);
+    expect(isDismissedUntilNextChange(500, 400)).toBe(true);
+    expect(isDismissedUntilNextChange(500, undefined)).toBe(true);
+  });
+
+  it("隠した後に動いたら、また出す", () => {
+    expect(isDismissedUntilNextChange(500, 501)).toBe(false);
   });
 });

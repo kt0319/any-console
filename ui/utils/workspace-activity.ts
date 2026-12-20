@@ -57,6 +57,17 @@ export function reduceWorkspaceActivity(
   return { signatures, changedAt };
 }
 
+/** 指定した名前のうち、いちばん新しい変化の時刻。どれも動いていなければ undefined。 */
+export function latestChangedAt(changedAt: Map<string, number>, names: string[]): number | undefined {
+  const times = names.map((name) => changedAt.get(name)).filter((time): time is number => time !== undefined);
+  return times.length ? Math.max(...times) : undefined;
+}
+
+/** 隠した時刻と同じかそれ以前の変化しか無いなら、隠したまま。隠した後に動いたら、また出す。 */
+export function isDismissedUntilNextChange(dismissedAt: number | undefined, latestChange: number | undefined): boolean {
+  return dismissedAt !== undefined && (latestChange === undefined || latestChange <= dismissedAt);
+}
+
 export function recentlyActiveWorkspaceNames(state: WorkspaceActivityState, now: number, visibleMs: number): Set<string> {
   const names = new Set<string>();
   for (const [name, at] of state.changedAt) {

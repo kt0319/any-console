@@ -139,6 +139,7 @@ const ja: Record<MessageKey, string> = {
   "sessionList.empty": "セッションはありません",
   "sessionList.openSession": "セッションを開く",
   "sessionRow.hideInactive": "非アクティブな worktree を隠す",
+  "sessionRow.dismissWorkspace": "次に動くまで隠す",
   "sessionRow.openWorkspace": "{name} を開く",
   "sessionRow.phraseDetected": "フレーズを検出",
   "sessionRow.showInactive": "非アクティブな worktree を表示",

@@ -43,9 +43,11 @@
           <SessionTablessRow
             :item="o"
             :changed-at="activeWorkspaceChangedAt(o.workspace)"
+            dismissable
             :inactive-count="worktreesOf(o.workspace).length"
             :inactive-expanded="isInactiveBaseExpanded(o.workspace)"
             @toggle-inactive="toggleInactiveBase(o.workspace)"
+            @dismiss="dismissActiveWorkspace(o.workspace)"
             @open="onOpenInactiveWorktree(o.workspace)"
             @pill-open="onTablessPillOpen(o, $event)"
           />
@@ -85,7 +87,7 @@ import { useGitHubPollingFor } from "../composables/useGitHubPolling.ts";
 import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
 import { useDockerContainers } from "../composables/useDockerContainers.ts";
 import { useDispatchQueue } from "../composables/useDispatchQueue.ts";
-import { activeWorkspaceChangedAt, useActiveWorkspaceTargets, useRecentlyActiveWorkspaces } from "../composables/useActiveWorkspaces.ts";
+import { activeWorkspaceChangedAt, dismissActiveWorkspace, isActiveWorkspaceDismissed, useActiveWorkspaceTargets, useRecentlyActiveWorkspaces } from "../composables/useActiveWorkspaces.ts";
 import { useSessionListOverlay } from "../composables/useSessionListOverlay.ts";
 import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useInfoPillActions } from "../composables/useInfoPillActions.ts";
@@ -275,7 +277,9 @@ function toggleInactive(idx: number) {
 
 // 作成元か、その worktree のどれかが最近動いていれば、作成元の行を出す。
 function isRecentlyActiveWithWorktrees(base: string): boolean {
-  return recentlyActiveNames.value.has(base) || worktreesOf(base).some((w) => recentlyActiveNames.value.has(w.name));
+  const worktrees = worktreesOf(base);
+  const active = recentlyActiveNames.value.has(base) || worktrees.some((w) => recentlyActiveNames.value.has(w.name));
+  return active && !isActiveWorkspaceDismissed(base, worktrees.map((w) => w.name));
 }
 
 // 手で閉じた時刻。この時刻より後に動いた worktree があるときだけ、また自動で開く。

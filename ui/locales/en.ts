@@ -136,6 +136,7 @@ const en = {
   "sessionList.empty": "No sessions",
   "sessionList.openSession": "Open session",
   "sessionRow.hideInactive": "Hide inactive worktrees",
+  "sessionRow.dismissWorkspace": "Hide until it changes",
   "sessionRow.openWorkspace": "Open {name}",
   "sessionRow.phraseDetected": "phrase detected",
   "sessionRow.showInactive": "Show inactive worktrees",

@@ -1,9 +1,11 @@
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useInfoPillConfigStore } from "../stores/info-pill-config.ts";
 import { useLayoutPrefs } from "./useLayoutPrefs.ts";
 import {
   createWorkspaceActivityState,
+  isDismissedUntilNextChange,
+  latestChangedAt,
   recentlyActiveWorkspaceNames,
   reduceWorkspaceActivity,
   sidebarActiveWorkspaceNames,
@@ -53,6 +55,18 @@ export function useActiveWorkspaceTargets() {
 /** ワークスペースが最後に動いた時刻（ms）。動いていなければ undefined。 */
 export function activeWorkspaceChangedAt(name: string): number | undefined {
   return state.value.changedAt.get(name);
+}
+
+// マイナスボタンで隠した時刻。この端末のメモリだけに持ち、次に動くまで隠す（変化の記録も同じくメモリだけ）。
+const dismissedAt = reactive(new Map<string, number>());
+
+export function dismissActiveWorkspace(name: string) {
+  dismissedAt.set(name, Date.now());
+}
+
+/** 作成元と、その worktree のどれかが、隠した後に動いていなければ true。 */
+export function isActiveWorkspaceDismissed(base: string, worktreeNames: string[]): boolean {
+  return isDismissedUntilNextChange(dismissedAt.get(base), latestChangedAt(state.value.changedAt, [base, ...worktreeNames]));
 }
 
 export function useRecentlyActiveWorkspaces() {

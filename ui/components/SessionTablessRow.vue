@@ -22,6 +22,14 @@
             :data-tooltip="t('workspaceRow.removeWorktree')"
             @click.stop="emit('remove')"
           ><span class="mdi mdi-close"></span></button>
+          <button
+            v-else-if="dismissable"
+            type="button"
+            class="pill-close-btn pill-tab-close-btn"
+            :aria-label="t('sessionRow.dismissWorkspace')"
+            :data-tooltip="t('sessionRow.dismissWorkspace')"
+            @click.stop="emit('dismiss')"
+          ><span class="mdi mdi-minus"></span></button>
         </template>
       </SessionPillBar>
     </span>
@@ -46,6 +54,8 @@ const props = defineProps({
   compact: { type: Boolean, default: false },
   // 開いていない worktree の行だけに削除ボタンを出す（ベースのワークスペースの行は削除対象ではない）。
   removable: { type: Boolean, default: false },
+  // ベースのワークスペースの行を、次に動くまでサイドバーから隠すボタンを出す（ワークスペース自体は消えない）。
+  dismissable: { type: Boolean, default: false },
   // この行が「変化があったから出た」行の、変化の時刻（ms）。出た直後だけ、その変化をピークで見せる（行が現れた時点では、比較の基準が新しい値になっていて、通常の検出では出ないため）。
   changedAt: { type: Number, default: undefined },
   // このワークスペースの、開いていない worktree の件数と開閉（0 ならボタンを出さない）。
@@ -53,7 +63,7 @@ const props = defineProps({
   inactiveExpanded: { type: Boolean, default: false },
 });
 
-const emit = defineEmits<{ open: []; pillOpen: [key: string]; remove: []; toggleInactive: [] }>();
+const emit = defineEmits<{ open: []; pillOpen: [key: string]; remove: []; dismiss: []; toggleInactive: [] }>();
 
 const tab = computed(() => ({ workspace: props.item.workspace, wsIcon: props.item.wsIcon, sessionId: null }));
 const peekFields = computed(() => buildPeekFields(tab.value, props.item as unknown as PillFields));
