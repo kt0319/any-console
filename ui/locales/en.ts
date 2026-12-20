@@ -375,7 +375,6 @@ const en = {
   "tokenWorkspaces.noMatch": "No matching workspaces",
   "tokenWorkspaces.title": "Workspaces",
   "tokens.allWorkspaces": "All workspaces",
-  "tokens.selectWorkspaces": "Select workspaces",
   "tokens.allWorkspacesLowercase": "all",
   "tokens.copyNow": "Copy this token now — it will not be shown again.",
   "tokens.copyToken": "Copy token",

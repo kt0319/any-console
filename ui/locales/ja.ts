@@ -378,7 +378,6 @@ const ja: Record<MessageKey, string> = {
   "tokenWorkspaces.noMatch": "一致するワークスペースがありません",
   "tokenWorkspaces.title": "ワークスペース",
   "tokens.allWorkspaces": "すべてのワークスペース",
-  "tokens.selectWorkspaces": "ワークスペースを選択",
   "tokens.allWorkspacesLowercase": "すべて",
   "tokens.copyNow": "このトークンは、今コピーしてください。もう一度は表示されません。",
   "tokens.copyToken": "トークンをコピー",

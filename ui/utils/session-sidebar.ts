@@ -104,16 +104,18 @@ export function tablessSidebarItem(
   };
 }
 
-/** 期限内の manager トークンの `allowed_workspaces` を、重複なしで連結する。範囲の指定が無い（全ワークスペース）トークンは行を増やさない。 */
+/** 期限内の manager トークンの `allowed_workspaces` を、重複なしで連結する。範囲の指定が無い（全ワークスペース）トークンがあれば、`allNames`（全ワークスペース）を返す。 */
 export function managerWorkspaceNames(
   tokens: { scope?: string, allowed_workspaces?: string[], expires_at?: number | null }[],
   nowSec: number,
+  allNames: string[],
 ): string[] {
   const names = new Set<string>();
   for (const token of tokens || []) {
     if (token.scope !== "manager") continue;
     if (token.expires_at != null && token.expires_at <= nowSec) continue;
-    for (const name of token.allowed_workspaces || []) names.add(name);
+    if (!token.allowed_workspaces?.length) return [...allNames];
+    for (const name of token.allowed_workspaces) names.add(name);
   }
   return [...names];
 }

@@ -3,6 +3,7 @@ import { useApi } from "./useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
 import { EP_API_TOKENS } from "../utils/endpoints.ts";
 import { managerWorkspaceNames } from "../utils/session-sidebar.ts";
+import { useWorkspaceStore } from "../stores/workspace.ts";
 
 type ApiTokenLike = { scope?: string, name?: string, allowed_workspaces?: string[], expires_at?: number | null };
 
@@ -17,7 +18,9 @@ const setupResult = ref<SetupResult | null>(null);
 export function useManagerWorkspaces() {
   const { apiGet } = useApi();
 
-  const names = computed(() => managerWorkspaceNames(tokens.value, Math.floor(Date.now() / 1000)));
+  const workspaceStore = useWorkspaceStore();
+  const baseWorkspaceNames = computed(() => workspaceStore.allWorkspaces.filter((w) => !w.worktree).map((w) => w.name as string));
+  const names = computed(() => managerWorkspaceNames(tokens.value, Math.floor(Date.now() / 1000), baseWorkspaceNames.value));
 
   async function load() {
     const res = await getWithRetry(apiGet, EP_API_TOKENS);

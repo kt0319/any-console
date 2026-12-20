@@ -380,9 +380,16 @@ describe("managerWorkspaceNames", () => {
       { scope: "manager", allowed_workspaces: ["api", "web"], expires_at: 2000 },
       { scope: "manager", allowed_workspaces: ["old"], expires_at: 1000 },
       { scope: "direct", allowed_workspaces: ["direct-only"] },
-      { scope: "manager", expires_at: 2000 },
-    ], 1500);
+    ], 1500, ["every"]);
     expect(names).toEqual(["app", "api", "web"]);
+  });
+
+  it("範囲の指定が無い期限内の manager トークンがあれば、全ワークスペースを返す", () => {
+    const all = ["app", "api", "web"];
+    expect(managerWorkspaceNames([{ scope: "manager", expires_at: 2000 }], 1500, all)).toEqual(all);
+    expect(managerWorkspaceNames([{ scope: "manager", allowed_workspaces: [] }], 1500, all)).toEqual(all);
+    expect(managerWorkspaceNames([{ scope: "manager", allowed_workspaces: ["app"] }, { scope: "manager" }], 1500, all)).toEqual(all);
+    expect(managerWorkspaceNames([{ scope: "manager", expires_at: 1000 }, { scope: "direct" }], 1500, all)).toEqual([]);
   });
 });
 

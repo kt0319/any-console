@@ -542,13 +542,6 @@ describe("ApiTokensConfig: 管理ワークスペースの追加", () => {
     return { fetchMock, pushView, mountIt };
   }
 
-  const chooseWorkspaces = async (wrapper, indexes = [0]) => {
-    await wrapper.find(".api-token-workspaces-btn").trigger("click");
-    const boxes = wrapper.findAll('.token-workspaces-dialog input[type="checkbox"]');
-    for (const i of indexes) await boxes[i].setValue(true);
-    await wrapper.find(".token-workspaces-dialog .dialog-btn-ok").trigger("click");
-  };
-
   const calls = (fetchMock, method, url) => fetchMock.mock.calls.filter(([u, o]) => u === url && (o?.method || "GET") === method);
   const setupButton = (wrapper) => wrapper.findAll("button").find((b) => b.text() === "Add managed workspace");
 
@@ -560,8 +553,6 @@ describe("ApiTokensConfig: 管理ワークスペースの追加", () => {
     const name = () => wrapper.find('input.api-token-name');
     await name().setValue("boss");
     expect(wrapper.text()).toContain("~/work/boss");
-    expect(setupButton(wrapper).element.disabled).toBe(true);
-    await chooseWorkspaces(wrapper);
     expect(setupButton(wrapper).element.disabled).toBe(false);
     for (const bad of ["a/b", "..", ".", "~x", "a\\b"]) {
       await name().setValue(bad);
@@ -576,7 +567,6 @@ describe("ApiTokensConfig: 管理ワークスペースの追加", () => {
     await flushPromises();
     await openPurpose(wrapper, "manager");
     await wrapper.find('input.api-token-name').setValue("boss");
-    await chooseWorkspaces(wrapper);
     await setupButton(wrapper).trigger("click");
     await flushPromises();
 
@@ -591,21 +581,10 @@ describe("ApiTokensConfig: 管理ワークスペースの追加", () => {
     const posts = calls(fetchMock, "POST", EP_API_TOKENS);
     expect(posts).toHaveLength(1);
     // トークンはサーバが .env へ書く。画面には出さない。
-    expect(JSON.parse(posts[0][1].body)).toEqual({ name: "boss", scope: "manager", allowed_workspaces: ["proj"], env_workspace: "boss" });
+    expect(JSON.parse(posts[0][1].body)).toEqual({ name: "boss", scope: "manager", env_workspace: "boss" });
     expect(wrapper.text()).toContain('Workspace "boss" was registered');
     expect(wrapper.text()).toContain("~/work/boss/.env");
     expect(wrapper.find('input[aria-label="New API token"]').exists()).toBe(false);
-    wrapper.unmount();
-  });
-
-  it("範囲を選ぶまで、管理ワークスペースの追加は押せない（全ワークスペースにはしない）", async () => {
-    const { mountIt } = setup();
-    const wrapper = mountIt();
-    await flushPromises();
-    await openPurpose(wrapper, "manager");
-    await wrapper.find('input.api-token-name').setValue("boss");
-    expect(wrapper.find(".api-token-workspaces-summary").text()).toBe("Select workspaces");
-    expect(setupButton(wrapper).element.disabled).toBe(true);
     wrapper.unmount();
   });
 
@@ -634,7 +613,6 @@ describe("ApiTokensConfig: 管理ワークスペースの追加", () => {
     await flushPromises();
     await openPurpose(wrapper, "manager");
     await wrapper.find('input.api-token-name').setValue("boss");
-    await chooseWorkspaces(wrapper);
     await setupButton(wrapper).trigger("click");
     await pushView.mock.calls[0][1].onReturn("boss");
     await flushPromises();
@@ -649,7 +627,6 @@ describe("ApiTokensConfig: 管理ワークスペースの追加", () => {
     await flushPromises();
     await openPurpose(wrapper, "manager");
     await wrapper.find('input.api-token-name').setValue("boss");
-    await chooseWorkspaces(wrapper);
     await setupButton(wrapper).trigger("click");
     await pushView.mock.calls[0][1].onReturn(true);
     await flushPromises();

@@ -48,7 +48,7 @@
           </button>
         </div>
       </div>
-      <button type="button" class="primary api-token-create" :disabled="creatingToken || !newTokenName.trim() || !limitsValid || !nameUsable || !workspacesChosen" @click="createApiToken">
+      <button type="button" class="primary api-token-create" :disabled="creatingToken || !newTokenName.trim() || !limitsValid || !nameUsable" @click="createApiToken">
         {{ t(creatingToken ? TOKEN_PURPOSES[openScope].busyKey : TOKEN_PURPOSES[openScope].submitKey) }}
       </button>
     </div>
@@ -209,10 +209,9 @@ const newTokenExpiresAt = ref("");
 const newTokenWorkspaces = ref<string[]>([]);
 const workspaceDialogOpen = ref(false);
 const SUMMARY_NAMES_MAX = 2;
-const workspacesChosen = computed(() => openScope.value !== "manager" || newTokenWorkspaces.value.length > 0);
 const workspacesSummary = computed(() => {
   const names = newTokenWorkspaces.value;
-  if (!names.length) return t(openScope.value === "manager" ? "tokens.selectWorkspaces" : "tokens.allWorkspaces");
+  if (!names.length) return t("tokens.allWorkspaces");
   return names.length <= SUMMARY_NAMES_MAX ? names.join(", ") : tp("tokens.workspacesCount", names.length);
 });
 
@@ -260,7 +259,7 @@ async function loadApiTokens() {
 async function createApiToken() {
   const name = newTokenName.value.trim();
   const scope = openScope.value;
-  if (!name || creatingToken.value || !limitsValid.value || !nameUsable.value || !workspacesChosen.value) return;
+  if (!name || creatingToken.value || !limitsValid.value || !nameUsable.value) return;
   const body: Record<string, unknown> = { name, scope };
   if (expiresEnabled.value && expiresAtEpoch.value !== null) body.expires_at = expiresAtEpoch.value;
   if (maxPerDayEnabled.value) body.max_per_day = newTokenMaxPerDay.value;
