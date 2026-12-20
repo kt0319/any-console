@@ -74,4 +74,33 @@ describe("WorkspaceEditPane: Save", () => {
     expect(toastSuccess).not.toHaveBeenCalled();
     expect(wrapper.text()).toContain("save failed");
   });
+
+  it("「動いたらサイドバーに出す」は、既定でチェックされ、外すとその場で sidebar_hidden を保存する", async () => {
+    stubFetch(200);
+    const wrapper = mountPane();
+    const box = wrapper.find('input[type="checkbox"]');
+    expect(box.element.checked).toBe(true);
+    await box.setValue(false);
+    await flushPromises();
+    const put = vi.mocked(fetch).mock.calls.find(([, opts]) => opts?.method === "PUT");
+    expect(JSON.parse(put[1].body).sidebar_hidden).toBe(true);
+    expect(wrapper.find('input[type="checkbox"]').element.checked).toBe(false);
+    expect(popView).not.toHaveBeenCalled();
+  });
+
+  it("保存済みで「出さない」のワークスペースは、チェックが外れて開く", async () => {
+    stubFetch(200);
+    const wrapper = mount(WorkspaceEditPane, {
+      attachTo: document.body,
+      global: {
+        stubs: { WorkspaceGroupField: true },
+        provide: {
+          modalTitle: ref(""), modalBranch: ref(""),
+          viewState: ref({ workspace: { ...workspace, sidebar_hidden: true } }),
+          pushView: () => {}, popView, updateViewState: () => {},
+        },
+      },
+    });
+    expect(wrapper.find('input[type="checkbox"]').element.checked).toBe(false);
+  });
 });

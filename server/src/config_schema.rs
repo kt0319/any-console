@@ -211,6 +211,10 @@ fn workspace_specs() -> Vec<FieldSpec> {
             kind: FieldKind::Bool,
         },
         FieldSpec {
+            key: "sidebar_hidden",
+            kind: FieldKind::Bool,
+        },
+        FieldSpec {
             key: "jobs",
             kind: FieldKind::JobsDict,
         },

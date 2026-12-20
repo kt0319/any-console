@@ -124,6 +124,7 @@ async fn list_workspaces_returns_summary() {
     assert_eq!(ws["icon"], "mdi-console");
     assert_eq!(ws["icon_color"], "");
     assert_eq!(ws["group_id"], Value::Null);
+    assert_eq!(ws["sidebar_hidden"], false, "既定は、サイドバーに出す");
     // remote 未設定なので github_url / default_branch は含まれない
     assert!(ws.get("github_url").is_none());
     assert!(ws.get("default_branch").is_none());
@@ -513,6 +514,45 @@ async fn update_workspace_path_validation() {
     let cfg = load_config(&front);
     let canon = moved.canonicalize().unwrap();
     assert_eq!(cfg["ws_repo"]["path"].as_str(), canon.to_str());
+}
+
+#[tokio::test]
+async fn update_workspace_sidebar_hidden_is_saved_and_omitting_keeps_it() {
+    let front = spawn_front().await;
+    let put = |body: Value| {
+        let front = &front;
+        async move {
+            send_json(
+                front,
+                reqwest::Method::PUT,
+                "/workspaces/repo/config",
+                &body,
+            )
+            .await
+        }
+    };
+    assert_eq!(put(json!({"sidebar_hidden": true})).await.status(), 200);
+    assert_eq!(load_config(&front)["ws_repo"]["sidebar_hidden"], true);
+    assert_eq!(
+        get_json(&front, "/workspaces").await[0]["sidebar_hidden"],
+        true
+    );
+
+    // 省略した更新（アイコンだけ変えるなど）では、値を変えない。
+    assert_eq!(put(json!({"icon": "mdi-flask"})).await.status(), 200);
+    assert_eq!(
+        get_json(&front, "/workspaces").await[0]["sidebar_hidden"],
+        true
+    );
+
+    assert_eq!(put(json!({"sidebar_hidden": false})).await.status(), 200);
+    assert_eq!(
+        get_json(&front, "/workspaces").await[0]["sidebar_hidden"],
+        false
+    );
+
+    // 真偽値でない値は受け付けない。
+    assert_eq!(put(json!({"sidebar_hidden": "yes"})).await.status(), 422);
 }
 
 #[tokio::test]

@@ -4,6 +4,7 @@ import {
   workspaceActivityItems,
   reduceWorkspaceActivity,
   recentlyActiveWorkspaceNames,
+  sidebarActiveWorkspaceNames,
 } from "../../ui/utils/workspace-activity.ts";
 
 const ALL_ON = { branch: true, changes: true, files: true };
@@ -73,5 +74,18 @@ describe("reduceWorkspaceActivity", () => {
       { name: "b", items: workspaceActivityItems("b", ws(), ALL_ON) },
     ], 2000);
     expect([...recentlyActiveWorkspaceNames(state, 2000, 300000)]).toEqual(["a"]);
+  });
+});
+
+describe("sidebarActiveWorkspaceNames", () => {
+  it("worktree と、編集画面で「出さない」にしたものを除いた、ベースのワークスペースを返す", () => {
+    const workspaces = [
+      { name: "app" },
+      { name: "api", sidebar_hidden: false },
+      { name: "web", sidebar_hidden: true },
+      { name: "app:feat", worktree: true, worktree_base: "app" },
+    ];
+    expect(sidebarActiveWorkspaceNames(workspaces)).toEqual(["app", "api"]);
+    expect(sidebarActiveWorkspaceNames(undefined)).toEqual([]);
   });
 });

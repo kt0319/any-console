@@ -22,6 +22,13 @@
         <input type="text" class="form-input" v-model="editPath" autocomplete="off" />
       </div>
       <WorkspaceGroupField v-model="editGroupId" />
+      <div class="ws-settings-row">
+        <label class="form-check-label">
+          <input type="checkbox" :checked="!editSidebarHidden" :disabled="savingSidebar" @change="onSidebarActiveChange(($event.target as HTMLInputElement).checked)" />
+          {{ t("workspaceEdit.sidebarActive") }}
+        </label>
+        <span class="settings-note">{{ t("workspaceEdit.sidebarActiveNote") }}</span>
+      </div>
       <div class="ws-settings-row" style="gap:8px">
         <button type="button" class="primary" :disabled="savingDetails || !isDetailsDirty" @click="saveDetails">
           {{ savingDetails ? t("common.saving") : t("common.save") }}
@@ -67,6 +74,8 @@ const editIconColor = ref(editWs.value?.icon_color || "");
 const editName = ref(editWs.value?.name || "");
 const editPath = ref(editWs.value?.path || "");
 const editGroupId = ref(editWs.value?.group_id ?? null);
+const editSidebarHidden = ref(Boolean(editWs.value?.sidebar_hidden));
+const savingSidebar = ref(false);
 const savingDetails = ref(false);
 const deleting = ref(false);
 const saveError = ref("");
@@ -133,6 +142,19 @@ async function saveWsConfig(extra: Record<string, any> = {}) {
   } catch (e) {
     saveError.value = e.message || t("common.errorOccurred");
     return false;
+  }
+}
+
+// 他の項目と違い、保存ボタンを待たず、切り替えた時点で保存する（アイコンの選択と同じ）。
+async function onSidebarActiveChange(active: boolean) {
+  if (savingSidebar.value) return;
+  savingSidebar.value = true;
+  try {
+    const ok = await saveWsConfig({ sidebar_hidden: !active });
+    if (!ok) editSidebarHidden.value = Boolean(editWs.value?.sidebar_hidden);
+    else editSidebarHidden.value = !active;
+  } finally {
+    savingSidebar.value = false;
   }
 }
 

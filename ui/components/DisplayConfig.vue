@@ -66,6 +66,20 @@
         <span class="settings-note pill-toggle-hint">{{ activePillNote || " " }}</span>
       </div>
     </template>
+    <div class="settings-item">
+      <label class="settings-item-label" for="display-sidebar-active-minutes">{{ t("display.sidebarActiveMinutes") }}</label>
+      <input
+        id="display-sidebar-active-minutes"
+        class="form-input display-settings-minutes-input"
+        type="number"
+        inputmode="numeric"
+        :min="SIDEBAR_ACTIVE_MINUTES_MIN"
+        :max="SIDEBAR_ACTIVE_MINUTES_MAX"
+        :value="layoutPrefs.sidebarActiveMinutes"
+        @change="onSidebarActiveMinutesChange($event.target as HTMLInputElement)"
+      />
+      <span class="settings-note">{{ t("display.sidebarActiveMinutesNote") }}</span>
+    </div>
     <label class="settings-item settings-toggle">
       <input type="checkbox" v-model="debugMode" />
       <div class="settings-toggle-copy">
@@ -95,7 +109,7 @@ import { computed, onMounted, ref } from "vue";
 import DisplayToggleChoice from "./DisplayToggleChoice.vue";
 import { useDebugMode, useDebugLevels } from "../composables/useDebugMode.ts";
 import { useLayoutPrefs } from "../composables/useLayoutPrefs.ts";
-import { DEFAULT_LAYOUT_PREFS } from "../utils/layout-prefs.ts";
+import { DEFAULT_LAYOUT_PREFS, SIDEBAR_ACTIVE_MINUTES_MAX, SIDEBAR_ACTIVE_MINUTES_MIN, normalizeSidebarActiveMinutes } from "../utils/layout-prefs.ts";
 import { DEBUG_LEVELS, MOBILE_BREAKPOINT_PX } from "../utils/constants.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import { useInfoPillConfigStore } from "../stores/info-pill-config.ts";
@@ -156,6 +170,12 @@ function toggleLevel(level: string) {
   debugLevels.value = next;
 }
 
+function onSidebarActiveMinutesChange(input: HTMLInputElement) {
+  const minutes = normalizeSidebarActiveMinutes(input.valueAsNumber, layoutPrefs.value.sidebarActiveMinutes);
+  layoutPrefs.value.sidebarActiveMinutes = minutes;
+  input.value = String(minutes);
+}
+
 function resetAll() {
   layoutPrefs.value = { ...DEFAULT_LAYOUT_PREFS };
   debugMode.value = false;
@@ -166,6 +186,10 @@ onMounted(() => { modalTitle!.value = t("settings.display"); });
 </script>
 
 <style scoped>
+.display-settings-minutes-input {
+  width: 120px;
+}
+
 .pill-toggle-label .mdi {
   font-size: 16px;
   color: var(--text-secondary);

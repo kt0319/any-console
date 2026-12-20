@@ -17,7 +17,12 @@ export interface LayoutPrefs {
   wideTitleBarPosition: TitleBarPosition;
   narrowInfoPillMode: InfoPillDisplayMode;
   wideInfoPillMode: InfoPillDisplayMode;
+  /** 動きのあったワークスペースを、サイドバーに非活性で出しておく時間（分）。 */
+  sidebarActiveMinutes: number;
 }
+
+export const SIDEBAR_ACTIVE_MINUTES_MIN = 1;
+export const SIDEBAR_ACTIVE_MINUTES_MAX = 1440;
 
 // 設定未変更のユーザーの見た目が変わらないよう、従来の幅による自動判定（MOBILE_BREAKPOINT_PX 境）と一致させる。
 export const DEFAULT_LAYOUT_PREFS: LayoutPrefs = {
@@ -30,6 +35,7 @@ export const DEFAULT_LAYOUT_PREFS: LayoutPrefs = {
   // 旧挙動の「タブバー位置にpillが追従」と同じ見た目を保つ
   narrowInfoPillMode: "float-bottom",
   wideInfoPillMode: "float-top",
+  sidebarActiveMinutes: 5,
 };
 
 function normalizeTabPosition(value: unknown, fallback: TabPosition): TabPosition {
@@ -57,6 +63,11 @@ function normalizeInfoPillDisplayMode(
     : fallback;
 }
 
+export function normalizeSidebarActiveMinutes(value: unknown, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(SIDEBAR_ACTIVE_MINUTES_MAX, Math.max(SIDEBAR_ACTIVE_MINUTES_MIN, Math.round(value)));
+}
+
 function normalizeBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
@@ -73,6 +84,7 @@ export function normalizeLayoutPrefs(raw: unknown): LayoutPrefs {
     wideTitleBarPosition: normalizeTitleBarPosition(r.wideTitleBarPosition, DEFAULT_LAYOUT_PREFS.wideTitleBarPosition),
     narrowInfoPillMode: normalizeInfoPillDisplayMode(r.narrowInfoPillMode, DEFAULT_LAYOUT_PREFS.narrowInfoPillMode, "float-bottom"),
     wideInfoPillMode: normalizeInfoPillDisplayMode(r.wideInfoPillMode, DEFAULT_LAYOUT_PREFS.wideInfoPillMode, "float-top"),
+    sidebarActiveMinutes: normalizeSidebarActiveMinutes(r.sidebarActiveMinutes, DEFAULT_LAYOUT_PREFS.sidebarActiveMinutes),
   };
 }
 

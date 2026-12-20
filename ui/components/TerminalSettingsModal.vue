@@ -29,7 +29,6 @@ import ApiTokensConfig from "./ApiTokensConfig.vue";
 import PairDeviceConfig from "./PairDeviceConfig.vue";
 import ServerInfo from "./ServerInfo.vue";
 import DisplayConfig from "./DisplayConfig.vue";
-import SidebarConfig from "./SidebarConfig.vue";
 import SendSnippet from "./SendSnippet.vue";
 import SendHistory from "./SendHistory.vue";
 import NotificationConfig from "./NotificationConfig.vue";
@@ -65,7 +64,6 @@ const VIEWS: Record<string, unknown> = {
   PairDeviceConfig,
   ServerInfo,
   DisplayConfig,
-  SidebarConfig,
   SendSnippet,
   SendHistory,
   NotificationConfig,

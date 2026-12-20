@@ -11,6 +11,11 @@ export type WorkspaceActivityState = {
   changedAt: Map<string, number>;
 };
 
+/** サイドバーに動きを出す対象（ベースのワークスペースで、編集画面で「出さない」にしていないもの）。 */
+export function sidebarActiveWorkspaceNames(workspaces: Record<string, any>[]): string[] {
+  return (workspaces || []).filter((w) => !w.worktree && !w.sidebar_hidden).map((w) => w.name as string);
+}
+
 export function createWorkspaceActivityState(): WorkspaceActivityState {
   return { signatures: new Map(), changedAt: new Map() };
 }

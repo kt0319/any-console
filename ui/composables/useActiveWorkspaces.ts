@@ -1,13 +1,12 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useInfoPillConfigStore } from "../stores/info-pill-config.ts";
-import { useSidebarPrefs } from "./useSidebarPrefs.ts";
-import { ACTIVE_WORKSPACE_VISIBLE_MS } from "../utils/constants.ts";
-import { activeWorkspaceTargets } from "../utils/sidebar-prefs.ts";
+import { useLayoutPrefs } from "./useLayoutPrefs.ts";
 import {
   createWorkspaceActivityState,
   recentlyActiveWorkspaceNames,
   reduceWorkspaceActivity,
+  sidebarActiveWorkspaceNames,
   workspaceActivityItems,
 } from "../utils/workspace-activity.ts";
 
@@ -17,16 +16,12 @@ const EXPIRY_CHECK_INTERVAL_MS = 15_000;
 const state = shallowRef(createWorkspaceActivityState());
 const now = ref(Date.now());
 
-/** サイドバーの設定で選んだワークスペースと、その worktree を観測し、変化があったものを記録する。ScreenMain から1度だけ呼ぶ。 */
+/** サイドバーに動きを出す設定のワークスペースと、その worktree を観測し、変化があったものを記録する。ScreenMain から1度だけ呼ぶ。 */
 export function observeActiveWorkspaces() {
   const workspaceStore = useWorkspaceStore();
   const infoPillConfig = useInfoPillConfigStore();
-  const prefs = useSidebarPrefs();
 
-  const targetNames = computed(() => activeWorkspaceTargets(
-    prefs.value,
-    workspaceStore.allWorkspaces.filter((w) => !w.worktree).map((w) => w.name as string),
-  ));
+  const targetNames = computed(() => sidebarActiveWorkspaceNames(workspaceStore.allWorkspaces));
 
   // 作成元だけでなく、その worktree の編集も、作成元の行を出すきっかけにする。
   const observations = computed(() => targetNames.value.flatMap((base) => {
@@ -49,14 +44,10 @@ export function observeActiveWorkspaces() {
   onBeforeUnmount(() => clearInterval(timer));
 }
 
-/** サイドバーに出す対象（設定で選んだワークスペース）。 */
+/** サイドバーに出す対象（編集画面で「出さない」にしていないワークスペース）。 */
 export function useActiveWorkspaceTargets() {
   const workspaceStore = useWorkspaceStore();
-  const prefs = useSidebarPrefs();
-  return computed(() => activeWorkspaceTargets(
-    prefs.value,
-    workspaceStore.allWorkspaces.filter((w) => !w.worktree).map((w) => w.name as string),
-  ));
+  return computed(() => sidebarActiveWorkspaceNames(workspaceStore.allWorkspaces));
 }
 
 /** ワークスペースが最後に動いた時刻（ms）。動いていなければ undefined。 */
@@ -65,5 +56,6 @@ export function activeWorkspaceChangedAt(name: string): number | undefined {
 }
 
 export function useRecentlyActiveWorkspaces() {
-  return computed(() => recentlyActiveWorkspaceNames(state.value, now.value, ACTIVE_WORKSPACE_VISIBLE_MS));
+  const layoutPrefs = useLayoutPrefs();
+  return computed(() => recentlyActiveWorkspaceNames(state.value, now.value, layoutPrefs.value.sidebarActiveMinutes * 60_000));
 }

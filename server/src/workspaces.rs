@@ -114,6 +114,7 @@ async fn workspace_summary(ws_id: &str, config: &Value) -> Value {
         "branch": branch,
         "icon": crate::git_utils::workspace_icon_or_default(config.get("icon")),
         "icon_color": config.get("icon_color").and_then(Value::as_str).unwrap_or(""),
+        "sidebar_hidden": config.get("sidebar_hidden").and_then(Value::as_bool).unwrap_or(false),
         "group_id": config.get("group_id").and_then(Value::as_str).filter(|s| !s.is_empty()),
         "exists": is_dir,
     });
@@ -240,6 +241,9 @@ pub struct UpdateConfigRequest {
     name: Option<String>,
     #[serde(default)]
     path: Option<String>,
+    /// 動いたとき、サイドバーに非活性で出さない。省略時は変更しない。
+    #[serde(default)]
+    sidebar_hidden: Option<bool>,
 }
 
 fn apply_name_update(
@@ -334,6 +338,9 @@ pub async fn update_workspace_config(
         config.insert("icon".to_string(), json!(icon));
         config.insert("icon_color".to_string(), json!(icon_color));
         config.insert("group_id".to_string(), group_id);
+        if let Some(sidebar_hidden) = body.sidebar_hidden {
+            config.insert("sidebar_hidden".to_string(), json!(sidebar_hidden));
+        }
         if let Some(new_name) = body.name.as_deref() {
             apply_name_update(all, &mut config, ws_id.as_deref(), new_name)?;
         }

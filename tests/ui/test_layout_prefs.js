@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeLayoutPrefs, resolveTabPosition, resolveKeyboardBarVisible, resolveKeyboardBarFullWidth, resolveTitleBarPosition, resolveInfoPillDisplayMode, isInfoPillBarMode, DEFAULT_LAYOUT_PREFS } from "../../ui/utils/layout-prefs.ts";
+import { normalizeSidebarActiveMinutes, SIDEBAR_ACTIVE_MINUTES_MAX, normalizeLayoutPrefs, resolveTabPosition, resolveKeyboardBarVisible, resolveKeyboardBarFullWidth, resolveTitleBarPosition, resolveInfoPillDisplayMode, isInfoPillBarMode, DEFAULT_LAYOUT_PREFS } from "../../ui/utils/layout-prefs.ts";
 
 describe("normalizeLayoutPrefs", () => {
   it("nullの場合は既定値をそのまま返す", () => {
@@ -20,6 +20,7 @@ describe("normalizeLayoutPrefs", () => {
       wideTitleBarPosition: "bottom",
       narrowInfoPillMode: "bar-bottom",
       wideInfoPillMode: "off",
+      sidebarActiveMinutes: 30,
     })).toEqual({
       narrowTabPosition: "top",
       wideTabPosition: "bottom",
@@ -29,6 +30,7 @@ describe("normalizeLayoutPrefs", () => {
       wideTitleBarPosition: "bottom",
       narrowInfoPillMode: "bar-bottom",
       wideInfoPillMode: "off",
+      sidebarActiveMinutes: 30,
     });
   });
 
@@ -119,5 +121,20 @@ describe("isInfoPillBarMode", () => {
     expect(isInfoPillBarMode("off")).toBe(false);
     expect(isInfoPillBarMode("float-top")).toBe(false);
     expect(isInfoPillBarMode("float-bottom")).toBe(false);
+  });
+});
+
+describe("normalizeSidebarActiveMinutes", () => {
+  it("範囲（1〜1440）に収め、整数にし、数値でなければ既定値にする", () => {
+    expect(normalizeSidebarActiveMinutes(30, 5)).toBe(30);
+    expect(normalizeSidebarActiveMinutes(0, 5)).toBe(1);
+    expect(normalizeSidebarActiveMinutes(99999, 5)).toBe(SIDEBAR_ACTIVE_MINUTES_MAX);
+    expect(normalizeSidebarActiveMinutes(2.6, 5)).toBe(3);
+    expect(normalizeSidebarActiveMinutes(Number.NaN, 5)).toBe(5);
+    expect(normalizeSidebarActiveMinutes("10", 5)).toBe(5);
+  });
+
+  it("未保存の既定値は5分", () => {
+    expect(normalizeLayoutPrefs(null).sidebarActiveMinutes).toBe(5);
   });
 });

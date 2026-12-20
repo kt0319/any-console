@@ -4,10 +4,12 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { test, expect, BASE_URL, loadToken, bearerHeaders, createGitWorkspace, removeGitWorkspace, useLoginWithSessionCleanup, TOKEN_REQUIRED_MSG } from "./helpers.js";
 
-const SIDEBAR_PREFS_KEY = "any_console_sidebar_prefs";
-
-async function setSidebarPrefs(page, prefs) {
-  await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [SIDEBAR_PREFS_KEY, JSON.stringify(prefs)]);
+async function setSidebarHidden(request, workspace, hidden) {
+  const res = await request.put(`${BASE_URL}/workspaces/${encodeURIComponent(workspace.name)}/config`, {
+    headers: bearerHeaders(loadToken()),
+    data: { sidebar_hidden: hidden },
+  });
+  expect(res.ok()).toBeTruthy();
 }
 
 async function openSidebar(page) {
@@ -36,9 +38,6 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
 
   useLoginWithSessionCleanup(test);
 
-  test.beforeEach(async ({ page }) => {
-    await setSidebarPrefs(page, { activeWorkspaceNames: [managedWorkspace.name] });
-  });
 
   // 各テストが作る worktree は、他のテストの行数に影響するので、毎回消す。
   test.afterEach(async ({ request }) => {
@@ -135,10 +134,10 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
     await expect(wtRow).toHaveCount(1, { timeout: 20_000 });
   });
 
-  async function openWithOtherWorkspaceChanged(page, request, prefs) {
+  async function openWithOtherWorkspaceChanged(page, request, { hidden }) {
     const token = loadToken();
-    await setSidebarPrefs(page, prefs);
     const other = await createGitWorkspace(request, token);
+    if (hidden) await setSidebarHidden(request, other, true);
     const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
     expect(res.ok()).toBeTruthy();
     await page.goto("/");
@@ -149,8 +148,8 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
     return other;
   }
 
-  test("既定の「すべて」なら、選ばなくても、どのワークスペースの変化も出る", async ({ page, request }) => {
-    const other = await openWithOtherWorkspaceChanged(page, request, { activeWorkspaceNames: null });
+  test("既定では、どのワークスペースの変化も出る", async ({ page, request }) => {
+    const other = await openWithOtherWorkspaceChanged(page, request, { hidden: false });
     try {
       await expect(page.locator(".session-sidebar-li-tabless >> visible=true", { hasText: other.name })).toBeVisible({ timeout: 20_000 });
     } finally {
@@ -158,18 +157,13 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
     }
   });
 
-  for (const [title, prefsFor] of [
-    ["全部外したら", () => ({ activeWorkspaceNames: [] })],
-    ["選んでいないものは", () => ({ activeWorkspaceNames: [managedWorkspace.name] })],
-  ]) {
-    test(`${title}、変化があっても出ない`, async ({ page, request }) => {
-      const other = await openWithOtherWorkspaceChanged(page, request, prefsFor());
-      try {
-        await page.waitForTimeout(8000);
-        await expect(page.locator(".session-sidebar-li-tabless >> visible=true", { hasText: other.name })).toHaveCount(0);
-      } finally {
-        await removeGitWorkspace(request, loadToken(), other);
-      }
-    });
-  }
+  test("編集画面で「出さない」にしたワークスペースは、変化があっても出ない", async ({ page, request }) => {
+    const other = await openWithOtherWorkspaceChanged(page, request, { hidden: true });
+    try {
+      await page.waitForTimeout(8000);
+      await expect(page.locator(".session-sidebar-li-tabless >> visible=true", { hasText: other.name })).toHaveCount(0);
+    } finally {
+      await removeGitWorkspace(request, loadToken(), other);
+    }
+  });
 });
