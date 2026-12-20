@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>any-console — AI エージェントと開発。どこからでも。</title>
+<meta name="description" content="セルフホストできる Web 開発ワークスペース。AI コーディングエージェントと並んで作業し、コードのレビュー、承認への応答、アプリのプレビューを、スマホからも PC からも行えます。">
+
+<meta property="og:title" content="any-console — AI エージェントと開発。どこからでも。">
+<meta property="og:description" content="Claude Code や Codex と並んで作業。どのデバイスからでも、指示、変更のレビュー、承認リクエストへの応答ができます。Linux / macOS でセルフホスト。">
+<meta property="og:url" content="https://any-console.highedge.net/ja/">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://any-console.highedge.net/img/actual-screens.png?v=4">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="608">
+<meta property="og:image:alt" content="any-console — 実際の AI エージェントのターミナル、Git の差分、スマホでの承認の画面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://any-console.highedge.net/img/actual-screens.png?v=4">
+
+<link rel="canonical" href="https://any-console.highedge.net/ja/">
+<link rel="alternate" hreflang="en" href="https://any-console.highedge.net/">
+<link rel="alternate" hreflang="ja" href="https://any-console.highedge.net/ja/">
+<link rel="alternate" hreflang="x-default" href="https://any-console.highedge.net/">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "any-console",
+  "url": "https://any-console.highedge.net/ja/",
+  "inLanguage": "ja",
+  "description": "AI コーディングエージェントと並んで作業するための、セルフホストできる Web 開発ワークスペース。Git のレビュー、開発サーバーのプレビュー、シェルジョブ、永続的な tmux セッションを、どのブラウザからでも使えます。",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux, macOS",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "keywords": "web development, web developer, AI coding agents, remote development workspace, web terminal, mobile terminal, self-hosted, git ui, job runner, tmux, tailscale, raspberry pi, developer tools, pwa, remote development",
+  "screenshot": [
+    "https://any-console.highedge.net/img/screen-terminal.webp",
+    "https://any-console.highedge.net/img/screen-git.webp",
+    "https://any-console.highedge.net/img/screen-jobs.webp",
+    "https://any-console.highedge.net/img/screen-mobile-keyboard.webp",
+    "https://any-console.highedge.net/img/screen-circle-keypad.webp"
+  ],
+  "featureList": [
+    "tmux による永続的なターミナルセッション",
+    "複数タブと分割ペインを備えた Web ターミナル（xterm.js）",
+    "Git UI: 差分、commit、push、pull、履歴、stash、merge、rebase",
+    "ワークスペースごとのシェルスクリプトを、タップ1回で実行するジョブランナー",
+    "フリック入力に対応した、モバイルファーストの仮想キーボード",
+    "サークルキーパッド: 矢印、Ctrl+C、Tab、Esc の放射状のスワイプメニュー",
+    "AI コーディングエージェント（Claude Code などの CLI エージェント）を、working / idle / blocked の状態つきで、スマホから監視",
+    "待機中のエージェントと dispatch の承認を知らせる Web Push 通知",
+    "テキスト、画像、音声、CSV（表）をプレビューできるファイルブラウザ",
+    "内蔵のプロキシ経由での開発サーバーのプレビュー",
+    "CI や自動化のための、承認キューつきの Dispatch API",
+    "インストールできる PWA"
+  ],
+  "codeRepository": "https://github.com/kt0319/any-console",
+  "license": "https://github.com/kt0319/any-console/blob/main/LICENSE"
+}
+</script>
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "any-console を PWA としてインストールする",
+  "inLanguage": "ja",
+  "description": "セルフホストの any-console を Progressive Web App としてスマホやデスクトップにインストールし、全画面で、ネイティブアプリのように使います。",
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "HTTPS を有効にする",
+      "text": "PWA のインストールには、安全なオリジンが必要です。Tailscale Serve か、ほかのプライベートな HTTPS のリバースプロキシを使います。"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "開いてインストールする",
+      "text": "ブラウザで HTTPS の URL を開きます。iOS や Android では、共有から「ホーム画面に追加」を選びます。デスクトップの Chrome や Edge では、アドレスバーのインストールのアイコンを押します。"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "全画面で起動する",
+      "text": "インストールしたアイコンをタップすると、any-console がネイティブアプリのように、全画面で、ブラウザの枠なしで開き、そのまま永続的なセッションに戻れます。"
+    }
+  ]
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #0a0d12;
+  --bg-elev: #11151c;
+  --surface: #161b22;
+  --border: #1f2937;
+  --border-strong: #30363d;
+  --text: #f0f3f6;
+  --text-muted: #8b949e;
+  --text-dim: #6e7681;
+  --accent: #7c8cff;
+  --accent-hover: #94a3ff;
+  --accent-soft: rgba(124, 140, 255, 0.12);
+  --green: #3fb950;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --max: 1280px;
+  --max-prose: 760px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a { color: var(--accent); text-decoration: none; transition: color 0.15s ease; }
+a:hover { color: var(--accent-hover); }
+
+code, pre, .mono { font-family: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace; }
+
+.container {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ------------ Nav ------------ */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(10, 13, 18, 0.75);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+.nav.scrolled { border-bottom-color: var(--border); }
+.nav-inner {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: var(--text);
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+.nav-logo .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.nav-links a {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.nav-links a:hover { color: var(--text); }
+.nav-cta {
+  background: var(--text);
+  color: var(--bg) !important;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.nav-cta:hover { background: #fff; color: var(--bg) !important; }
+.nav-links .mobile-hide { display: none; }
+@media (min-width: 720px) {
+  .nav-links .mobile-hide { display: inline; }
+}
+
+/* ------------ Hero ------------ */
+.hero {
+  position: relative;
+  padding: 96px 0 72px;
+  text-align: center;
+  overflow: hidden;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  top: -200px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 900px;
+  height: 700px;
+  background: radial-gradient(ellipse at center, rgba(124, 140, 255, 0.18) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+.hero > * { position: relative; z-index: 1; }
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(124, 140, 255, 0.25);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  color: var(--accent-hover);
+  font-weight: 500;
+  margin-bottom: 28px;
+}
+.hero-badge .pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
+
+.hero h1 {
+  font-size: clamp(2.2rem, 5.5vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-bottom: 22px;
+  background: linear-gradient(180deg, #ffffff 0%, #b9c4d6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero p.lead {
+  font-size: clamp(1.05rem, 2vw, 1.2rem);
+  color: var(--text-muted);
+  max-width: 620px;
+  margin: 0 auto 36px;
+  line-height: 1.6;
+}
+
+.cta-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.hero-install {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  margin: 0 auto 52px;
+  padding: 10px 12px 10px 18px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.84rem;
+  color: #c9d1d9;
+}
+.hero-install .prompt {
+  color: var(--green);
+  user-select: none;
+  flex-shrink: 0;
+}
+.hero-install code {
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+  text-align: left;
+}
+.hero-install code::-webkit-scrollbar { display: none; }
+.hero-install .copy-btn {
+  position: static;
+  flex-shrink: 0;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.btn-primary {
+  background: var(--text);
+  color: var(--bg);
+}
+.btn-primary:hover { background: #fff; color: var(--bg); transform: translateY(-1px); }
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.btn-secondary:hover { border-color: var(--text-muted); background: var(--bg-elev); }
+
+.hero-shot {
+  position: relative;
+  max-width: 1232px;
+  margin: 0 auto;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+.hero-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ------------ Section base ------------ */
+section.block {
+  padding: 96px 0;
+  position: relative;
+}
+.section-eyebrow {
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+.section-title {
+  text-align: center;
+  font-size: clamp(1.7rem, 3.5vw, 2.3rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+.section-sub {
+  text-align: center;
+  color: var(--text-muted);
+  max-width: 600px;
+  margin: 0 auto 56px;
+  font-size: 1.02rem;
+}
+
+/* ------------ Why (3 cards) ------------ */
+.why-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+@media (min-width: 640px) {
+  .why-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1080px) {
+  .why-grid { grid-template-columns: repeat(4, 1fr); }
+}
+.why-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px 24px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.why-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+.why-card .icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  color: var(--accent-hover);
+}
+.why-card h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+  letter-spacing: -0.01em;
+}
+.why-card p {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* ------------ Tour (screenshots) ------------ */
+.tour-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 96px;
+}
+.tour-copy {
+  max-width: 680px;
+  margin: 0 auto 32px;
+  text-align: center;
+}
+.tour-copy h3 {
+  font-size: clamp(1.3rem, 2.6vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin-bottom: 12px;
+}
+.tour-copy p {
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+.tour-copy p + p { margin-top: 10px; }
+.tour-copy code {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 0.85em;
+  color: #c9d1d9;
+}
+.tour-media {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.45);
+  margin: 0;
+}
+.tour-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tour-duo {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px;
+  justify-items: center;
+  max-width: var(--max);
+  margin: 0 auto;
+}
+@media (min-width: 640px) {
+  .tour-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+}
+@media (min-width: 960px) {
+  .tour-duo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.tour-phone {
+  margin: 0;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+}
+.tour-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 26px;
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.5);
+}
+.tour-phone figcaption {
+  margin-top: 14px;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+.tour-phone figcaption strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ------------ Features grid ------------ */
+.features-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+@media (min-width: 700px) {
+  .features-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1000px) {
+  .features-grid { grid-template-columns: repeat(3, 1fr); }
+}
+.feature {
+  background: var(--surface);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.feature .feat-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.feature .feat-head .ic {
+  width: 28px;
+  height: 28px;
+  color: var(--accent-hover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.feature h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.feature p {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+/* ------------ How it works (timeline) ------------ */
+.steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+@media (min-width: 800px) {
+  .steps { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+}
+.step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 26px 22px;
+  position: relative;
+}
+.step .num {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.78rem;
+  color: var(--accent);
+  margin-bottom: 14px;
+  display: inline-block;
+  padding: 3px 9px;
+  background: var(--accent-soft);
+  border-radius: 6px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+.step h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  letter-spacing: -0.01em;
+}
+.step p {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+/* ------------ Setup (tabs) ------------ */
+.setup-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.tab {
+  background: transparent;
+  border: 0;
+  color: var(--text-muted);
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.tab.active {
+  background: var(--bg-elev);
+  color: var(--text);
+}
+.code-block {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.85rem;
+  color: #c9d1d9;
+  overflow-x: auto;
+  line-height: 1.85;
+  white-space: pre;
+}
+.code-block .comment { color: var(--text-dim); }
+.code-block .cmd { color: #79c0ff; }
+.code-block .str { color: #a5d6ff; }
+.code-block .flag { color: #ffa657; }
+.copy-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.copy-btn:hover { color: var(--text); border-color: var(--text-muted); }
+.copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+.setup-tab-panel { display: none; }
+.setup-tab-panel.active { display: block; }
+
+.requirements {
+  margin-top: 24px;
+  padding: 18px 22px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.requirements strong { color: var(--text); font-weight: 600; }
+/* ------------ PWA install steps ------------ */
+.pwa-steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+@media (min-width: 800px) {
+  .pwa-steps { grid-template-columns: repeat(3, 1fr); }
+}
+.pwa-step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pwa-step svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+}
+.pwa-step h4 {
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.pwa-step h4 .num {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.75rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 6px;
+  padding: 2px 8px;
+  margin-right: 8px;
+  font-weight: 600;
+}
+.pwa-step p {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+.pwa-step p code {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  color: #c9d1d9;
+}
+.requirements code {
+  background: var(--surface);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  color: #c9d1d9;
+}
+
+/* ------------ CTA banner ------------ */
+.cta-banner {
+  text-align: center;
+  padding: 64px 32px;
+  background: linear-gradient(135deg, rgba(124, 140, 255, 0.08) 0%, rgba(124, 140, 255, 0.02) 100%);
+  border: 1px solid rgba(124, 140, 255, 0.2);
+  border-radius: var(--radius-lg);
+}
+.cta-banner h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 12px;
+}
+.cta-banner p {
+  color: var(--text-muted);
+  margin-bottom: 28px;
+  max-width: 480px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ------------ Footer ------------ */
+footer {
+  padding: 56px 0 48px;
+  border-top: 1px solid var(--border);
+  margin-top: 32px;
+  color: var(--text-dim);
+  font-size: 0.88rem;
+}
+.footer-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: center;
+  text-align: center;
+}
+@media (min-width: 700px) {
+  .footer-inner {
+    flex-direction: row;
+    justify-content: space-between;
+    text-align: left;
+  }
+}
+.footer-links {
+  display: flex;
+  gap: 24px;
+}
+.footer-links a { color: var(--text-muted); }
+.footer-links a:hover { color: var(--text); }
+
+/* ------------ Reveal on scroll ------------ */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.reveal.in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  html { scroll-behavior: auto; }
+}
+/* Compact editorial layout */
+:root{--bg:#10131b;--surface:#161b26;--bg-elev:#131824;--border:#303849;--border-strong:#4a536a;--text:#f0f2f8;--text-muted:#a9b2c5;--text-dim:#929eb4;--accent:#acb7ff;--accent-hover:#d1d7ff;--green:#9ee6b3;--max:1160px;--radius:7px;--radius-lg:10px}
+html{scroll-padding-top:80px}body{font-family:"DM Sans",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif}a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}.nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg);border-bottom-color:var(--border)}.nav-logo{font-family:inherit;letter-spacing:-.025em}.nav-logo .dot{border-radius:3px;box-shadow:none}.nav-cta{background:transparent;color:var(--text)!important;border:1px solid var(--border-strong)}.nav-cta:hover{background:var(--surface);color:var(--text)!important}
+.hero{padding:64px 0 32px;text-align:left}.hero::before{display:none}.hero-intro{display:grid;grid-template-columns:1.13fr .87fr;gap:42px;align-items:end;margin-bottom:32px}.hero-badge{font:600 .75rem/1.5 "DM Sans",system-ui,sans-serif;color:var(--accent);letter-spacing:.09em;text-transform:uppercase;margin:0 0 14px;padding:0;border:0;background:none}.hero-badge .pulse{box-shadow:none}.hero h1{font-size:clamp(2.3rem,4.4vw,3.8rem);letter-spacing:-.035em;line-height:1.1;font-weight:700;background:none;-webkit-text-fill-color:initial;margin:0}.hero h1 span{color:var(--accent)}.hero p.lead{font-size:1.12rem;color:var(--text-muted);margin:0 0 22px;max-width:45ch}.cta-row{justify-content:flex-start;margin:0}.btn{min-height:46px;border-radius:7px}.btn-primary{background:var(--accent);color:#111525}.btn-primary:hover{background:var(--accent-hover);color:#111525}.hero-shot{border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:none;background:var(--surface)}.hero-shot figcaption{display:flex;justify-content:space-between;gap:16px;padding:12px 16px;border-top:1px solid var(--border);font-size:.79rem;color:var(--text-muted)}.hero-install{display:flex;gap:10px;padding:12px 0;margin:13px 0 0;border:0;background:none;min-width:0;font-size:.8rem}.hero-install code{flex:1;scrollbar-width:thin}.hero-install code::-webkit-scrollbar{display:initial}.copy-btn{color:var(--text);min-height:34px}
+section.block{padding:62px 0;border-top:1px solid var(--border)}.section-eyebrow,.section-title,.section-sub{text-align:left}.section-eyebrow{font:600 .75rem/1.5 "DM Sans",system-ui,sans-serif;letter-spacing:.09em;margin-bottom:12px}.section-title{font-size:clamp(1.75rem,3.4vw,2.65rem);letter-spacing:-.025em;line-height:1.2;margin-bottom:12px}.section-sub{max-width:67ch;margin:0 0 30px}.why-grid{gap:0}.why-card{padding:0 20px;border:0;border-left:1px solid var(--border);border-radius:0;background:none}.why-card:first-child{padding-left:0;border-left:0}.why-card .icon{background:none;width:auto;height:auto;justify-content:flex-start;margin-bottom:10px}.why-card:hover{transform:none;border-left-color:var(--border)}
+.tour-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.tour-item{display:flex;flex-direction:column;gap:18px;padding:24px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);min-width:0}.tour-item:first-child,.tour-item:nth-child(2),.tour-item:last-child,.tour-item.tour-wide{grid-column:1/-1}.tour-item:nth-child(2){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center;gap:28px}.tour-copy{max-width:none;text-align:left;margin:0}.tour-copy h3{font-size:1.35rem;line-height:1.25;letter-spacing:-.025em;margin-bottom:8px}.tour-copy p{font-size:.94rem}.tour-media{border-color:var(--border-strong);border-radius:7px;margin-top:auto;box-shadow:none}.tour-duo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.tour-phone img{border-radius:12px;box-shadow:none}.tour-phone figcaption{font-size:.75rem;margin-top:8px}
+.feature{padding:22px}.feature h3{margin:0}.ic{flex-shrink:0}.steps,.pwa-steps{max-width:none;gap:18px}.step,.pwa-step{border:0;border-top:2px solid var(--border-strong);border-radius:0;padding:15px 0 0;background:none}.pwa-step svg{max-width:360px}
+#setup .container{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);column-gap:36px;align-items:start}#setup .section-eyebrow,#setup .section-title,#setup .section-sub{grid-column:1}#setup .setup-wrap{grid-column:2;grid-row:1/5;min-width:0;width:100%}.tabs{display:flex;flex-wrap:wrap}.tab.active{background:#30395a;color:var(--text)}.code-block{background:#0b0e15;padding-top:48px}.requirements{background:none;border:0;padding:0;overflow-wrap:anywhere}.requirements a{border-bottom:1px solid currentColor}.cta-banner{text-align:left;padding:0;border:0;background:none}.cta-banner p{margin:0 0 22px;max-width:none}footer{margin:0;padding:28px 0}.reveal{opacity:1;transform:none;transition:none}
+@media(max-width:850px){.hero-intro{grid-template-columns:1fr;gap:18px}.hero p.lead{max-width:65ch}.why-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}.why-card{padding:0 0 0 14px}.why-card:nth-child(3){border-left:0;padding-left:0}.tour-item:nth-child(2){display:flex;align-items:stretch}#setup .container{display:block}}
+@media(max-width:560px){.container,.nav-inner{padding-inline:16px}.nav-inner{gap:12px}.nav-links{gap:10px}.hero{padding-top:36px}.hero h1{font-size:clamp(2rem,8.4vw,3rem)}.hero p.lead{font-size:1rem}.hero-shot figcaption{display:block;font-size:.75rem}.hero-shot figcaption span{display:block}.hero-install{font-size:.72rem}section.block{padding:40px 0}.why-grid,.tour-rows,.features-grid,.steps,.pwa-steps{grid-template-columns:1fr}.why-card,.why-card:nth-child(3){padding:0 0 0 14px;border-left:1px solid var(--border)}.tour-item{padding:14px}.tour-duo{grid-template-columns:repeat(2,minmax(0,1fr))}.tour-phone:first-child{grid-column:1/-1;width:min(100%,240px);justify-self:center}.section-sub{margin-bottom:22px}.footer-links{gap:16px}.code-block{font-size:.72rem}.btn{padding:10px 13px}}
+
+/* Screenshot lightbox — links still open the original when JavaScript is unavailable. */
+.image-zoom{display:block;color:inherit;cursor:zoom-in;position:relative;border-radius:inherit}
+.image-zoom:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+@media(hover:hover) and (pointer:fine){.image-zoom:hover img{filter:brightness(1.08)}}
+.image-lightbox{position:fixed;inset:0;width:min(96vw,1600px);max-width:none;max-height:94dvh;margin:auto;padding:0;border:1px solid var(--border-strong);border-radius:12px;color:var(--text);background:var(--bg);overflow:hidden}
+.image-lightbox::backdrop{background:rgba(0,0,0,.86)}
+.image-lightbox[open]{display:flex;flex-direction:column}
+.image-lightbox-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.image-lightbox-caption{color:var(--text-muted);font-size:.86rem;flex:1;min-width:180px}
+.image-lightbox-actions{display:flex;gap:8px;align-items:center}
+.image-lightbox-actions button,.image-lightbox-actions a{font:inherit;font-size:.86rem;min-height:40px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;text-decoration:none}
+.image-lightbox-stage{overflow:auto;overscroll-behavior:contain;padding:12px;text-align:center;min-height:0}
+.image-lightbox-stage img{display:block;max-width:100%;max-height:76dvh;width:auto;height:auto;object-fit:contain;margin:0 auto}
+.image-lightbox-stage.is-original img{max-width:none;max-height:none;width:auto;height:auto;margin:0}
+@media(max-width:560px){.image-lightbox-toolbar{padding:8px;gap:6px}.image-lightbox-caption{min-width:0;flex-basis:100%}.image-lightbox-actions button,.image-lightbox-actions a{font-size:.75rem;padding:6px 10px}.image-lightbox-stage{padding:6px}.image-lightbox-stage img{max-height:72dvh}}
+html[lang="ja"] body{line-break:strict;word-break:auto-phrase}html[lang="ja"] h1,html[lang="ja"] h2,html[lang="ja"] h3,html[lang="ja"] h4{letter-spacing:0}html[lang="ja"] h1,html[lang="ja"] h2{word-break:keep-all;overflow-wrap:break-word;text-wrap:balance}html[lang="ja"] .hero h1{font-size:clamp(1.7rem,6.8vw,2.9rem)}
+</style>
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Z2WNZJKHL9"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-Z2WNZJKHL9');
+</script>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo"><span class="dot"></span> any-console</a>
+    <div class="nav-links">
+      <a href="#tour" class="mobile-hide">画面</a>
+      <a href="#features" class="mobile-hide">機能</a>
+      <a href="#how" class="mobile-hide">仕組み</a>
+      <a href="#setup" class="mobile-hide">導入</a>
+      <a href="../" class="nav-lang" hreflang="en" lang="en">English</a>
+      <a href="https://github.com/kt0319/any-console" class="nav-cta">GitHub →</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container">
+    <div class="hero-intro">
+      <div>
+        <div class="hero-badge"><span class="pulse"></span> セルフホスト · オープンソース · MIT</div>
+        <h1>AI エージェントと開発。<br><span>どこからでも。</span></h1>
+      </div>
+      <div>
+        <p class="lead">セルフホストできる Web 開発ワークスペース。Claude Code や Codex と並んで作業し、変更をレビューし、承認リクエストに応え、アプリをプレビューできます。スマホからでも、PC からでも。</p>
+        <div class="cta-row">
+          <a href="#setup" class="btn btn-primary">any-console をインストール</a>
+          <a href="https://github.com/kt0319/any-console" class="btn btn-secondary">GitHub で見る ↗</a>
+        </div>
+      </div>
+    </div>
+    <figure class="hero-shot">
+      <a class="image-zoom" href="../img/actual-screens.webp?v=4" title="スクリーンショットを拡大"><img src="../img/actual-screens.webp?v=4" alt="サンプルの Web プロジェクトで実際に動く Claude Code と、スマホでの承認デモ" width="1500" height="760" fetchpriority="high"></a>
+      <figcaption><span>指示を出し、変更をレビューし、主導権を握る。</span><span>Claude Code の実行画面 · スマホでの承認デモ · クリックで拡大</span></figcaption>
+    </figure>
+    <div class="hero-install">
+      <span class="prompt">$</span>
+      <code>curl -fsSL https://raw.githubusercontent.com/kt0319/any-console/main/install.sh | bash</code>
+      <button class="copy-btn" data-copy aria-label="インストールコマンドをコピー">コピー</button>
+    </div>
+  </div>
+</header>
+
+<section class="block" id="why">
+  <div class="container">
+    <div class="section-eyebrow reveal">any-console を選ぶ理由</div>
+    <h2 class="section-title reveal">エージェントを、<wbr>見ているだけで終わらせない。</h2>
+    <p class="section-sub reveal">エージェントは、あなた自身のマシンで動きます。作業を導き、結果をレビューし、どのデバイスからでも開発を続けられます。</p>
+
+    <div class="why-grid">
+      <div class="why-card reveal">
+        <div class="icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>
+        </div>
+        <h3>AI エージェントと協働</h3>
+        <p>Claude Code や Codex に指示を出し、進み具合を確認し、承認リクエストに応え、エージェントが待っているときは通知を受け取れます。</p>
+      </div>
+      <div class="why-card reveal">
+        <div class="icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+        </div>
+        <h3>デバイスをまたいでシームレスに</h3>
+        <p>PC でセッションを始め、スマホで確認し、続きから再開できます。ブラウザを閉じても、tmux は止まりません。</p>
+      </div>
+      <div class="why-card reveal">
+        <div class="icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+        </div>
+        <h3>本格的なモバイル入力</h3>
+        <p>フリック入力とスワイプに対応した、専用の仮想キーボード。スマホから <code>git commit</code> を実行できる実用性で、おもちゃではありません。</p>
+      </div>
+      <div class="why-card reveal">
+        <div class="icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+        </div>
+        <h3>ジョブ、Git、ターミナルを1か所に</h3>
+        <p>ツールを行き来する必要はありません。スクリプトの実行、commit、push、ログの確認を、同じ画面で、タップ1回で行えます。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="tour">
+  <div class="container">
+    <div class="section-eyebrow reveal">実際の画面</div>
+    <h2 class="section-title reveal">1つのコンソールで、<wbr>すべての画面。</h2>
+    <p class="section-sub reveal">動作中の any-console の、実際のスクリーンショットです。</p>
+
+    <div class="tour-rows">
+      <div class="tour-item reveal">
+        <div class="tour-copy">
+          <h3>any-console で動く、本物の Claude Code</h3>
+          <p>使い捨てのデモプロジェクトで、Claude Code が検索の上限を実装し、テストを実行します。tmux のセッションは、ブラウザを閉じても動き続けます。</p>
+        </div>
+        <figure class="tour-media">
+          <a class="image-zoom" href="../img/claude-code-demo.svg" title="スクリーンショットを拡大"><img src="../img/claude-code-demo.svg" alt="any-console での Claude Code の実行: ソースの変更、node によるテストの実行、2件のテストの成功" width="1450" height="700" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+
+      <div class="tour-item reveal">
+        <div class="tour-copy">
+          <h3>本気のモバイル入力</h3>
+          <p>ターミナルのキーをそろえたキーボードと、どこでもスワイプできるサークルキーパッド。デスクトップと同じセッションで、AI エージェントの作業を見守ることも、自分で引き継ぐこともできます。</p>
+        </div>
+        <div class="tour-duo">
+          <figure class="tour-phone">
+            <a class="image-zoom" href="../img/demo-mobile-input.webp?v=2" title="スクリーンショットを拡大"><img src="../img/demo-mobile-input.webp?v=2" alt="スマホでの any-console のアニメーションデモ: Claude Code のエージェントのセッションを見守り、サークルキーパッドを矢印、Enter、Tab にスワイプし、フリックキーボードを開く" width="390" height="844" loading="lazy" decoding="async"></a>
+            <figcaption><strong>ライブデモ</strong></figcaption>
+          </figure>
+          <figure class="tour-phone">
+            <a class="image-zoom" href="../img/screen-mobile-keyboard.webp?v=2" title="スクリーンショットを拡大"><img src="../img/screen-mobile-keyboard.webp?v=2" alt="ライブのターミナルセッションの上に、フリック入力、Esc、Tab、Ctrl、矢印キーを備えた専用の仮想キーボードを出した、スマホの any-console" width="780" height="1688" loading="lazy" decoding="async"></a>
+            <figcaption><strong>フリックキーボード</strong></figcaption>
+          </figure>
+          <figure class="tour-phone">
+            <a class="image-zoom" href="../img/screen-circle-keypad.webp?v=2" title="スクリーンショットを拡大"><img src="../img/screen-circle-keypad.webp?v=2" alt="スマホの any-console のサークルキーパッド: ターミナルの上に出る放射状のスワイプメニューで、矢印キー、Ctrl+C、Tab、Esc、Enter、ジョブとワークスペースへのショートカットを備える" width="780" height="1688" loading="lazy" decoding="async"></a>
+            <figcaption><strong>サークルキーパッド</strong> — スワイプして離す</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div class="tour-item tour-wide reveal">
+        <div class="tour-copy">
+          <h3>すべてのセッションを、1つのサイドバーに</h3>
+          <p>Web プロジェクトを切り替え、ブランチの状態を確認し、ファイルを開いても、ターミナルの位置を見失いません。</p>
+        </div>
+        <figure class="tour-media">
+          <a class="image-zoom" href="../img/demo-sidebar.webp" title="スクリーンショットを拡大"><img src="../img/demo-sidebar.webp" alt="3つのサンプルプロジェクトのセッションと、成功した npm test の実行を表示した、実際の any-console のサイドバー" width="1440" height="400" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+
+      <div class="tour-item tour-wide reveal">
+        <div class="tour-copy">
+          <h3>情報ピルで、変わったばかりのことが分かる</h3>
+          <p>実際の Git のブランチ切り替えです。小さなアイコンがいったん広がって新しいブランチ名を見せ、元の形に戻ります。</p>
+        </div>
+        <figure class="tour-media">
+          <a class="image-zoom" id="info-pill-image-link" href="../img/demo-info-pill.webp" title="アニメーションを拡大"><img id="info-pill-animation" src="../img/demo-info-pill.webp" alt="any-console の情報ピルが、小さなアイコンから feature/search-limit に広がり、元に戻る様子の実際の録画" width="800" height="280" loading="lazy" decoding="async"></a>
+        </figure>
+        <div><button type="button" class="btn btn-secondary" id="info-pill-toggle" hidden>アニメーションを止める</button></div>
+      </div>
+
+      <div class="tour-item reveal">
+        <div class="tour-copy">
+          <h3>エージェントが変更した内容をレビュー</h3>
+          <p>差分を確認し、commit する内容を決め、ブランチ、履歴、push、pull、stash、merge、rebase を操作できます。</p>
+        </div>
+        <figure class="tour-media">
+          <a class="image-zoom" href="../img/screen-git.webp?v=3" title="スクリーンショットを拡大"><img src="../img/screen-git.webp?v=3" alt="ワークスペースの未コミットの変更を色分けした差分で表示し、ファイル、履歴、変更のタブと Commit / Stash ボタンを備えた any-console の Git 画面" width="1600" height="738" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+
+      <div class="tour-item reveal">
+        <div class="tour-copy">
+          <h3>スクリプトを、タップ1回で</h3>
+          <p>ワークスペースごとのジョブを、タップ1回で実行。出力は同じセッションに流れます。</p>
+        </div>
+        <figure class="tour-media">
+          <a class="image-zoom" href="../img/screen-jobs.webp?v=3" title="スクリーンショットを拡大"><img src="../img/screen-jobs.webp?v=3" alt="ワークスペースのワンタップジョブ（Dev server、Run tests、Build、Deploy）を、それぞれのアイコンつきで並べた any-console のジョブ一覧" width="1600" height="738" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+
+      <div class="tour-item reveal">
+        <div class="tour-copy">
+          <h3>分割ペインで並べて表示</h3>
+          <p>2つのワークスペースを1つの画面に。縦、横、グリッドに並べられます。</p>
+        </div>
+        <figure class="tour-media">
+          <a class="image-zoom" href="../img/screen-split.webp?v=2" title="スクリーンショットを拡大"><img src="../img/screen-split.webp?v=2" alt="2つの tmux セッションを並べた any-console の分割ペイン: 片方に Claude Code のエージェント、もう片方に git log" width="1600" height="360" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="pwa">
+  <div class="container">
+    <div class="section-eyebrow reveal">PWA</div>
+    <h2 class="section-title reveal">ネイティブアプリのように<wbr>使う。</h2>
+    <p class="section-sub reveal">PWA としてインストールすると、スマホでもデスクトップでも、全画面で使えます。</p>
+    <div class="pwa-steps reveal">
+      <div class="pwa-step">
+        <svg viewBox="0 0 260 130" role="img" aria-label="any-console のホストへの安全な HTTPS 接続を示すブラウザのアドレスバー">
+          <rect x="18" y="26" width="224" height="34" rx="17" fill="#161b22" stroke="#30363d"/>
+          <g transform="translate(34, 36)">
+            <rect x="0" y="5" width="12" height="9" rx="2" fill="none" stroke="#3fb950" stroke-width="1.6"/>
+            <path d="M2.5 5 V3.5 a3.5 3.5 0 0 1 7 0 V5" fill="none" stroke="#3fb950" stroke-width="1.6"/>
+          </g>
+          <text x="56" y="48" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#c9d1d9">https://your-device.ts.net</text>
+          <rect x="18" y="80" width="224" height="30" rx="8" fill="#0a0d12" stroke="#1f2937"/>
+          <text x="30" y="99" font-family="JetBrains Mono, monospace" font-size="11"><tspan fill="#3fb950">$</tspan><tspan fill="#c9d1d9" dx="6">tailscale serve --bg</tspan></text>
+        </svg>
+        <h4><span class="num">01</span>HTTPS を有効にする</h4>
+        <p><code>tailscale serve --bg http://127.0.0.1:8888</code> を実行します。</p>
+      </div>
+
+      <div class="pwa-step">
+        <svg viewBox="0 0 260 130" role="img" aria-label="「ホーム画面に追加」を強調したブラウザのメニュー">
+          <rect x="40" y="14" width="180" height="102" rx="10" fill="#161b22" stroke="#30363d"/>
+          <text x="56" y="37" font-family="DM Sans, sans-serif" font-size="11" fill="#6e7681">リンクをコピー</text>
+          <line x1="52" y1="46" x2="208" y2="46" stroke="#1f2937"/>
+          <rect x="48" y="52" width="164" height="28" rx="7" fill="rgba(124,140,255,0.14)" stroke="rgba(124,140,255,0.45)"/>
+          <g transform="translate(58, 59)">
+            <rect x="0" y="0" width="14" height="14" rx="3" fill="none" stroke="#94a3ff" stroke-width="1.6"/>
+            <path d="M7 3.5 V10.5 M3.5 7 H10.5" stroke="#94a3ff" stroke-width="1.6"/>
+          </g>
+          <text x="80" y="70" font-family="DM Sans, sans-serif" font-size="11" font-weight="600" fill="#f0f3f6">ホーム画面に追加</text>
+          <line x1="52" y1="88" x2="208" y2="88" stroke="#1f2937"/>
+          <text x="56" y="107" font-family="DM Sans, sans-serif" font-size="11" fill="#6e7681">プリント</text>
+        </svg>
+        <h4><span class="num">02</span>開いてインストール</h4>
+        <p>共有 → <strong>ホーム画面に追加</strong>（Chrome / Edge では<strong>インストール</strong>）。</p>
+      </div>
+
+      <div class="pwa-step">
+        <svg viewBox="0 0 260 130" role="img" aria-label="ブラウザの枠なしで any-console を全画面で起動するホーム画面のアイコン">
+          <rect x="34" y="16" width="66" height="98" rx="10" fill="#0a0d12" stroke="#30363d"/>
+          <g>
+            <rect x="44" y="28" width="14" height="14" rx="4" fill="#1f2937"/>
+            <rect x="62" y="28" width="14" height="14" rx="4" fill="#1f2937"/>
+            <rect x="80" y="28" width="14" height="14" rx="4" fill="#1f2937"/>
+            <rect x="44" y="46" width="14" height="14" rx="4" fill="#1f2937"/>
+            <rect x="62" y="46" width="14" height="14" rx="4" fill="#7c8cff"/>
+            <circle cx="69" cy="53" r="3" fill="#0a0d12"/>
+            <rect x="80" y="46" width="14" height="14" rx="4" fill="#1f2937"/>
+          </g>
+          <path d="M116 65 H140 M140 65 l-7 -6 M140 65 l-7 6" stroke="#8b949e" stroke-width="1.8" fill="none"/>
+          <rect x="156" y="16" width="66" height="98" rx="10" fill="#000000" stroke="#30363d"/>
+          <text x="164" y="34" font-family="JetBrains Mono, monospace" font-size="7"><tspan fill="#7c8cff">dev</tspan><tspan fill="#8b949e">@studio</tspan><tspan fill="#c9d1d9">$</tspan></text>
+          <rect x="164" y="42" width="36" height="4" rx="2" fill="#3fb950" opacity="0.8"/>
+          <rect x="164" y="52" width="48" height="4" rx="2" fill="#30363d"/>
+          <rect x="164" y="62" width="42" height="4" rx="2" fill="#30363d"/>
+          <rect x="164" y="72" width="28" height="4" rx="2" fill="#79c0ff" opacity="0.8"/>
+          <rect x="164" y="98" width="50" height="8" rx="4" fill="#161b22" stroke="#1f2937"/>
+        </svg>
+        <h4><span class="num">03</span>全画面で起動</h4>
+        <p>ブラウザの枠なしで、そのままセッションに戻れます。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="features">
+  <div class="container">
+    <div class="section-eyebrow reveal">機能</div>
+    <h2 class="section-title reveal">Web 開発の<wbr>ワークフローのために。</h2>
+    <p class="section-sub reveal">毎日の開発のループに集中しています。それ以外は、意図的に対象外にしています。</p>
+
+    <div class="features-grid reveal">
+      <div class="feature">
+        <div class="feat-head">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg></div>
+          <h3>セッションの永続化</h3>
+        </div>
+        <p>tmux × WebSocket。セッションも、出力も、作業の位置も失わずに、デバイスを切り替えられます。</p>
+      </div>
+      <div class="feature">
+        <div class="feat-head">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg></div>
+          <h3>Web ターミナル</h3>
+        </div>
+        <p>xterm.js ベース。複数タブと分割ペイン。デスクトップでもモバイルでも、速く、ネイティブのような入力ができます。</p>
+      </div>
+      <div class="feature">
+        <div class="feat-head">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 0 0 9 9"></path></svg></div>
+          <h3>Git UI</h3>
+        </div>
+        <p>ブランチの切り替え、commit、push、pull、差分、履歴、stash、merge、rebase を、すべてブラウザから。</p>
+      </div>
+      <div class="feature">
+        <div class="feat-head">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></div>
+          <h3>ジョブランナー</h3>
+        </div>
+        <p>シェルスクリプトをタップ1回で実行。ジョブは、ワークスペースごとに、画面から定義、編集、整理できます。</p>
+      </div>
+      <div class="feature">
+        <div class="feat-head">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18M3 9h18"></path></svg></div>
+          <h3>ワークスペース</h3>
+        </div>
+        <p>複数のプロジェクトを並べて管理。アイコン、色、ワークスペースごとのジョブ定義を変えられます。</p>
+      </div>
+      <div class="feature">
+        <div class="feat-head">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0Z"></path><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg></div>
+          <h3>インストールできる PWA</h3>
+        </div>
+        <p>スマホでもデスクトップでも、ネイティブアプリのようにインストール。速く、全画面で、ブラウザの枠なしで起動します。</p>
+      </div>
+      <div class="feature">
+        <div class="feat-head">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg></div>
+          <h3>エージェントの状態</h3>
+        </div>
+        <p>Claude Code、Codex など CLI のエージェントについて、working / idle / blocked を、各タブとセッション一覧に表示。画面から検出し、任意で hooks も使えます。</p>
+      </div>
+      <div class="feature">
+        <div class="feat-head">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></div>
+          <h3>プッシュ通知</h3>
+        </div>
+        <p>エージェントがあなたの回答を待っているとき、ジョブが監視中のフレーズを出力したとき、dispatch の承認が必要なときに、Web Push で知らせます。</p>
+      </div>
+      <div class="feature">
+        <div class="feat-head">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></div>
+          <h3>ファイルとプレビュー</h3>
+        </div>
+        <p>ワークスペースのファイルを、閲覧、アップロード、ダウンロード。テキスト、画像、音声、CSV（表として）をプレビューできます。</p>
+      </div>
+      <div class="feature">
+        <div class="feat-head">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg></div>
+          <h3>開発サーバーのプレビュー</h3>
+        </div>
+        <p>ホストで待ち受けている開発サーバーを検出し、内蔵のプロキシ経由で開きます。ポートフォワードは不要です。</p>
+      </div>
+      <div class="feature">
+        <div class="feat-head">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4z"></path></svg></div>
+          <h3>Dispatch API</h3>
+        </div>
+        <p>CI やスクリプトから、HTTP でコマンドをキューに積めます。人が画面から承認するか、制限つきのトークンで、すぐに実行できます。</p>
+      </div>
+      <div class="feature">
+        <div class="feat-head">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg></div>
+          <h3>GitHub 連携</h3>
+        </div>
+        <p>すでに使っている <code>gh</code> CLI を通して、Issue、プルリクエスト、Actions の実行を、コードの隣に表示します。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="how">
+  <div class="container">
+    <div class="section-eyebrow reveal">仕組み</div>
+    <h2 class="section-title reveal">3ステップ。<wbr>魔法はありません。</h2>
+    <p class="section-sub reveal">自分のマシンでホストして、どこからでも開けます。</p>
+
+    <div class="steps">
+      <div class="step reveal">
+        <span class="num">01</span>
+        <h3>セルフホスト</h3>
+        <p>ビルド済みのバイナリを開発マシンにインストールし、setup で systemd か launchd のサービスを登録します。</p>
+      </div>
+      <div class="step reveal">
+        <span class="num">02</span>
+        <h3>どのブラウザからでも開く</h3>
+        <p>プライベートネットワーク経由で接続し、デバイスで URL を開きます。生成されたトークンで1回認証し、PWA としてインストールすれば、準備完了です。</p>
+      </div>
+      <div class="step reveal">
+        <span class="num">03</span>
+        <h3>どこからでも作業</h3>
+        <p>ジョブの実行、Git の履歴の編集、動いている tmux セッションへの接続ができます。接続を切っても、セッションはホストで動き続けます。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="setup">
+  <div class="container">
+    <div class="section-eyebrow reveal">導入</div>
+    <h2 class="section-title reveal">自分のホストに<wbr>インストール。</h2>
+    <p class="section-sub reveal">ホストは Linux か macOS。アクセスは、ブラウザのあるどのデバイスからでも。</p>
+
+    <div class="setup-wrap reveal">
+      <div class="tabs" role="group" aria-label="インストール方法">
+        <button class="tab active" data-tab="systemd" aria-pressed="true">サービス（Linux / macOS）</button>
+        <button class="tab" data-tab="run" aria-pressed="false">フォアグラウンド（WSL / その他）</button>
+      </div>
+
+      <div class="setup-tab-panel active" data-panel="systemd">
+        <div class="code-block"><button class="copy-btn" data-copy>コピー</button><span class="comment"># ビルド済みのリリースを ~/.any-console にインストール（Rust / Node のツールチェーンは不要）</span>
+<span class="cmd">curl</span> <span class="flag">-fsSL</span> <span class="str">https://raw.githubusercontent.com/kt0319/any-console/main/install.sh</span> | bash
+
+<span class="comment"># サービスの登録を完了（Linux は systemd、macOS は launchd）</span>
+<span class="cmd">cd</span> ~/.any-console <span class="cmd">&amp;&amp; ./any-console</span> setup
+
+<span class="comment"># サービスを管理</span>
+<span class="cmd">./any-console</span> start
+<span class="cmd">./any-console</span> status
+<span class="cmd">./any-console</span> update</div>
+        <div class="requirements">
+          <strong>対応環境:</strong> Linux（systemd）または macOS（launchd）で、どちらも正式にサポートしています。<code>./any-console</code> が OS を判別し、適切なサービスマネージャーを操作します。<code>./any-console update</code> で自動更新できます。常時稼働の Mac mini は、ホストに最適です。
+        </div>
+      </div>
+
+      <div class="setup-tab-panel" data-panel="run">
+        <div class="code-block"><button class="copy-btn" data-copy>コピー</button><span class="comment"># ビルド済みのリリースを ~/.any-console にインストール</span>
+<span class="cmd">curl</span> <span class="flag">-fsSL</span> <span class="str">https://raw.githubusercontent.com/kt0319/any-console/main/install.sh</span> | bash
+
+<span class="comment"># セットアップ（systemd / launchd を聞かれたら 'n' と答える）</span>
+<span class="cmd">cd</span> ~/.any-console <span class="cmd">&amp;&amp; ./any-console</span> setup
+
+<span class="comment"># フォアグラウンドで直接実行（Ctrl+C で停止）</span>
+<span class="cmd">./any-console</span> run</div>
+        <div class="requirements">
+          <strong>対応環境:</strong> WSL、または systemd / launchd のない POSIX ホスト。サービスの登録も、自動起動もありません。手軽な試用や、ノート PC の開発環境に向いています。
+        </div>
+      </div>
+
+      <div class="requirements" style="margin-top: 16px;">
+        <strong>必要なもの:</strong> <code>git</code>、<code>tmux</code>。任意: GitHub 連携には <code>gh</code>。ビルド済みのリリースなら、Rust / Node のツールチェーンは不要です。<strong>セキュリティ:</strong> 認証は有効のままにし、コンソールを公開インターネットに直接さらさないでください。デプロイ前に <a href="https://github.com/kt0319/any-console/blob/main/SECURITY.md">SECURITY.md</a> を読んでください。
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="container">
+    <div class="cta-banner reveal">
+      <h2>エージェントと、開発を続けよう。</h2>
+      <p>開発ワークスペースをセルフホストし、エージェントを起動し、関わり続け、セッションを動かし続けます。</p>
+      <div class="cta-row" style="margin-bottom: 0;">
+        <a href="https://github.com/kt0319/any-console" class="btn btn-primary">GitHub で見る →</a>
+        <a href="#setup" class="btn btn-secondary">導入を見る</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div>
+        <div style="color: var(--text); font-weight: 600; margin-bottom: 4px;">any-console</div>
+        <div>MIT ライセンス · AI エージェント主導のワークフローのために</div>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/kt0319/any-console">GitHub</a>
+        <a href="https://github.com/kt0319/any-console/blob/main/LICENSE">ライセンス</a>
+        <a href="https://github.com/kt0319/any-console/issues">Issues</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<dialog class="image-lightbox" id="image-lightbox" aria-label="拡大したスクリーンショット">
+  <div class="image-lightbox-toolbar">
+    <p class="image-lightbox-caption" id="image-lightbox-caption"></p>
+    <div class="image-lightbox-actions">
+      <button type="button" id="image-lightbox-size" aria-pressed="false">元のサイズ</button>
+      <a id="image-lightbox-open" target="_blank" rel="noopener noreferrer">画像を開く</a>
+      <button type="button" id="image-lightbox-close" autofocus aria-label="拡大したスクリーンショットを閉じる">閉じる ×</button>
+    </div>
+  </div>
+  <div class="image-lightbox-stage" id="image-lightbox-stage">
+    <img id="image-lightbox-img" alt="">
+  </div>
+</dialog>
+
+<script>
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 8);
+  }, { passive: true });
+
+
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab').forEach(t => { t.classList.toggle('active', t === btn); t.setAttribute('aria-pressed', String(t === btn)); });
+      document.querySelectorAll('.setup-tab-panel').forEach(p => {
+        p.classList.toggle('active', p.dataset.panel === tab);
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const block = btn.closest('.code-block, .hero-install');
+      const codeEl = block.querySelector('code');
+      const text = (codeEl ? codeEl.innerText : block.innerText.replace(/^コピー\s*/, '')).trim();
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'コピーしました';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 1600);
+      });
+    });
+  });
+
+
+  const infoPillAnimation = document.getElementById('info-pill-animation');
+  const infoPillLink = document.getElementById('info-pill-image-link');
+  const infoPillToggle = document.getElementById('info-pill-toggle');
+  let infoPillPlaying = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function updateInfoPillAnimation() {
+    const src = infoPillPlaying ? '../img/demo-info-pill.webp' : '../img/demo-info-pill-still.webp';
+    infoPillAnimation.src = src;
+    infoPillLink.href = src;
+    infoPillToggle.textContent = infoPillPlaying ? 'アニメーションを止める' : 'アニメーションを再生';
+  }
+  updateInfoPillAnimation();
+  infoPillToggle.hidden = false;
+  infoPillToggle.addEventListener('click', () => {
+    infoPillPlaying = !infoPillPlaying;
+    updateInfoPillAnimation();
+  });
+
+  const lightbox = document.getElementById('image-lightbox');
+  const lightboxImage = document.getElementById('image-lightbox-img');
+  const lightboxCaption = document.getElementById('image-lightbox-caption');
+  const lightboxStage = document.getElementById('image-lightbox-stage');
+  const lightboxSize = document.getElementById('image-lightbox-size');
+  const lightboxOpen = document.getElementById('image-lightbox-open');
+  let lastImageLink;
+  function setOriginalSize(original) {
+    lightboxStage.classList.toggle('is-original', original);
+    lightboxSize.setAttribute('aria-pressed', String(original));
+    lightboxSize.textContent = original ? '画面に合わせる' : '元のサイズ';
+    lightboxStage.scrollTo(0, 0);
+  }
+  document.querySelectorAll('.image-zoom').forEach(link => {
+    link.addEventListener('click', event => {
+      if (typeof lightbox.showModal !== 'function' || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (lightbox.open) return;
+      lastImageLink = link;
+      const image = link.querySelector('img');
+      lightboxImage.src = image.currentSrc || link.href;
+      lightboxImage.alt = image.alt;
+      lightboxCaption.textContent = image.alt;
+      lightboxOpen.href = link.href;
+      setOriginalSize(false);
+      lightbox.showModal();
+    });
+  });
+  lightboxSize.addEventListener('click', () => setOriginalSize(lightboxSize.getAttribute('aria-pressed') !== 'true'));
+  document.getElementById('image-lightbox-close').addEventListener('click', () => lightbox.close());
+  lightbox.addEventListener('click', event => { if (event.target === lightbox) lightbox.close(); });
+  lightbox.addEventListener('close', () => {
+    lightboxImage.removeAttribute('src');
+    lightboxOpen.removeAttribute('href');
+    lastImageLink?.focus();
+  });
+</script>
+
+</body>
+</html>
