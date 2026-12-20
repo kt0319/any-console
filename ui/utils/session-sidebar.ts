@@ -118,22 +118,6 @@ export function orchestratorWorkspaceNames(
   return [...names];
 }
 
-/** 期限内の orchestrator トークンごとに、許可しているワークスペース名 → トークン名の一覧を返す。範囲の指定が無いトークンは含めない。 */
-export function orchestratorTokenNamesByWorkspace(
-  tokens: { scope?: string, name?: string, allowed_workspaces?: string[], expires_at?: number | null }[],
-  nowSec: number,
-): Record<string, string[]> {
-  const byWorkspace: Record<string, string[]> = {};
-  for (const token of tokens || []) {
-    if (token.scope !== "orchestrator" || !token.name) continue;
-    if (token.expires_at != null && token.expires_at <= nowSec) continue;
-    for (const workspace of token.allowed_workspaces || []) {
-      (byWorkspace[workspace] ??= []).push(token.name);
-    }
-  }
-  return byWorkspace;
-}
-
 /**
  * orchestrator が束ねるワークスペースを、セッションが無くても薄い行で出す。
  * 既にタブがある（worktree のタブを含む）ワークスペースと、除外指定（承認待ち行で出るもの）は出さない。

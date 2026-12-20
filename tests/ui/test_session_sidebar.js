@@ -10,7 +10,6 @@ import {
   sessionSidebarItems,
   pendingDispatchSidebarItems,
   orchestratorWorkspaceNames,
-  orchestratorTokenNamesByWorkspace,
   orchestratedWorkspaceSidebarItems,
   inactiveWorktreesByBase,
 } from "../../ui/utils/session-sidebar.ts";
@@ -384,19 +383,6 @@ describe("orchestratorWorkspaceNames", () => {
       { scope: "orchestrator", expires_at: 2000 },
     ], 1500);
     expect(names).toEqual(["app", "api", "web"]);
-  });
-});
-
-describe("orchestratorTokenNamesByWorkspace", () => {
-  it("期限内の orchestrator トークンの名前を、許可しているワークスペースごとに集める", () => {
-    const byWorkspace = orchestratorTokenNamesByWorkspace([
-      { scope: "orchestrator", name: "boss", allowed_workspaces: ["app", "api"], expires_at: 2000 },
-      { scope: "orchestrator", name: "boss2", allowed_workspaces: ["api"] },
-      { scope: "orchestrator", name: "old", allowed_workspaces: ["app"], expires_at: 1000 },
-      { scope: "direct", name: "cron", allowed_workspaces: ["app"] },
-      { scope: "orchestrator", name: "all", expires_at: 2000 },
-    ], 1500);
-    expect(byWorkspace).toEqual({ app: ["boss"], api: ["boss", "boss2"] });
   });
 });
 

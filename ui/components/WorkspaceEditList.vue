@@ -26,7 +26,7 @@
           <button type="button" class="settings-menu-item edit-workspace-row" @click="editWorkspace(item.ws)">
             <span v-html="renderIconStr(item.ws.icon || 'mdi-console', item.ws.icon_color, 18)"></span>
             <span class="edit-workspace-name">{{ item.ws.name }}</span>
-            <WorkspaceManagedKey :workspace="item.ws.name" />
+            <WorkspaceManagedKey :token-name="item.ws.orchestrator_token_name" />
           </button>
         </div>
       </template>

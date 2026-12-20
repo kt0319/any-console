@@ -1,29 +1,34 @@
 <template>
   <span
-    v-if="tokenNames.length"
-    class="mdi mdi-key-variant workspace-managed-key"
-    role="img"
+    v-if="tokenName"
+    class="workspace-manager-badge"
     :aria-label="label"
     :data-tooltip="label"
-  ></span>
+  >{{ t("workspaceRow.manager") }}</span>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
 import { t } from "../utils/i18n.ts";
-import { useOrchestratorWorkspaces } from "../composables/useOrchestratorWorkspaces.ts";
 
-const props = defineProps<{ workspace: string }>();
+const props = defineProps<{ tokenName?: string | null }>();
 
-const { tokenNamesByWorkspace } = useOrchestratorWorkspaces();
-const tokenNames = computed(() => tokenNamesByWorkspace.value[props.workspace] ?? []);
-const label = computed(() => t("workspaceRow.managedBy", { tokens: tokenNames.value.join(", ") }));
+const label = computed(() => t("workspaceRow.holdsToken", { token: props.tokenName ?? "" }));
 </script>
 
 <style scoped>
-.workspace-managed-key {
+.workspace-manager-badge {
   flex-shrink: 0;
-  font-size: 13px;
-  color: var(--accent);
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  opacity: 0.75;
+  vertical-align: middle;
 }
 </style>

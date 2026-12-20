@@ -46,6 +46,25 @@ pub async fn write_env_file(dir: &Path, entries: &[(&str, &str)]) -> Result<Path
     Ok(path)
 }
 
+/// `dir/.env` の `key` の値を返す。ファイルが無い・シンボリックリンク・キーが無い・値が空のときは None。
+pub fn read_env_value(dir: &Path, key: &str) -> Option<String> {
+    let path = dir.join(ENV_FILE_NAME);
+    if std::fs::symlink_metadata(&path)
+        .ok()?
+        .file_type()
+        .is_symlink()
+    {
+        return None;
+    }
+    let prefix = format!("{key}=");
+    std::fs::read_to_string(&path)
+        .ok()?
+        .lines()
+        .find_map(|line| line.strip_prefix(&prefix))
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
 /// `dir/<file_name>` が無いときだけ作る。既にあれば何もしない（利用者が編集した内容を壊さない）。作ったら true。
 pub fn write_file_if_missing(dir: &Path, file_name: &str, content: &str) -> Result<bool, String> {
     let path = dir.join(file_name);
@@ -151,6 +170,17 @@ mod tests {
             std::fs::read_to_string(dir.path().join(".gitignore")).unwrap(),
             ".env\n"
         );
+    }
+
+    #[test]
+    fn read_env_value_returns_the_value_for_the_key_only() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(read_env_value(dir.path(), "A"), None);
+        std::fs::write(dir.path().join(".env"), "A=1\nAB=2\nEMPTY=\n").unwrap();
+        assert_eq!(read_env_value(dir.path(), "A").as_deref(), Some("1"));
+        assert_eq!(read_env_value(dir.path(), "AB").as_deref(), Some("2"));
+        assert_eq!(read_env_value(dir.path(), "EMPTY"), None);
+        assert_eq!(read_env_value(dir.path(), "MISSING"), None);
     }
 
     #[test]

@@ -192,6 +192,21 @@ pub async fn list_workspaces(
         .collect();
     result.extend(dynamic_worktree_entries(&state.config, Some(&is_git_repo_map), true).await);
 
+    for item in result.iter_mut() {
+        if item.get("worktree").is_some_and(|w| !w.is_null()) {
+            continue;
+        }
+        let dir = expand_user_path(item["path"].as_str().unwrap_or(""));
+        let Some(raw_token) =
+            crate::env_file::read_env_value(&dir, crate::auth::ORCHESTRATOR_ENV_TOKEN_KEY)
+        else {
+            continue;
+        };
+        if let Some(name) = state.auth.orchestrator_token_name(&raw_token) {
+            item["orchestrator_token_name"] = json!(name);
+        }
+    }
+
     let git_dirs: Vec<PathBuf> = entries
         .values()
         .map(|e| expand_user_path(e.get("path").and_then(Value::as_str).unwrap_or("")))

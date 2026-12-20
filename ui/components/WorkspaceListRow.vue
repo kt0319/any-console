@@ -7,7 +7,7 @@
           <span class="ws-list-name">
             <span v-if="ws.worktree" class="mdi mdi-file-tree ws-list-wt-icon" :aria-label="t('workspaceRow.worktree')" :data-tooltip="t('workspaceRow.worktree')"></span>
             {{ ws.worktree ? workspaceDisplayName(ws) : ws.name }}
-            <WorkspaceManagedKey v-if="!ws.worktree" :workspace="ws.name" />
+            <WorkspaceManagedKey :token-name="ws.orchestrator_token_name" />
           </span>
           <span class="ws-list-branch">{{ ws.branch || '-' }}</span>
         </span>

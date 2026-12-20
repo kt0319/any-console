@@ -28,7 +28,7 @@ pub const API_TOKEN_SCOPE_ORCHESTRATOR: &str = "orchestrator";
 pub const DIRECT_TOKEN_DEFAULT_MAX_PER_DAY: u32 = 10;
 /// orchestrator のトークンを `.env` へ書くときのキー（司令塔のエージェントが読む）。
 const ORCHESTRATOR_ENV_URL_KEY: &str = "ANY_CONSOLE_URL";
-const ORCHESTRATOR_ENV_TOKEN_KEY: &str = "ANY_CONSOLE_TOKEN";
+pub const ORCHESTRATOR_ENV_TOKEN_KEY: &str = "ANY_CONSOLE_TOKEN";
 /// `max_per_day` がこの値のトークンは1日の実行回数に上限を設けない。
 pub const DIRECT_TOKEN_UNLIMITED_PER_DAY: u32 = 0;
 const DIRECT_TOKEN_MAX_ALLOWED_WORKSPACES: usize = 100;
@@ -481,6 +481,31 @@ impl Auth {
         self.save_api_tokens_unlocked(&filtered);
         tracing::info!("api token revoked id={token_id}");
         true
+    }
+
+    /// raw_token が、期限内の orchestrator トークンと一致すれば、その名前を返す（last_used は更新しない）。
+    pub fn orchestrator_token_name(&self, raw_token: &str) -> Option<String> {
+        if raw_token.is_empty() {
+            return None;
+        }
+        let expected = crate::devices::hash_secret(&self.data_dir, &self.devices, raw_token);
+        let now = now_epoch();
+        let _guard = self.auth_file_lock.lock().expect("auth_file lock poisoned");
+        self.load_api_tokens_unlocked().into_iter().find_map(|t| {
+            let stored = t.get("secret_hash").and_then(Value::as_str).unwrap_or("");
+            let is_orchestrator =
+                t.get("scope").and_then(Value::as_str) == Some(API_TOKEN_SCOPE_ORCHESTRATOR);
+            let expired = t
+                .get("expires_at")
+                .and_then(Value::as_i64)
+                .is_some_and(|expires_at| expires_at <= now);
+            (is_orchestrator && !expired && constant_time_eq(stored, &expected)).then(|| {
+                t.get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string()
+            })
+        })
     }
 
     /// raw_token がどれかの api_tokens エントリと一致すれば last_used を
@@ -1188,6 +1213,20 @@ mod tests {
         assert_eq!(stored.max_per_day, DIRECT_TOKEN_UNLIMITED_PER_DAY);
         assert_eq!(stored.allowed_workspaces, Some(workspaces));
         assert_eq!(stored.expires_at, None);
+    }
+
+    #[test]
+    fn orchestrator_token_name_matches_only_live_orchestrator_tokens() {
+        let dir = tempfile::tempdir().unwrap();
+        let auth = setup(&dir, "main-token");
+        let (meta, raw) = auth.create_orchestrator_api_token("boss", None);
+        let (_, direct_raw) = auth.create_direct_api_token("cron", &DirectTokenLimits::default());
+        assert_eq!(auth.orchestrator_token_name(&raw).as_deref(), Some("boss"));
+        assert_eq!(auth.orchestrator_token_name(&direct_raw), None);
+        assert_eq!(auth.orchestrator_token_name(""), None);
+        assert_eq!(auth.orchestrator_token_name("unknown"), None);
+        assert!(auth.revoke_api_token(meta["id"].as_str().unwrap()));
+        assert_eq!(auth.orchestrator_token_name(&raw), None);
     }
 
     #[test]
