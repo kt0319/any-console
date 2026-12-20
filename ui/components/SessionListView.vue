@@ -37,11 +37,6 @@
       </ul>
       <div v-else class="session-sidebar-empty">{{ t("sessionList.empty") }}</div>
 
-      <button type="button" class="session-sidebar-open-row" @click="openSessionView('SessionOpenHome')">
-        <span class="mdi mdi-plus session-sidebar-icon" aria-hidden="true"></span>
-        <span>{{ t("sessionList.openSession") }}</span>
-      </button>
-
       <!-- タブがまだ無いワークスペースの承認待ちdispatch。通常のセッション行と同じ見た目で、Pendingバッジと非アクティブ色だけで区別する。 -->
       <template v-if="pendingDispatchWorkspaces.length > 0">
         <ul class="session-sidebar-list session-sidebar-list-pending">
@@ -65,6 +60,11 @@
           @pill-open="onTablessPillOpen(o, $event)"
         />
       </ul>
+
+      <button type="button" class="session-sidebar-open-row" @click="openSessionView('SessionOpenHome')">
+        <span class="mdi mdi-plus session-sidebar-icon" aria-hidden="true"></span>
+        <span>{{ t("sessionList.openSession") }}</span>
+      </button>
     </div>
   </div>
 </template>
