@@ -14,7 +14,7 @@ import { usePrompt } from "./usePrompt.ts";
 import { splitRelativePath, resolveUploadTargetDir, formatUploadFailures, formatLargeUploadWarning, uploadTooLargeReason, type UploadFailure } from "../utils/file-upload-path.ts";
 import { basename, dirname } from "../utils/path.ts";
 import { joinEntryPath } from "../utils/file-browser.ts";
-import { workspaceFilesPath, terminalSessionFilesPath, terminalSessionMkdirPath, terminalSessionOpenPath, terminalSessionOpenPathUploadPath, terminalSessionRenamePath, terminalSessionUploadPath } from "../utils/endpoints.ts";
+import { workspaceFilesPath, terminalSessionFilesPath, terminalSessionMkdirPath, terminalSessionOpenPath, terminalSessionOpenPathMkdir, terminalSessionOpenPathUploadPath, terminalSessionRenamePath, terminalSessionUploadPath } from "../utils/endpoints.ts";
 
 type DroppedEntry = { file: File, relativePath: string };
 
@@ -85,9 +85,11 @@ export function useFileActions({ getCurrentPath, getFileContent, navigateToPath,
     const path = joinEntryPath(dir, name);
     const options = { errorMessage: t("files.createFolderFailed") };
     const text = t("files.created", { name });
-    const sessionId = getTerminalSessionId();
+    const openPathSessionId = getOpenPathSessionId();
+    const sessionId = openPathSessionId || getTerminalSessionId();
     if (sessionId) {
-      const { ok } = await apiPost(terminalSessionMkdirPath(sessionId), { path }, options);
+      const endpoint = openPathSessionId ? terminalSessionOpenPathMkdir(sessionId) : terminalSessionMkdirPath(sessionId);
+      const { ok } = await apiPost(endpoint, { path }, options);
       if (!ok) return;
       toast.success(text);
       await navigateToPath(dir);

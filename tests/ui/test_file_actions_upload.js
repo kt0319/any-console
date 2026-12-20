@@ -241,6 +241,32 @@ describe("useFileActions: 複数ファイルドロップの上書き衝突", () 
     expect(navigateToPath).toHaveBeenCalledWith("/srv/data");
   });
 
+  it("パスプレビューで開いたディレクトリのフォルダ作成は、open-path 用エンドポイントへ作成先の絶対パスを送り、同じ場所を開き直す", async () => {
+    useWorkspaceStore().selectedWorkspace = "";
+    const auth = useAuthStore();
+    auth.apiFetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
+    const navigateToPath = vi.fn();
+    const { createDirectory } = useFileActions({
+      getCurrentPath: () => "/srv/data",
+      getFileContent: () => null,
+      navigateToPath,
+      getOpenPathSessionId: () => "sess1",
+    });
+    const prompt = usePrompt();
+
+    const done = createDirectory();
+    for (let i = 0; i < 50 && !prompt.visible.value; i++) await new Promise((r) => setTimeout(r, 0));
+    prompt.value.value = "newdir";
+    prompt.onSubmit();
+    await done;
+
+    const [url, init] = auth.apiFetch.mock.calls[0];
+    expect(String(url)).toBe("/terminal/sessions/sess1/open-path/mkdir");
+    expect(init.body).toEqual({ path: "/srv/data/newdir" });
+    expect(toasts.map((t) => t.message)).toEqual(["Created newdir"]);
+    expect(navigateToPath).toHaveBeenCalledWith("/srv/data");
+  });
+
   it("ワークスペースもセッションも無ければ何もアップロードしない", async () => {
     useWorkspaceStore().selectedWorkspace = "";
     const auth = setupAuthFetch({});

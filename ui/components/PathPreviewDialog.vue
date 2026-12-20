@@ -85,8 +85,6 @@ import FileTextViewer from "./FileTextViewer.vue";
 import FileItem from "./FileItem.vue";
 import TerminalLinkSwitcher from "./TerminalLinkSwitcher.vue";
 import { useTerminalLinkNav } from "../composables/useTerminalLinkNav.ts";
-import { usePrompt } from "../composables/usePrompt.ts";
-import { useToast } from "../composables/useToast.ts";
 import { renderFileIcon } from "../utils/file-icon.ts";
 import { entrySizeText } from "../utils/file-browser.ts";
 import { formatRelativeTime } from "../utils/format.ts";
@@ -99,12 +97,10 @@ import { stepZoom } from "../utils/pinch-zoom.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { emit } from "../app-bridge.ts";
-import { terminalSessionOpenPath, terminalSessionOpenPathDownload, terminalSessionOpenPathMkdir } from "../utils/endpoints.ts";
+import { terminalSessionOpenPath, terminalSessionOpenPathDownload } from "../utils/endpoints.ts";
 import { imageSourceOf, withMediaUrl } from "../utils/media-preview.ts";
 
-const { apiGet, apiPost } = useApi();
-const { prompt } = usePrompt();
-const toast = useToast();
+const { apiGet } = useApi();
 const { downloadTerminalOpenedPath } = useWorkspaceFile();
 const terminalStore = useTerminalStore();
 const workspaceStore = useWorkspaceStore();
@@ -124,7 +120,7 @@ const dialogTitle = computed(() => (isDirectory.value ? t("files.previewDirector
 const parentPath = computed(() => path.value.replace(/\/[^/]*\/?$/, "") || "/");
 const isImage = computed(() => !!imageSourceOf(fileContent.value));
 
-const { uploadDroppedFiles } = useFileActions({
+const { uploadDroppedFiles, createDirectory } = useFileActions({
   getCurrentPath: () => path.value,
   getFileContent: () => fileContent.value,
   navigateToPath: openPath,
@@ -141,16 +137,6 @@ function download() {
 
 function childPath(name: string) {
   return `${path.value.replace(/\/$/, "")}/${name}`;
-}
-
-async function createDirectory() {
-  const name = (await prompt({ title: t("files.newFolder"), message: t("files.enterFolderName"), placeholder: t("files.folderNamePlaceholder") }))?.trim();
-  const dir = path.value;
-  if (!name || !dir) return;
-  const { ok } = await apiPost(terminalSessionOpenPathMkdir(sessionId.value), { path: childPath(name) }, { errorMessage: t("files.createFolderFailed") });
-  if (!ok) return;
-  toast.success(t("files.created", { name }));
-  await openPath(dir);
 }
 
 function openInFiles() {
