@@ -735,6 +735,27 @@ mod tests {
         listener.local_addr().unwrap().port()
     }
 
+    /// free_port で取った空きポートは、並列テストに先に使われると bind に失敗する（start_proxy は
+    /// 失敗を警告ログだけで返す）。登録されるまで別のポートで取り直す。
+    async fn start_proxy_on_free_port(state: &Arc<AppState>, target_port: u16) -> u16 {
+        for _ in 0..PROXY_BIND_RETRIES {
+            let proxy_port = free_port();
+            start_proxy(state, target_port, proxy_port).await;
+            if state
+                .preview
+                .proxies
+                .lock()
+                .unwrap()
+                .contains_key(&target_port)
+            {
+                return proxy_port;
+            }
+        }
+        panic!("preview proxy could not bind after {PROXY_BIND_RETRIES} attempts");
+    }
+
+    const PROXY_BIND_RETRIES: usize = 5;
+
     fn test_state() -> (Arc<AppState>, tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();
         let state = Arc::new(crate::state::test_app_state(dir.path(), "test-", 1000));
@@ -861,9 +882,7 @@ mod tests {
             }
         });
 
-        let proxy_port = free_port();
-        start_proxy(&state, up_port, proxy_port).await;
-        assert!(state.preview.proxies.lock().unwrap().contains_key(&up_port));
+        let proxy_port = start_proxy_on_free_port(&state, up_port).await;
 
         let mut client = TcpStream::connect(("127.0.0.1", proxy_port)).await.unwrap();
         client.write_all(b"hello").await.unwrap();
@@ -889,8 +908,7 @@ mod tests {
         let (state, _dir) = test_state();
         // free_port で予約だけして即座に閉じたポート = 誰も listen していない。
         let up_port = free_port();
-        let proxy_port = free_port();
-        start_proxy(&state, up_port, proxy_port).await;
+        let proxy_port = start_proxy_on_free_port(&state, up_port).await;
 
         let mut client = TcpStream::connect(("127.0.0.1", proxy_port)).await.unwrap();
         let mut buf = [0u8; 1];
@@ -914,9 +932,7 @@ mod tests {
     async fn reconcile_closes_proxy_no_longer_needed() {
         let (state, _dir) = test_state();
         let target = free_port();
-        let listen = free_port();
-        start_proxy(&state, target, listen).await;
-        assert!(state.preview.proxies.lock().unwrap().contains_key(&target));
+        start_proxy_on_free_port(&state, target).await;
 
         // detected から消える = 不要になった proxy として close される。
         state.preview.detected.lock().unwrap().clear();
