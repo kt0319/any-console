@@ -4,6 +4,9 @@
       <span class="mdi mdi-cellphone-cog" aria-hidden="true"></span>
       {{ t("display.deviceOnly") }}
     </div>
+    <div class="settings-category-head">
+      <span class="settings-category-title">{{ t("display.general") }}</span>
+    </div>
     <div class="settings-item">
       <label class="settings-item-label" for="display-language-select">{{ t("language.title") }}</label>
       <select id="display-language-select" class="form-input" :value="localePreference" @change="setLocalePreference(($event.target as HTMLSelectElement).value as LocalePreference)">
@@ -11,61 +14,6 @@
       </select>
       <span class="settings-note">{{ t("language.hint") }}</span>
     </div>
-    <div class="settings-item">
-      <span class="settings-item-label">{{ t("display.wideScreen") }}</span>
-      <span class="settings-note">{{ t("display.wideAppliesTo", { width: MOBILE_BREAKPOINT_PX }) }}</span>
-      <div class="display-settings-field">
-        <span class="display-settings-field-label">{{ t("display.tabBar") }}</span>
-        <div class="display-settings-radio-row">
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideTabPosition" value="top" /> {{ t("display.top") }}</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideTabPosition" value="bottom" /> {{ t("display.bottom") }}</label>
-        </div>
-      </div>
-      <DisplayToggleChoice v-model="layoutPrefs.wideTitleBarPosition" :label="t('display.titleBar')" :groups="TITLE_BAR_GROUPS" default-on="top" />
-      <DisplayToggleChoice v-model="layoutPrefs.wideKeyboardBarMode" :label="t('display.keyboardBar')" :groups="KEYBOARD_BAR_GROUPS" default-on="sidebar" />
-      <DisplayToggleChoice v-model="layoutPrefs.wideInfoPillMode" :label="t('display.infoPills')" :groups="INFO_PILL_GROUPS" default-on="float-top" />
-    </div>
-    <div class="settings-item">
-      <span class="settings-item-label">{{ t("display.narrowScreen") }}</span>
-      <span class="settings-note">{{ t("display.narrowAppliesTo", { width: MOBILE_BREAKPOINT_PX }) }}</span>
-      <div class="display-settings-field">
-        <span class="display-settings-field-label">{{ t("display.tabBar") }}</span>
-        <div class="display-settings-radio-row">
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowTabPosition" value="top" /> {{ t("display.top") }}</label>
-          <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowTabPosition" value="bottom" /> {{ t("display.bottom") }}</label>
-        </div>
-      </div>
-      <DisplayToggleChoice v-model="layoutPrefs.narrowTitleBarPosition" :label="t('display.titleBar')" :groups="TITLE_BAR_GROUPS" default-on="bottom" />
-      <div class="display-settings-field">
-        <label class="form-check-label display-settings-field-label">
-          <input type="checkbox" v-model="layoutPrefs.narrowKeyboardBar" />
-          {{ t("display.keyboardBar") }}
-        </label>
-      </div>
-      <DisplayToggleChoice v-model="layoutPrefs.narrowInfoPillMode" :label="t('display.infoPills')" :groups="INFO_PILL_GROUPS" default-on="float-bottom" />
-    </div>
-    <div v-if="!infoPillConfig.loaded" class="text-muted-center loading-dots">{{ t("common.loadingDots") }}</div>
-    <template v-else>
-      <div class="settings-item">
-        <span class="settings-item-label">{{ t("display.pills") }}</span>
-        <div class="display-settings-radio-row">
-          <label
-            v-for="item in orderedPillToggles"
-            :key="item.field"
-            class="form-check-label pill-toggle-label"
-            @mouseenter="activePillField = item.field"
-            @mouseleave="clearActivePillField(item.field)"
-            @focusin="activePillField = item.field"
-            @focusout="clearActivePillField(item.field)"
-          >
-            <input type="checkbox" :checked="getPillField(item.field)" @change="onPillToggle(item.field, ($event.target as HTMLInputElement).checked)" />
-            <span class="mdi" :class="item.icon"></span>
-            {{ item.label }}
-          </label>
-        </div>
-        <span class="settings-note pill-toggle-hint">{{ activePillNote || " " }}</span>
-      </div>
-    </template>
     <div class="settings-item">
       <label class="settings-item-label" for="display-sidebar-active-minutes">{{ t("display.sidebarActiveMinutes") }}</label>
       <input
@@ -79,6 +27,56 @@
         @change="onSidebarActiveMinutesChange($event.target as HTMLInputElement)"
       />
       <span class="settings-note">{{ t("display.sidebarActiveMinutesNote") }}</span>
+    </div>
+    <div class="settings-category-head">
+      <span class="settings-category-title">{{ t("display.wideScreen") }}</span>
+    </div>
+    <div class="settings-item">
+      <span class="settings-note">{{ t("display.wideAppliesTo", { width: MOBILE_BREAKPOINT_PX }) }}</span>
+      <div class="display-settings-with-preview">
+        <div class="display-settings-controls">
+        <div class="display-settings-field">
+          <span class="display-settings-field-label">{{ t("display.tabBar") }}</span>
+          <div class="display-settings-radio-row">
+            <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideTabPosition" value="top" /> {{ t("display.top") }}</label>
+            <label class="form-check-label"><input type="radio" v-model="layoutPrefs.wideTabPosition" value="bottom" /> {{ t("display.bottom") }}</label>
+          </div>
+        </div>
+        <DisplayToggleChoice v-model="layoutPrefs.wideTitleBarPosition" :label="t('display.titleBar')" :groups="TITLE_BAR_GROUPS" default-on="top" />
+        <DisplayToggleChoice v-model="layoutPrefs.wideKeyboardBarMode" :label="t('display.keyboardBar')" :groups="KEYBOARD_BAR_GROUPS" default-on="sidebar" />
+        <DisplayToggleChoice v-model="layoutPrefs.wideInfoPillMode" :label="t('display.infoPills')" :groups="INFO_PILL_GROUPS" default-on="float-top" />
+        </div>
+        <DisplayLayoutPreview :prefs="layoutPrefs" screen="wide" />
+      </div>
+    </div>
+    <div class="settings-category-head">
+      <span class="settings-category-title">{{ t("display.narrowScreen") }}</span>
+    </div>
+    <div class="settings-item">
+      <span class="settings-note">{{ t("display.narrowAppliesTo", { width: MOBILE_BREAKPOINT_PX }) }}</span>
+      <div class="display-settings-with-preview">
+        <div class="display-settings-controls">
+        <div class="display-settings-field">
+          <span class="display-settings-field-label">{{ t("display.tabBar") }}</span>
+          <div class="display-settings-radio-row">
+            <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowTabPosition" value="top" /> {{ t("display.top") }}</label>
+            <label class="form-check-label"><input type="radio" v-model="layoutPrefs.narrowTabPosition" value="bottom" /> {{ t("display.bottom") }}</label>
+          </div>
+        </div>
+        <DisplayToggleChoice v-model="layoutPrefs.narrowTitleBarPosition" :label="t('display.titleBar')" :groups="TITLE_BAR_GROUPS" default-on="bottom" />
+        <div class="display-settings-field">
+          <label class="form-check-label display-settings-field-label">
+            <input type="checkbox" v-model="layoutPrefs.narrowKeyboardBar" />
+            {{ t("display.keyboardBar") }}
+          </label>
+        </div>
+        <DisplayToggleChoice v-model="layoutPrefs.narrowInfoPillMode" :label="t('display.infoPills')" :groups="INFO_PILL_GROUPS" default-on="float-bottom" />
+        </div>
+        <DisplayLayoutPreview :prefs="layoutPrefs" screen="narrow" />
+      </div>
+    </div>
+    <div class="settings-category-head">
+      <span class="settings-category-title">{{ t("display.debug") }}</span>
     </div>
     <label class="settings-item settings-toggle">
       <input type="checkbox" v-model="debugMode" />
@@ -105,15 +103,14 @@
 <script setup lang="ts">
 import { t, useLocale, setLocalePreference, SUPPORTED_LOCALES, LOCALE_LABELS } from "../utils/i18n.ts";
 import type { LocalePreference } from "../utils/i18n.ts";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted } from "vue";
 import DisplayToggleChoice from "./DisplayToggleChoice.vue";
+import DisplayLayoutPreview from "./DisplayLayoutPreview.vue";
 import { useDebugMode, useDebugLevels } from "../composables/useDebugMode.ts";
 import { useLayoutPrefs } from "../composables/useLayoutPrefs.ts";
 import { DEFAULT_LAYOUT_PREFS, SIDEBAR_ACTIVE_MINUTES_MAX, SIDEBAR_ACTIVE_MINUTES_MIN, normalizeSidebarActiveMinutes } from "../utils/layout-prefs.ts";
 import { DEBUG_LEVELS, MOBILE_BREAKPOINT_PX } from "../utils/constants.ts";
 import { useModalView } from "../composables/useModalView.ts";
-import { useInfoPillConfigStore } from "../stores/info-pill-config.ts";
-import { INFO_PILLS } from "../utils/info-pills.ts";
 
 const POSITION_GROUP = { name: "position", options: [{ value: "top", get label() { return t("display.top"); } }, { value: "bottom", get label() { return t("display.bottom"); } }] };
 const TITLE_BAR_GROUPS = [POSITION_GROUP];
@@ -130,38 +127,6 @@ const languageOptions = computed<{ value: LocalePreference, label: string }[]>((
   { value: "auto", label: t("language.auto") },
   ...SUPPORTED_LOCALES.map((value) => ({ value, label: LOCALE_LABELS[value] })),
 ]);
-
-const infoPillConfig = useInfoPillConfigStore();
-if (!infoPillConfig.loaded) infoPillConfig.load();
-
-const pillToggles = computed(() => INFO_PILLS.map(({ key, label, note, peekIcon }) => ({ field: key, label, note, icon: peekIcon })));
-
-const orderedPillToggles = computed(() =>
-  infoPillConfig.order.map((field) => pillToggles.value.find((toggle) => toggle.field === field)).filter((toggle): toggle is (typeof pillToggles.value)[number] => !!toggle),
-);
-
-// mouseleave/focusout は表示中が自分のフィールドの時だけクリアする（hover→focus 移行で誤って消さないため）。
-// モバイルは hover/focus が効かないので onPillToggle でも立てる。
-const activePillField = ref<string | null>(null);
-const activePillNote = computed(() => pillToggles.value.find((toggle) => toggle.field === activePillField.value)?.note || "");
-
-function clearActivePillField(field: string) {
-  if (activePillField.value === field) activePillField.value = null;
-}
-
-function onPillToggle(field: string, checked: boolean) {
-  setPillField(field, checked);
-  activePillField.value = field;
-}
-
-function getPillField(field: string): boolean {
-  return (infoPillConfig as unknown as Record<string, boolean>)[field];
-}
-
-function setPillField(field: string, value: boolean) {
-  (infoPillConfig as unknown as Record<string, boolean>)[field] = value;
-  infoPillConfig.save();
-}
 
 function toggleLevel(level: string) {
   const next = new Set(debugLevels.value);
@@ -186,18 +151,40 @@ onMounted(() => { modalTitle!.value = t("settings.display"); });
 </script>
 
 <style scoped>
+/* 広い幅では、左に項目、図は行の真ん中、右は余白にする。 */
+.display-settings-with-preview {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 420px) 1fr;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.display-settings-controls {
+  min-width: 0;
+}
+
+.display-settings-with-preview > :deep(.layout-preview) {
+  grid-column: 2;
+  justify-self: center;
+}
+
+/* スマホの幅では、項目の幅を決めて、残りの中央に図を置く。 */
+@media (max-width: 520px) {
+  .display-settings-with-preview {
+    display: flex;
+  }
+
+  .display-settings-controls {
+    flex: 0 1 44%;
+  }
+
+  .display-settings-with-preview > :deep(.layout-preview) {
+    margin-inline: auto;
+  }
+}
+
 .display-settings-minutes-input {
   width: 120px;
-}
-
-.pill-toggle-label .mdi {
-  font-size: 16px;
-  color: var(--text-secondary);
-}
-
-.pill-toggle-hint {
-  display: block;
-  min-height: 1.4em;
 }
 
 .display-settings-device-note {
@@ -210,6 +197,26 @@ onMounted(() => { modalTitle!.value = t("settings.display"); });
 
 .display-settings-field {
   margin-top: 8px;
+}
+
+/* チェックとラジオを押しやすくする（行の高さと、選択肢どうしの間隔を広げ、つまみも大きくする）。 */
+.display-settings-field :deep(.form-check-label) {
+  min-height: 36px;
+  padding: 4px 0;
+  white-space: normal;
+  flex-shrink: 1;
+}
+
+.display-settings-field :deep(.display-settings-radio-row) {
+  gap: 20px;
+}
+
+.display-settings-field :deep(input[type="checkbox"]),
+.display-settings-field :deep(input[type="radio"]) {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
 }
 
 .display-settings-field :deep(.display-settings-choices) {
@@ -226,7 +233,7 @@ onMounted(() => { modalTitle!.value = t("settings.display"); });
 
 .display-settings-level-list {
   display: flex;
-  gap: 12px;
+  gap: 20px;
   margin-top: 4px;
 }
 
@@ -234,6 +241,8 @@ onMounted(() => { modalTitle!.value = t("settings.display"); });
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 36px;
+  padding: 4px 0;
   cursor: pointer;
   font-size: 13px;
 }

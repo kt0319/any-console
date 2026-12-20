@@ -35,7 +35,7 @@ export const DEFAULT_LAYOUT_PREFS: LayoutPrefs = {
   // 旧挙動の「タブバー位置にpillが追従」と同じ見た目を保つ
   narrowInfoPillMode: "float-bottom",
   wideInfoPillMode: "float-top",
-  sidebarActiveMinutes: 5,
+  sidebarActiveMinutes: 30,
 };
 
 function normalizeTabPosition(value: unknown, fallback: TabPosition): TabPosition {

@@ -134,7 +134,7 @@ describe("normalizeSidebarActiveMinutes", () => {
     expect(normalizeSidebarActiveMinutes("10", 5)).toBe(5);
   });
 
-  it("未保存の既定値は5分", () => {
-    expect(normalizeLayoutPrefs(null).sidebarActiveMinutes).toBe(5);
+  it("未保存の既定値は30分", () => {
+    expect(normalizeLayoutPrefs(null).sidebarActiveMinutes).toBe(30);
   });
 });
