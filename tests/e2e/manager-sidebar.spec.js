@@ -49,6 +49,41 @@ test.describe("管理トークンの範囲のワークスペースのサイド�
 
     fs.writeFileSync(path.join(managedWorkspace.dir, "README.md"), "# e2e\nchanged\nagain\n");
     await expect(tablessRow).toBeVisible({ timeout: 20_000 });
+
+    // 出た直後は、その変化をピークで見せ、終わるとピルに戻る。ブランチ横に常時の数字は出さない。
+    const peek = tablessRow.locator(".pill-peek-wide");
+    await expect(peek).toContainText("+", { timeout: 3000 });
+    await expect(tablessRow.locator(".session-sidebar-branch-name + .session-sidebar-numstat")).toHaveCount(0);
+    await expect(peek).toBeHidden({ timeout: 8000 });
+    await expect(tablessRow.locator(".pill-numstat-btn")).toBeVisible();
+  });
+
+  test("タブの無い管理の行にも、開いていない worktree のボタンが出て、開くと worktree の行が並ぶ", async ({ page, request }) => {
+    const token = loadToken();
+    const branch = "feature/e2e-sidebar-wt";
+    const created = await request.post(`${BASE_URL}/workspaces/${encodeURIComponent(managedWorkspace.name)}/worktrees`, {
+      headers: bearerHeaders(token),
+      data: { branch, create_branch: true },
+    });
+    expect(created.ok()).toBeTruthy();
+    const res = await page.request.post("/run", { data: { job: "terminal", workspace: managerWorkspace.name } });
+    expect(res.ok()).toBeTruthy();
+    await page.goto("/");
+    await expect(page.locator(".tab-btn", { hasText: managerWorkspace.name })).toBeVisible({ timeout: 15_000 });
+    const list = page.locator(".session-sidebar-list >> visible=true").first();
+    if (!(await list.count())) await page.locator(".mdi-menu >> visible=true").first().click();
+    await expect(list).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(3000);
+    fs.writeFileSync(path.join(managedWorkspace.dir, "README.md"), "# e2e\nwt\n");
+
+    const baseRow = page.locator(".session-sidebar-li-tabless:not(.session-compact) >> visible=true", { hasText: managedWorkspace.name });
+    await expect(baseRow).toBeVisible({ timeout: 20_000 });
+    const toggle = baseRow.locator(".session-inactive-wt-toggle");
+    await expect(toggle).toContainText("1");
+    await toggle.click();
+    await expect(page.locator(".session-sidebar-li-tabless.session-compact >> visible=true")).toHaveCount(1);
+    await toggle.click();
+    await expect(page.locator(".session-sidebar-li-tabless.session-compact >> visible=true")).toHaveCount(0);
   });
 
   test("範囲が空のトークンなら、範囲外に見えるワークスペースの変化も出る", async ({ page, request }) => {

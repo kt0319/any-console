@@ -1,6 +1,6 @@
 <template>
   <div ref="rootEl" class="session-pill-bar">
-    <SessionRowMeta :item="item" :compact="compact" />
+    <slot name="meta"><SessionRowMeta :item="item" :compact="compact" /></slot>
     <span class="session-sidebar-pills-row">
       <Transition name="pill-fade" mode="out-in">
         <PillPeek

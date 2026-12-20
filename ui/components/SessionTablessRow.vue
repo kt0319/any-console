@@ -4,52 +4,75 @@
       <button type="button" class="session-sidebar-item">
         <SessionRowContent :item="item" dim />
       </button>
+      <SessionInactiveWorktreeToggle v-if="inactiveCount > 0" :count="inactiveCount" :expanded="inactiveExpanded" @toggle="emit('toggleInactive')" />
     </span>
     <span class="session-sidebar-row2" @click="emit('open')">
-      <button v-if="compact" type="button" class="session-sidebar-item" :aria-label="t('sessionRow.openWorkspace', { name: item.workspace })">
-        <SessionRowMeta :item="item" />
-      </button>
-      <SessionRowMeta v-else :item="item" />
-      <span class="session-sidebar-pills-row">
-        <InfoPillRow
-          class="session-sidebar-pills"
-          :tab="{ workspace: item.workspace, wsIcon: item.wsIcon }"
-          :max-width="PILL_MAX_WIDTH_UNLIMITED_PX"
-          v-bind="buildInfoPillRowProps(item as unknown as PillFields, item.isWorktree)"
-          @open="emit('pillOpen', $event)"
-        />
-        <button
-          v-if="removable"
-          type="button"
-          class="pill-close-btn pill-tab-close-btn"
-          :aria-label="t('workspaceRow.removeWorktree')"
-          :data-tooltip="t('workspaceRow.removeWorktree')"
-          @click.stop="emit('remove')"
-        ><span class="mdi mdi-close"></span></button>
-      </span>
+      <SessionPillBar :item="item" :tab="tab" :peek="peek" :compact="compact" @open="emit('pillOpen', $event)">
+        <template v-if="compact" #meta>
+          <button type="button" class="session-sidebar-item" :aria-label="t('sessionRow.openWorkspace', { name: item.workspace })">
+            <SessionRowMeta :item="item" />
+          </button>
+        </template>
+        <template #actions>
+          <button
+            v-if="removable"
+            type="button"
+            class="pill-close-btn pill-tab-close-btn"
+            :aria-label="t('workspaceRow.removeWorktree')"
+            :data-tooltip="t('workspaceRow.removeWorktree')"
+            @click.stop="emit('remove')"
+          ><span class="mdi mdi-close"></span></button>
+        </template>
+      </SessionPillBar>
     </span>
   </li>
 </template>
 
 <script setup lang="ts">
 import { t } from "../utils/i18n.ts";
-import type { PropType } from "vue";
-import InfoPillRow from "./InfoPillRow.vue";
+import { computed, onMounted, type PropType } from "vue";
+import SessionPillBar from "./SessionPillBar.vue";
 import SessionRowContent from "./SessionRowContent.vue";
+import SessionInactiveWorktreeToggle from "./SessionInactiveWorktreeToggle.vue";
 import SessionRowMeta from "./SessionRowMeta.vue";
-import { PILL_MAX_WIDTH_UNLIMITED_PX } from "../utils/constants.ts";
-import { buildInfoPillRowProps, type PillFields } from "../utils/pill-fields.ts";
+import { usePeekPills } from "../composables/usePeekPills.ts";
+import { PILL_PEEK_DURATION_MS } from "../utils/constants.ts";
+import { buildPeekFields, type PillFields } from "../utils/pill-fields.ts";
 import type { tablessSidebarItem } from "../utils/session-sidebar.ts";
 
-defineProps({
+const props = defineProps({
   item: { type: Object as PropType<ReturnType<typeof tablessSidebarItem>>, required: true },
   // ベースの下に出す worktree は、開いた後の行（名前の行を省いた1行）と高さを揃える。
   compact: { type: Boolean, default: false },
   // 開いていない worktree の行だけに削除ボタンを出す（承認待ち dispatch の行は削除対象ではない）。
   removable: { type: Boolean, default: false },
+  // この行が「変化があったから出た」行の、変化の時刻（ms）。出た直後だけ、その変化をピークで見せる（行が現れた時点では、比較の基準が新しい値になっていて、通常の検出では出ないため）。
+  changedAt: { type: Number, default: undefined },
+  // このワークスペースの、開いていない worktree の件数と開閉（0 ならボタンを出さない）。
+  inactiveCount: { type: Number, default: 0 },
+  inactiveExpanded: { type: Boolean, default: false },
 });
 
-const emit = defineEmits<{ open: []; pillOpen: [key: string]; remove: [] }>();
+const emit = defineEmits<{ open: []; pillOpen: [key: string]; remove: []; toggleInactive: [] }>();
+
+const tab = computed(() => ({ workspace: props.item.workspace, wsIcon: props.item.wsIcon, sessionId: null }));
+const peekFields = computed(() => buildPeekFields(tab.value, props.item as unknown as PillFields));
+const peek = usePeekPills({
+  peekFields,
+  paneWorkspace: computed(() => (props.item.wsResolved ? { last_commit_message: props.item.lastCommitMessage } : undefined)),
+  sessionId: () => null,
+  workspaceKey: () => props.item.workspace,
+  prsByWorkspace: computed(() => ({})),
+  runsByWorkspace: computed(() => ({})),
+  devServerEntry: computed(() => props.item.devServerEntry),
+  ahead: computed(() => props.item.ahead),
+  behind: computed(() => props.item.behind),
+});
+
+onMounted(() => {
+  if (props.changedAt === undefined || Date.now() - props.changedAt >= PILL_PEEK_DURATION_MS) return;
+  peek.triggerPeek(props.item.dirty ? "changes" : "branch");
+});
 </script>
 
 <style scoped>

@@ -6,7 +6,8 @@ import { LS_PREFIX_WS_META } from "../utils/constants.ts";
 import { safeJsonLoad, safeJsonSave } from "../utils/storage.ts";
 import { emit } from "../app-bridge.ts";
 import { buildActionResult } from "../utils/git-remote.ts";
-import { findAddedWorktrees, worktreeBranchLabel } from "../utils/worktree.ts";
+import { findAddedWorktrees, worktreeBranchLabel, WORKTREE_ICON } from "../utils/worktree.ts";
+import { t } from "../utils/i18n.ts";
 
 const STATUS_CACHE_KEY = LS_PREFIX_WS_META + "status_cache";
 const STATUS_CACHE_FIELDS = ["last_commit_message", "branch"];
@@ -55,7 +56,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     for (const added of findAddedWorktrees(previous, data)) {
       emit("git:actionResult", {
         wsName: added.worktree_base,
-        result: buildActionResult("Worktree created", worktreeBranchLabel(added.worktree_branch || added.branch)),
+        result: buildActionResult(t("worktree.created"), worktreeBranchLabel(added.worktree_branch || added.branch), WORKTREE_ICON),
       });
     }
   }

@@ -213,6 +213,7 @@ export function usePillPeek({
   });
 
   return {
+    triggerPeek,
     peekingKey,
     peekDurationMs,
     branchPushCount,

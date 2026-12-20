@@ -17,10 +17,6 @@
         :aria-hidden="item.isWorktree ? undefined : 'true'"
       ></span>{{ item.branch }}
     </span>
-    <span v-if="item.dirty" class="session-sidebar-numstat" :aria-label="t('sessionRow.numstat', { added: item.insertions ?? 0, deleted: item.deletions ?? 0 })">
-      <span class="numstat-added">+{{ item.insertions ?? 0 }}</span>
-      <span class="numstat-deleted">-{{ item.deletions ?? 0 }}</span>
-    </span>
     <span v-if="compact && item.phraseNotify" class="mdi mdi-bell-ring-outline session-sidebar-meta-notify" :aria-label="t('sessionRow.phraseDetected')"></span>
   </span>
 </template>
@@ -73,13 +69,6 @@ const isPending = computed(() => props.item.agent?.className === "agent-state-di
   font-size: 18px;
 }
 
-.session-sidebar-numstat {
-  display: inline-flex;
-  gap: 4px;
-  flex-shrink: 0;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
 
 /* タブがまだ無いワークスペースの承認待ちdispatch行専用（SessionListView.vue、
    実際のエージェント状態ではないが同じバッジ見た目を流用する）。 */

@@ -87,7 +87,8 @@ describe("workspace store: fetchWorkspaces の worktree 追加検知", () => {
     expect(emitted).toHaveLength(1);
     expect(emitted[0][0]).toBe("git:actionResult");
     expect(emitted[0][1].wsName).toBe("proj");
-    expect(emitted[0][1].result.headline ?? JSON.stringify(emitted[0][1].result)).toContain("Worktree created");
+    expect(emitted[0][1].result.headline).toBe("Worktree created");
+    expect(emitted[0][1].result.icon).toBe("mdi-file-tree");
   });
 
   it("初回取得（前回が空）では出さない", async () => {

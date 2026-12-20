@@ -40,25 +40,56 @@
       <!-- タブがまだ無いワークスペースの承認待ちdispatch。通常のセッション行と同じ見た目で、Pendingバッジと非アクティブ色だけで区別する。 -->
       <template v-if="pendingDispatchWorkspaces.length > 0">
         <ul class="session-sidebar-list session-sidebar-list-pending">
-        <SessionTablessRow
-          v-for="p in pendingDispatchWorkspaces"
-          :key="p.workspace"
-          :item="p"
-          @open="onOpenPendingDispatch(p)"
-          @pill-open="onTablessPillOpen(p, $event)"
-        />
+        <template v-for="p in pendingDispatchWorkspaces" :key="p.workspace">
+          <SessionTablessRow
+            :item="p"
+            :inactive-count="worktreesOf(p.workspace).length"
+            :inactive-expanded="expandedInactiveBases.has(p.workspace)"
+            @toggle-inactive="toggleInactiveBase(p.workspace)"
+            @open="onOpenPendingDispatch(p)"
+            @pill-open="onTablessPillOpen(p, $event)"
+          />
+          <template v-if="expandedInactiveBases.has(p.workspace)">
+            <SessionTablessRow
+              v-for="wt in worktreeRowsOf(p.workspace)"
+              :key="wt.workspace"
+              :item="wt"
+              compact
+              removable
+              @open="onOpenInactiveWorktree(wt.workspace)"
+              @remove="onRemoveInactiveWorktree(wt.workspace)"
+              @pill-open="onTablessPillOpen(wt, $event)"
+            />
+          </template>
+        </template>
         </ul>
       </template>
 
       <!-- manager トークンの範囲内で、最近動いたセッションの無いワークスペース。承認待ち行と同じ薄い見た目で、押すと開く。 -->
       <ul v-if="managedWorkspaces.length > 0" class="session-sidebar-list session-sidebar-list-pending">
-        <SessionTablessRow
-          v-for="o in managedWorkspaces"
-          :key="o.workspace"
-          :item="o"
-          @open="onOpenInactiveWorktree(o.workspace)"
-          @pill-open="onTablessPillOpen(o, $event)"
-        />
+        <template v-for="o in managedWorkspaces" :key="o.workspace">
+          <SessionTablessRow
+            :item="o"
+            :changed-at="managedWorkspaceChangedAt(o.workspace)"
+            :inactive-count="worktreesOf(o.workspace).length"
+            :inactive-expanded="expandedInactiveBases.has(o.workspace)"
+            @toggle-inactive="toggleInactiveBase(o.workspace)"
+            @open="onOpenInactiveWorktree(o.workspace)"
+            @pill-open="onTablessPillOpen(o, $event)"
+          />
+          <template v-if="expandedInactiveBases.has(o.workspace)">
+            <SessionTablessRow
+              v-for="wt in worktreeRowsOf(o.workspace)"
+              :key="wt.workspace"
+              :item="wt"
+              compact
+              removable
+              @open="onOpenInactiveWorktree(wt.workspace)"
+              @remove="onRemoveInactiveWorktree(wt.workspace)"
+              @pill-open="onTablessPillOpen(wt, $event)"
+            />
+          </template>
+        </template>
       </ul>
 
       <button type="button" class="session-sidebar-open-row" @click="openSessionView('SessionOpenHome')">
@@ -82,7 +113,7 @@ import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
 import { useDockerContainers } from "../composables/useDockerContainers.ts";
 import { useDispatchQueue } from "../composables/useDispatchQueue.ts";
 import { useManagerWorkspaces } from "../composables/useManagerWorkspaces.ts";
-import { useRecentlyActiveManagedWorkspaces } from "../composables/useManagedWorkspaceActivity.ts";
+import { managedWorkspaceChangedAt, useRecentlyActiveManagedWorkspaces } from "../composables/useManagedWorkspaceActivity.ts";
 import { useSessionListOverlay } from "../composables/useSessionListOverlay.ts";
 import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useInfoPillActions } from "../composables/useInfoPillActions.ts";
@@ -274,6 +305,19 @@ function isInactiveExpanded(idx: number): boolean {
 
 function toggleInactive(idx: number) {
   const base = baseOfRow(idx);
+  if (!expandedInactiveBases.delete(base)) expandedInactiveBases.add(base);
+}
+
+// タブの無い行（承認待ち・管理）には、そのワークスペースの worktree が全部「開いていない」ので、そのまま並べる。
+function worktreesOf(base: string) {
+  return workspaceStore.allWorkspaces.filter((w) => w.worktree && w.worktree_base === base);
+}
+
+function worktreeRowsOf(base: string): TablessItem[] {
+  return worktreesOf(base).map((ws) => tablessSidebarItem(ws.name, workspaceStore.allWorkspaces, pillContext()));
+}
+
+function toggleInactiveBase(base: string) {
   if (!expandedInactiveBases.delete(base)) expandedInactiveBases.add(base);
 }
 

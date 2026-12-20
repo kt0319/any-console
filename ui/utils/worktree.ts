@@ -1,5 +1,8 @@
 import { t, tp } from "./i18n.ts";
 
+/** worktree を表すアイコン（Material Design Icons）。 */
+export const WORKTREE_ICON = "mdi-file-tree";
+
 /** worktree のブランチ名を単独表示用に返す（未指定なら空文字）。 */
 export function worktreeBranchLabel(branch?: string): string {
   return branch || "";

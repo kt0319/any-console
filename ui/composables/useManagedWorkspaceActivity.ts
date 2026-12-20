@@ -41,6 +41,11 @@ export function observeManagedWorkspaceActivity() {
   onBeforeUnmount(() => clearInterval(timer));
 }
 
+/** ワークスペースが最後に動いた時刻（ms）。動いていなければ undefined。 */
+export function managedWorkspaceChangedAt(name: string): number | undefined {
+  return state.value.changedAt.get(name);
+}
+
 export function useRecentlyActiveManagedWorkspaces() {
   return computed(() => recentlyActiveWorkspaceNames(state.value, now.value, MANAGED_ACTIVITY_VISIBLE_MS));
 }

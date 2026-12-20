@@ -10,6 +10,8 @@ export interface RemoteResult {
   kind: RemoteResultKind;
   headline: string;
   detail: string;
+  // 指定があれば、headline の文字の代わりにこのアイコンを出す（headline は読み上げ用に残す）。
+  icon?: string;
 }
 
 const PAST_TENSE_KEY = { Pull: "remote.pulled", Push: "remote.pushed", "Push (set upstream)": "remote.pushed" } as const satisfies Record<RemoteLabel, MessageKey>;
@@ -39,6 +41,6 @@ export function buildRemoteResult(
 }
 
 /** push/pull以外のgit操作（commit/stash/fetch）の完了をbranch peekに出すための結果。 */
-export function buildActionResult(headline: string, detail = ""): RemoteResult {
-  return { kind: "none", headline, detail };
+export function buildActionResult(headline: string, detail = "", icon?: string): RemoteResult {
+  return { kind: "none", headline, detail, ...(icon ? { icon } : {}) };
 }
