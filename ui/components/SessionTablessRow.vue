@@ -44,7 +44,7 @@ const props = defineProps({
   item: { type: Object as PropType<ReturnType<typeof tablessSidebarItem>>, required: true },
   // ベースの下に出す worktree は、開いた後の行（名前の行を省いた1行）と高さを揃える。
   compact: { type: Boolean, default: false },
-  // 開いていない worktree の行だけに削除ボタンを出す（承認待ち dispatch の行は削除対象ではない）。
+  // 開いていない worktree の行だけに削除ボタンを出す（ベースのワークスペースの行は削除対象ではない）。
   removable: { type: Boolean, default: false },
   // この行が「変化があったから出た」行の、変化の時刻（ms）。出た直後だけ、その変化をピークで見せる（行が現れた時点では、比較の基準が新しい値になっていて、通常の検出では出ないため）。
   changedAt: { type: Number, default: undefined },

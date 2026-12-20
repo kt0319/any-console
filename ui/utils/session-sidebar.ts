@@ -66,25 +66,7 @@ export function sessionSidebarItems(
   return rows;
 }
 
-/** タブが無いワークスペースの承認待ち dispatch を、セッション行と同じピル情報で出す行データ。 */
-export function pendingDispatchSidebarItems(
-  workspaces: any[],
-  openTabWorkspaceNames: Set<string>,
-  ctx: Parameters<typeof sessionSidebarItems>[2] = {},
-) {
-  const { dispatchQueue = [] } = ctx;
-  const names = new Set<string>();
-  for (const item of dispatchQueue) {
-    const wsName = dispatchWorkspaceLabel(item.request);
-    if (wsName && !openTabWorkspaceNames.has(wsName)) names.add(wsName);
-  }
-  return Array.from(names).map((wsName) => ({
-    ...tablessSidebarItem(wsName, workspaces, ctx),
-    agent: { icon: "mdi-inbox-arrow-down-outline", label: "Pending", className: "agent-state-dispatch-pending" },
-  }));
-}
-
-/** タブを持たないワークスペースの行データ（承認待ち dispatch と、開いていない worktree で共通）。 */
+/** タブを持たないワークスペースの行データ（最近動いたワークスペースと、開いていない worktree で共通）。 */
 export function tablessSidebarItem(
   wsName: string,
   workspaces: any[],
@@ -106,13 +88,12 @@ export function tablessSidebarItem(
 
 /**
  * 最近動いたワークスペースを、セッションが無くても薄い行で出す。
- * 既にタブがある（worktree のタブを含む）ワークスペースと、除外指定（承認待ち行で出るもの）は出さない。
+ * 既にタブがある（worktree のタブを含む）ワークスペースは出さない。
  */
 export function activeWorkspaceSidebarItems(
   workspaces: any[],
   names: string[],
   openTabWorkspaceNames: Set<string>,
-  excludeNames: Set<string>,
   ctx: Parameters<typeof sessionSidebarItems>[2] = {},
 ) {
   const openBases = new Set([...openTabWorkspaceNames].map((name) => baseWorkspaceName(name)));
@@ -122,7 +103,7 @@ export function activeWorkspaceSidebarItems(
     const ws = (workspaces || []).find((w) => w.name === name && !w.worktree);
     if (!ws || seen.has(ws.name)) continue;
     seen.add(ws.name);
-    if (openBases.has(ws.name) || excludeNames.has(ws.name)) continue;
+    if (openBases.has(ws.name)) continue;
     rows.push(tablessSidebarItem(ws.name, workspaces, ctx));
   }
   return rows;

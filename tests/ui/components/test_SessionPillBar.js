@@ -35,14 +35,6 @@ function mountBar(peek, agent = { icon: "mdi-autorenew", label: "Working", class
 }
 
 describe("SessionPillBar", () => {
-  it("承認待ちdispatch（Pending）の時だけブランチアイコンを状態アイコンに置き換える", () => {
-    const pending = { icon: "mdi-inbox-arrow-down-outline", label: "Pending", className: "agent-state-dispatch-pending" };
-    const wrapper = mountBar(makePeek(), pending);
-    expect(wrapper.find(".session-sidebar-agent").attributes("aria-label")).toBe("Pending");
-    expect(wrapper.find(".session-sidebar-branch-name .mdi-source-branch").exists()).toBe(false);
-    wrapper.unmount();
-  });
-
   it("左にブランチ名、右にピルと操作ボタンを出す（エージェント状態ではアイコンを変えない）", async () => {
     const wrapper = mountBar(makePeek());
     expect(wrapper.find(".session-sidebar-branch-name").text()).toBe("feature/x");

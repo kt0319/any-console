@@ -8,7 +8,6 @@ import {
   agentStateDescriptor,
   resolveAgentBadgeState,
   sessionSidebarItems,
-  pendingDispatchSidebarItems,
   activeWorkspaceSidebarItems,
   inactiveWorktreesByBase,
 } from "../../ui/utils/session-sidebar.ts";
@@ -277,59 +276,6 @@ describe("sessionSidebarItems: Info Pills用データ（PR/Actions/Dev Server/Di
   });
 });
 
-describe("pendingDispatchSidebarItems", () => {
-  const workspaces = [
-    { name: "app", branch: "main", is_git_repo: true, clean: false, ahead: 1, changed_files: 2 },
-    { name: "wt", branch: "feat/x", worktree: true, worktree_base: "app", worktree_branch: "feat/x" },
-  ];
-
-  it("タブが開いていないワークスペースだけをワークスペース単位でまとめる", () => {
-    const items = pendingDispatchSidebarItems(workspaces, new Set(["already-open"]), {
-      dispatchQueue: [
-        { request: { workspace: "app" } },
-        { request: { workspace: "app" } },
-        { request: { workspace: "already-open" } },
-      ],
-    });
-    expect(items).toHaveLength(1);
-    expect(items[0].workspace).toBe("app");
-    expect(items[0].dispatchCount).toBe(2);
-  });
-
-  it("sessionSidebarItemsと同じくgit/PR/Actions/DevServerの各ピル用フィールドを持つ", () => {
-    const items = pendingDispatchSidebarItems(workspaces, new Set(), {
-      dispatchQueue: [{ request: { workspace: "app" } }],
-      prsByWorkspace: { app: [{ headRefName: "main", number: 1, title: "fix" }] },
-      previewPorts: [{ workspace: "app", proxy_port: 3000 }],
-    });
-    const app = items.find((i) => i.workspace === "app");
-    expect(app.isGitRepo).toBe(true);
-    expect(app.branch).toBe("main");
-    expect(app.dirty).toBe(true);
-    expect(app.ahead).toBe(1);
-    expect(app.hasPr).toBe(true);
-    expect(app.hasDevServer).toBe(true);
-    expect(app.agent).toEqual({ icon: "mdi-inbox-arrow-down-outline", label: "Pending", className: "agent-state-dispatch-pending" });
-  });
-
-  it("worktreeはベース名のみのラベルになる", () => {
-    const items = pendingDispatchSidebarItems(workspaces, new Set(), {
-      dispatchQueue: [{ request: { workspace: "wt" } }],
-    });
-    expect(items[0].label).toBe("app");
-    expect(items[0].branch).toBe("feat/x");
-    expect(items[0].isWorktree).toBe(true);
-  });
-
-  it("該当ワークスペースが未登録でもワークスペース名をラベルに使う", () => {
-    const items = pendingDispatchSidebarItems([], new Set(), {
-      dispatchQueue: [{ request: { workspace: "unknown-ws" } }],
-    });
-    expect(items[0].label).toBe("unknown-ws");
-    expect(items[0].wsIcon).toBeNull();
-  });
-});
-
 describe("inactiveWorktreesByBase", () => {
   const workspaces = [
     { name: "app" },
@@ -379,13 +325,19 @@ describe("activeWorkspaceSidebarItems", () => {
     { name: "wt", branch: "feat/x", worktree: true, worktree_base: "app", worktree_branch: "feat/x" },
   ];
 
-  it("タブも承認待ち行も無い、実在するベースのワークスペースだけを出す", () => {
-    const items = activeWorkspaceSidebarItems(workspaces, ["app", "api", "missing", "wt"], new Set(), new Set());
+  it("タブが無い、実在するベースのワークスペースだけを出す", () => {
+    const items = activeWorkspaceSidebarItems(workspaces, ["app", "api", "missing", "wt"], new Set());
     expect(items.map((i) => i.workspace)).toEqual(["app", "api"]);
   });
 
-  it("worktree のタブが開いているベースと、承認待ち行で出るワークスペースは出さない", () => {
-    const items = activeWorkspaceSidebarItems(workspaces, ["app", "api"], new Set(["app:feat/x"]), new Set(["api"]));
-    expect(items).toEqual([]);
+  it("worktree のタブが開いているベースは出さず、ほかのワークスペースは出す", () => {
+    const items = activeWorkspaceSidebarItems(workspaces, ["app", "api"], new Set(["app:feat/x"]));
+    expect(items.map((i) => i.workspace)).toEqual(["api"]);
+  });
+
+  it("承認待ちの dispatch があっても、行のブランチアイコンや状態を、dispatch に置き換えない", () => {
+    const dispatchQueue = [{ id: "d1", request: { workspace: "app" } }];
+    const [row] = activeWorkspaceSidebarItems(workspaces, ["app"], new Set(), { dispatchQueue });
+    expect(row.agent).toBeNull();
   });
 });

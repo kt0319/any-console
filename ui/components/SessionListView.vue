@@ -37,35 +37,7 @@
       </ul>
       <div v-else class="session-sidebar-empty">{{ t("sessionList.empty") }}</div>
 
-      <!-- タブがまだ無いワークスペースの承認待ちdispatch。通常のセッション行と同じ見た目で、Pendingバッジと非アクティブ色だけで区別する。 -->
-      <template v-if="pendingDispatchWorkspaces.length > 0">
-        <ul class="session-sidebar-list session-sidebar-list-pending">
-        <template v-for="p in pendingDispatchWorkspaces" :key="p.workspace">
-          <SessionTablessRow
-            :item="p"
-            :inactive-count="worktreesOf(p.workspace).length"
-            :inactive-expanded="expandedInactiveBases.has(p.workspace)"
-            @toggle-inactive="toggleInactiveBase(p.workspace)"
-            @open="onOpenPendingDispatch(p)"
-            @pill-open="onTablessPillOpen(p, $event)"
-          />
-          <template v-if="expandedInactiveBases.has(p.workspace)">
-            <SessionTablessRow
-              v-for="wt in worktreeRowsOf(p.workspace)"
-              :key="wt.workspace"
-              :item="wt"
-              compact
-              removable
-              @open="onOpenInactiveWorktree(wt.workspace)"
-              @remove="onRemoveInactiveWorktree(wt.workspace)"
-              @pill-open="onTablessPillOpen(wt, $event)"
-            />
-          </template>
-        </template>
-        </ul>
-      </template>
-
-      <!-- manager トークンの範囲内で、最近動いたセッションの無いワークスペース。承認待ち行と同じ薄い見た目で、押すと開く。 -->
+      <!-- 編集画面で「サイドバーに出す」にしたワークスペースのうち、最近動いた、セッションの無いもの。薄い見た目で、押すと開く。 -->
       <ul v-if="activeWorkspaces.length > 0" class="session-sidebar-list session-sidebar-list-pending">
         <template v-for="o in activeWorkspaces" :key="o.workspace">
           <SessionTablessRow
@@ -108,7 +80,7 @@ import { useTerminalStore } from "../stores/terminal.ts";
 import { useAgentStateStore } from "../stores/agent-state.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
-import { sessionSidebarItems, pendingDispatchSidebarItems, activeWorkspaceSidebarItems, inactiveWorktreesByBase, tablessSidebarItem } from "../utils/session-sidebar.ts";
+import { sessionSidebarItems, activeWorkspaceSidebarItems, inactiveWorktreesByBase, tablessSidebarItem } from "../utils/session-sidebar.ts";
 import { useGitHubPollingFor } from "../composables/useGitHubPolling.ts";
 import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
 import { useDockerContainers } from "../composables/useDockerContainers.ts";
@@ -155,20 +127,13 @@ const { ports: previewPorts, start: startPreviewPolling, stop: stopPreviewPollin
 const { containers: dockerContainers, start: startDockerPolling, stop: stopDockerPolling } = useDockerContainers();
 const { queue: dispatchQueue, allJobs: dispatchAllJobs } = useDispatchQueue();
 
-// 開いているタブが無いワークスペースの承認待ちdispatchを見逃さないよう別枠で出す（組み立てはsessionSidebarItemsと共有）。
-const pendingDispatchWorkspaces = computed(() => {
-  const openTabWorkspaces = new Set(terminalStore.openTabs.map((t) => t.workspace).filter((w): w is string => Boolean(w)));
-  return pendingDispatchSidebarItems(workspaceStore.allWorkspaces, openTabWorkspaces, pillContext());
-});
-
-// サイドバーの設定で選んだワークスペースのうち、最近動いたものは、セッションが無くても薄い行で出す（承認待ち行と重複させない）。
+// 編集画面で「サイドバーに出す」にしたワークスペースのうち、最近動いたものは、セッションが無くても薄い行で出す。
 const activeTargetNames = useActiveWorkspaceTargets();
 const recentlyActiveNames = useRecentlyActiveWorkspaces();
 const activeWorkspaces = computed(() => {
   const openTabWorkspaces = new Set(terminalStore.openTabs.map((t) => t.workspace).filter((w): w is string => Boolean(w)));
-  const pending = new Set(pendingDispatchWorkspaces.value.map((p) => p.workspace));
   const activeNames = activeTargetNames.value.filter((name) => isRecentlyActiveWithWorktrees(name));
-  return activeWorkspaceSidebarItems(workspaceStore.allWorkspaces, activeNames, openTabWorkspaces, pending, pillContext());
+  return activeWorkspaceSidebarItems(workspaceStore.allWorkspaces, activeNames, openTabWorkspaces, pillContext());
 });
 
 function pillContext() {
@@ -326,7 +291,7 @@ function isInactiveBaseExpanded(base: string): boolean {
   });
 }
 
-// タブの無い行（承認待ち・管理）には、そのワークスペースの worktree が全部「開いていない」ので、そのまま並べる。
+// タブの無い行には、そのワークスペースの worktree が全部「開いていない」ので、そのまま並べる。
 function worktreesOf(base: string) {
   return workspaceStore.allWorkspaces.filter((w) => w.worktree && w.worktree_base === base);
 }

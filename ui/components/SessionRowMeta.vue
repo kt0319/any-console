@@ -1,16 +1,7 @@
 <template>
   <span class="session-sidebar-meta">
-    <span v-if="item.branch || item.isWorktree || isPending" class="session-sidebar-branch-name">
+    <span v-if="item.branch || item.isWorktree" class="session-sidebar-branch-name">
       <span
-        v-if="isPending"
-        class="mdi session-sidebar-agent"
-        :class="[item.agent.icon, item.agent.className]"
-        role="img"
-        :aria-label="item.agent.label"
-        :data-tooltip="item.agent.label"
-      ></span>
-      <span
-        v-else
         class="mdi"
         :class="item.isWorktree ? 'mdi-file-tree' : 'mdi-source-branch'"
         :aria-label="item.isWorktree ? t('workspaceRow.worktree') : undefined"
@@ -23,18 +14,13 @@
 
 <script setup lang="ts">
 import { t } from "../utils/i18n.ts";
-// 行2（ブランチ名）。承認待ち dispatch（Pending）の時だけブランチアイコンがその状態のアイコンに置き換わる。
-// エージェントの状態では変えない（状態は行のバーで示す）。行1と分離して両方同時に表示できるようにする。
-
-import { computed } from "vue";
+// 行2（ブランチ名）。エージェントの状態ではアイコンを変えない（状態は行のバーで示す）。行1と分離して両方同時に表示できるようにする。
 
 const props = defineProps({
   item: { type: Object, required: true },
   // 名前の行（行1）を省いた1行表示。行1が持つフレーズ通知をここで出す。
   compact: { type: Boolean, default: false },
 });
-
-const isPending = computed(() => props.item.agent?.className === "agent-state-dispatch-pending");
 </script>
 
 <style scoped>
@@ -69,10 +55,4 @@ const isPending = computed(() => props.item.agent?.className === "agent-state-di
   font-size: 18px;
 }
 
-
-/* タブがまだ無いワークスペースの承認待ちdispatch行専用（SessionListView.vue、
-   実際のエージェント状態ではないが同じバッジ見た目を流用する）。 */
-.session-sidebar-agent.agent-state-dispatch-pending {
-  color: var(--pink);
-}
 </style>
