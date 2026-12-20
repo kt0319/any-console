@@ -72,16 +72,17 @@
             :item="o"
             :changed-at="managedWorkspaceChangedAt(o.workspace)"
             :inactive-count="worktreesOf(o.workspace).length"
-            :inactive-expanded="expandedInactiveBases.has(o.workspace)"
+            :inactive-expanded="isInactiveBaseExpanded(o.workspace)"
             @toggle-inactive="toggleInactiveBase(o.workspace)"
             @open="onOpenInactiveWorktree(o.workspace)"
             @pill-open="onTablessPillOpen(o, $event)"
           />
-          <template v-if="expandedInactiveBases.has(o.workspace)">
+          <template v-if="isInactiveBaseExpanded(o.workspace)">
             <SessionTablessRow
               v-for="wt in worktreeRowsOf(o.workspace)"
               :key="wt.workspace"
               :item="wt"
+              :changed-at="managedWorkspaceChangedAt(wt.workspace)"
               compact
               removable
               @open="onOpenInactiveWorktree(wt.workspace)"
@@ -167,7 +168,7 @@ const recentlyActiveNames = useRecentlyActiveManagedWorkspaces();
 const managedWorkspaces = computed(() => {
   const openTabWorkspaces = new Set(terminalStore.openTabs.map((t) => t.workspace).filter((w): w is string => Boolean(w)));
   const pending = new Set(pendingDispatchWorkspaces.value.map((p) => p.workspace));
-  const activeNames = managerNames.value.filter((name) => recentlyActiveNames.value.has(name));
+  const activeNames = managerNames.value.filter((name) => isRecentlyActiveWithWorktrees(name));
   return managedWorkspaceSidebarItems(workspaceStore.allWorkspaces, activeNames, openTabWorkspaces, pending, pillContext());
 });
 
@@ -308,6 +309,24 @@ function toggleInactive(idx: number) {
   if (!expandedInactiveBases.delete(base)) expandedInactiveBases.add(base);
 }
 
+// 作成元か、その worktree のどれかが最近動いていれば、作成元の行を出す。
+function isRecentlyActiveWithWorktrees(base: string): boolean {
+  return recentlyActiveNames.value.has(base) || worktreesOf(base).some((w) => recentlyActiveNames.value.has(w.name));
+}
+
+// 手で閉じた時刻。この時刻より後に動いた worktree があるときだけ、また自動で開く。
+const collapsedAtByBase = reactive(new Map<string, number>());
+
+// 手で開いたものに加え、手で閉じた後に動いた worktree がある間は自動で開く（動いた worktree の行を見せるため）。
+function isInactiveBaseExpanded(base: string): boolean {
+  if (expandedInactiveBases.has(base)) return true;
+  const collapsedAt = collapsedAtByBase.get(base) ?? 0;
+  return worktreesOf(base).some((w) => {
+    const changedAt = managedWorkspaceChangedAt(w.name);
+    return recentlyActiveNames.value.has(w.name) && changedAt !== undefined && changedAt > collapsedAt;
+  });
+}
+
 // タブの無い行（承認待ち・管理）には、そのワークスペースの worktree が全部「開いていない」ので、そのまま並べる。
 function worktreesOf(base: string) {
   return workspaceStore.allWorkspaces.filter((w) => w.worktree && w.worktree_base === base);
@@ -318,7 +337,12 @@ function worktreeRowsOf(base: string): TablessItem[] {
 }
 
 function toggleInactiveBase(base: string) {
-  if (!expandedInactiveBases.delete(base)) expandedInactiveBases.add(base);
+  if (isInactiveBaseExpanded(base)) {
+    expandedInactiveBases.delete(base);
+    collapsedAtByBase.set(base, Date.now());
+  } else {
+    expandedInactiveBases.add(base);
+  }
 }
 
 function inactiveWorktreesAfter(idx: number): TablessItem[] {

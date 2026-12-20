@@ -23,13 +23,16 @@ export function observeManagedWorkspaceActivity() {
   const { names, load } = useManagerWorkspaces();
   load();
 
-  const observations = computed(() => names.value.flatMap((name) => {
-    const ws = workspaceStore.allWorkspaces.find((w) => w.name === name && !w.worktree);
-    const items = workspaceActivityItems(name, ws, {
-      branch: infoPillConfig.branch,
-      changes: infoPillConfig.changes,
+  // 管理のワークスペースと、その worktree（worktree の編集も、作成元の行を出すきっかけにする）を観測する。
+  const observations = computed(() => names.value.flatMap((base) => {
+    const targets = workspaceStore.allWorkspaces.filter((w) => (w.name === base && !w.worktree) || w.worktree_base === base);
+    return targets.flatMap((ws) => {
+      const items = workspaceActivityItems(ws.name, ws, {
+        branch: infoPillConfig.branch,
+        changes: infoPillConfig.changes,
+      });
+      return items ? [{ name: ws.name as string, items }] : [];
     });
-    return items ? [{ name, items }] : [];
   }));
 
   watch(observations, (current) => {
