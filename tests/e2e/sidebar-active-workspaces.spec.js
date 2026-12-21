@@ -12,6 +12,13 @@ async function setSidebarHidden(request, workspace, hidden) {
   expect(res.ok()).toBeTruthy();
 }
 
+// ログイン時の最初の画面表示で、前のテストの変化が「動いた」として端末に保存される。「出ていない」ことを確認するテストは、それを消してから開き直す。
+const ACTIVITY_STORAGE_KEY = "any_console_active_workspace_expires_at";
+async function openWithoutSavedActivity(page) {
+  await page.evaluate((key) => localStorage.removeItem(key), ACTIVITY_STORAGE_KEY);
+  await page.goto("/");
+}
+
 async function openSidebar(page) {
   const list = page.locator(".session-sidebar-list >> visible=true").first();
   if (!(await list.count())) await page.locator(".mdi-menu >> visible=true").first().click();
@@ -47,17 +54,12 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
     for (const wt of all.filter((w) => w.worktree_base === managedWorkspace.name)) {
       execFileSync("git", ["-C", managedWorkspace.dir, "worktree", "remove", "--force", wt.path], { stdio: "pipe" });
     }
-    // 一覧に反映されるのを待つ。遅れると、次のテストの途中で「削除された」と検出され、行が出てしまう。
-    await expect.poll(async () => {
-      const list = await (await request.get(`${BASE_URL}/workspaces`, { headers: bearerHeaders(token) })).json();
-      return list.filter((w) => w.worktree_base === managedWorkspace.name).length;
-    }, { timeout: 15_000 }).toBe(0);
   });
 
   test("変化があるまで出ず、変更が起きると薄い行で出る", async ({ page }) => {
     const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
     expect(res.ok()).toBeTruthy();
-    await page.goto("/");
+    await openWithoutSavedActivity(page);
     await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
 
     await openSidebar(page);
@@ -95,7 +97,7 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
 
     const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
     expect(res.ok()).toBeTruthy();
-    await page.goto("/");
+    await openWithoutSavedActivity(page);
     await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
     await openSidebar(page);
     await page.waitForTimeout(3000);
@@ -117,7 +119,7 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
     const token = loadToken();
     const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
     expect(res.ok()).toBeTruthy();
-    await page.goto("/");
+    await openWithoutSavedActivity(page);
     await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
     await openSidebar(page);
     await page.waitForTimeout(3000);
@@ -152,7 +154,7 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
 
     const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
     expect(res.ok()).toBeTruthy();
-    await page.goto("/");
+    await openWithoutSavedActivity(page);
     await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
     await openSidebar(page);
     await page.waitForTimeout(3000);
