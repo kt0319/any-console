@@ -567,6 +567,8 @@ const ja: Record<MessageKey, string> = {
   "keyboard.clear": "クリア",
   "keyboard.close": "キーボードを閉じる",
   "keyboard.historyTab": "履歴",
+  "keyboard.paste": "貼り付け",
+  "keyboard.pasteFailed": "クリップボードを読み取れませんでした",
   "keyboard.placeholderFocused": "↑↓ 履歴",
   "keyboard.placeholderTap": "タップして入力",
   "keyboard.placeholderTapHardware": "タップ（または Shift+Space）して入力",

@@ -5,7 +5,7 @@ import { useEnterAction } from "./useEnterAction.ts";
 
 export function useKeyboardBarFlicks({
   arrowEl, enterEl,
-  inputFocused, hasDraft, draft,
+  inputFocused, hasDraft,
   keyboardInput,
   historyPrev, historyNext,
   snippetPrev, snippetNext,
@@ -16,7 +16,6 @@ export function useKeyboardBarFlicks({
   enterEl: Ref<HTMLElement | null>,
   inputFocused: Ref<boolean>,
   hasDraft: ComputedRef<boolean>,
-  draft: Ref<string>,
   keyboardInput: Ref<any>,
   historyPrev: () => void,
   historyNext: () => void,
@@ -61,14 +60,13 @@ export function useKeyboardBarFlicks({
       enterEl.value.addEventListener("touchstart", () => { newlineArmed = true; }, { passive: true });
 
       const enterFlickResolver = makeFlickResolver((dx, dy, threshold) => {
-        if (hasDraft.value && Math.abs(dx) > Math.abs(dy) && dx < -threshold) return { _clear: true };
+        if (hasDraft.value && Math.abs(dx) > Math.abs(dy) && dx < -threshold) return true;
         if (hasDraft.value && Math.abs(dy) > Math.abs(dx) && dy > threshold) return { _newline: true };
         return inputFocused.value && hasDraft.value ? true : false;
       });
       setupFlickRepeat(enterEl.value, enterFlickResolver, onEnter, {
         accelerateRepeat: true,
         onFlick: (resolved) => {
-          if (resolved?._clear) { draft.value = ""; return true; }
           if (resolved?._newline) {
             if (newlineArmed) { keyboardInput.value?.appendChar?.("\n"); newlineArmed = false; }
             return true;

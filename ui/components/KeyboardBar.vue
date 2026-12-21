@@ -117,7 +117,6 @@
           ref="barEnterFlickEl"
         >
           <template v-if="hasDraft">
-            <span class="flick-hint-left" style="font-size:8px">{{ t("keyboard.clear") }}</span>
             <span class="flick-hint-bottom">&crarr;</span>
             <span class="flick-main"><span class="mdi mdi-send"></span></span>
           </template>
@@ -261,7 +260,7 @@ function onTabClick(id: KeyboardBarTabId) {
 
 useKeyboardBarFlicks({
   arrowEl: barArrowFlickEl, enterEl: barEnterFlickEl,
-  inputFocused, hasDraft, draft, keyboardInput,
+  inputFocused, hasDraft, keyboardInput,
   historyPrev, historyNext,
   snippetPrev, snippetNext,
   setupFlickRepeat, sendKeyToTerminal, dismissKeyboard,

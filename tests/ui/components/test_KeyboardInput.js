@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { on } from "../../../ui/app-bridge.ts";
 import KeyboardInput from "../../../ui/components/KeyboardInput.vue";
 
 function mountInput() {
@@ -139,6 +140,86 @@ describe("KeyboardInput の中断された IME 変換状態", () => {
     await wrapper.find("textarea").setValue("ls");
     await wrapper.find("textarea").trigger("keydown", { key: "Enter" });
     expect(wrapper.emitted("submitted")).toHaveLength(2);
+    wrapper.unmount();
+  });
+});
+
+describe("KeyboardInput の貼り付け / クリアボタン", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  afterEach(() => {
+    delete navigator.clipboard;
+    document.body.innerHTML = "";
+  });
+
+  function stubClipboard(readText) {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { readText } });
+  }
+
+  it("フォーカスしていなくても出る", () => {
+    const wrapper = mountInput();
+    expect(wrapper.find(".keyboard-input-paste").exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("空のときは貼り付けで、押すとクリップボードの文字列を入れる（送信しない）", async () => {
+    stubClipboard(async () => "XY");
+    const wrapper = mountInput();
+    await wrapper.find(".keyboard-input-paste").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("textarea").element.value).toBe("XY");
+    expect(wrapper.emitted("submitted")).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it("クリップボードが空なら何も入れない", async () => {
+    stubClipboard(async () => "");
+    const wrapper = mountInput();
+    await wrapper.find(".keyboard-input-paste").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("textarea").element.value).toBe("");
+    wrapper.unmount();
+  });
+
+  it("読み取りに失敗したら何も入れない", async () => {
+    stubClipboard(async () => { throw new Error("denied"); });
+    const wrapper = mountInput();
+    await wrapper.find(".keyboard-input-paste").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("textarea").element.value).toBe("");
+    wrapper.unmount();
+  });
+
+  it("読み取りの拒否（吹き出しの外タップ）ではエラー表示を出さず、他の失敗では出す", async () => {
+    const toasts = [];
+    const off = on("toast:show", (d) => toasts.push(d.message));
+    const wrapper = mountInput();
+    const button = wrapper.find(".keyboard-input-paste");
+
+    stubClipboard(async () => { throw new DOMException("denied", "NotAllowedError"); });
+    await button.trigger("click");
+    await flushPromises();
+    expect(toasts).toEqual([]);
+
+    stubClipboard(async () => { throw new Error("boom"); });
+    await button.trigger("click");
+    await flushPromises();
+    expect(toasts).toHaveLength(1);
+
+    off();
+    wrapper.unmount();
+  });
+
+  it("文字があるときは×になり、押すと入力を空にする（送信しない）", async () => {
+    const wrapper = mountInput();
+    const textarea = wrapper.find("textarea");
+    const button = wrapper.find(".keyboard-input-paste");
+    expect(button.find(".mdi-content-paste").exists()).toBe(true);
+    await textarea.setValue("abc");
+    expect(button.find(".mdi-close").exists()).toBe(true);
+    await button.trigger("click");
+    expect(textarea.element.value).toBe("");
+    expect(button.find(".mdi-content-paste").exists()).toBe(true);
+    expect(wrapper.emitted("submitted")).toBeUndefined();
     wrapper.unmount();
   });
 });

@@ -564,6 +564,8 @@ const en = {
   "keyboard.clear": "clear",
   "keyboard.close": "Close keyboard",
   "keyboard.historyTab": "History",
+  "keyboard.paste": "Paste",
+  "keyboard.pasteFailed": "Could not read the clipboard",
   "keyboard.placeholderFocused": "↑↓ history",
   "keyboard.placeholderTap": "Tap to input",
   "keyboard.placeholderTapHardware": "Tap (or Shift+Space) to input",

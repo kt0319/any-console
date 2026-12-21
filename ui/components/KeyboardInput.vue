@@ -26,6 +26,14 @@
         @focus="onFocus"
         @blur="onBlur"
       ></textarea>
+      <button
+        type="button"
+        class="keyboard-input-paste"
+        :aria-label="hasText ? t('keyboard.clear') : t('keyboard.paste')"
+        :data-tooltip="hasText ? t('keyboard.clear') : t('keyboard.paste')"
+        @pointerdown.stop="focused && markInternalInteraction()"
+        @click="hasText ? clearDraft() : pasteFromClipboard()"
+      ><span class="mdi" :class="hasText ? 'mdi-close' : 'mdi-content-paste'"></span></button>
     </form>
   </div>
 </template>
@@ -41,6 +49,7 @@ import { isComposingEvent } from "../utils/keyboard-event.ts";
 import { isCaretOnFirstLine, isCaretOnLastLine } from "../utils/keyboard.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { debugLog } from "../composables/useClientLogs.ts";
+import { useToast } from "../composables/useToast.ts";
 
 const emit = defineEmits(["focused", "submitted"]);
 // 履歴↑↓状態をフリックバーと共有するため、親（KeyboardBar.vue）が単一生成したものを受け取る。
@@ -52,11 +61,13 @@ const props = defineProps({
 const inputStore = useInputStore();
 const layoutStore = useLayoutStore();
 const { sendTextToTerminal, sendKeyToTerminal } = useKeyboard();
+const toast = useToast();
 
 const draft = defineModel<string>("draft", { default: "" });
 const inputEl = ref<HTMLTextAreaElement | null>(null);
 const focused = ref(false);
 const composing = ref(false);
+const hasText = computed(() => draft.value.length > 0);
 // iOS 27: 送信直後に value を書き換えて blur した textarea では変換候補が出なくなるため、送信ごとに作り直す。
 const inputKey = ref(0);
 
@@ -176,6 +187,25 @@ function focus() {
 
 function isFocused() {
   return document.activeElement === inputEl.value;
+}
+
+function clearDraft() {
+  const el = inputEl.value;
+  draft.value = "";
+  if (el?.value) el.value = "";
+}
+
+async function pasteFromClipboard() {
+  let text: string;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch (err) {
+    debugLog("[Paste] readText failed", (err as Error)?.name, (err as Error)?.message);
+    // iOS は「ペースト」吹き出しの外をタップすると NotAllowedError で拒否する。利用者の取りやめなのでエラーにしない。
+    if ((err as Error)?.name !== "NotAllowedError") toast.show(t("keyboard.pasteFailed"), "error");
+    return;
+  }
+  if (text) draft.value = text;
 }
 
 function appendChar(text: string) {
