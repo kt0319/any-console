@@ -41,18 +41,29 @@
       <span class="settings-item-label">{{ t("preview.autoProcesses") }}</span>
       <span class="settings-note">{{ t("preview.autoProcessesNote") }}</span>
       <ul class="preview-auto-list">
-        <li v-for="name in autoProcesses" :key="name" class="preview-auto-item">
-          <span class="preview-auto-name">{{ name }}</span>
+        <li v-for="row in autoRows" :key="row.name" class="preview-auto-item" :class="{ 'preview-auto-unlisted': !row.listed }">
+          <span class="preview-auto-name">{{ row.name }}</span>
+          <span v-if="row.detected" class="preview-auto-detected">{{ t("preview.autoProcessDetected") }}</span>
           <button
+            v-if="row.listed"
+            type="button"
+            class="row-danger-btn"
+            :disabled="!loaded || !enabled"
+            :aria-label="t('preview.autoProcessRemove', { name: row.name })"
+            :data-tooltip="t('preview.autoProcessRemove', { name: row.name })"
+            @click="removeAutoProcess(row.name)"
+          ><span class="mdi mdi-delete-outline" aria-hidden="true"></span></button>
+          <button
+            v-else
             type="button"
             class="icon-btn-square"
             :disabled="!loaded || !enabled"
-            :aria-label="t('preview.autoProcessRemove', { name })"
-            :data-tooltip="t('preview.autoProcessRemove', { name })"
-            @click="removeAutoProcess(name)"
-          ><span class="mdi mdi-close" aria-hidden="true"></span></button>
+            :aria-label="t('preview.autoProcessAddNamed', { name: row.name })"
+            :data-tooltip="t('preview.autoProcessAddNamed', { name: row.name })"
+            @click="addAutoProcess(row.name)"
+          ><span class="mdi mdi-plus" aria-hidden="true"></span></button>
         </li>
-        <li v-if="loaded && autoProcesses.length === 0" class="settings-note">{{ t("preview.autoProcessNone") }}</li>
+        <li v-if="loaded && autoRows.length === 0" class="settings-note">{{ t("preview.autoProcessNone") }}</li>
       </ul>
       <form class="preview-auto-form" @submit.prevent="addAutoProcess(newAutoProcess)">
         <input
@@ -67,19 +78,6 @@
         />
         <button type="submit" class="dialog-btn" :disabled="!loaded || !enabled || !newAutoProcess.trim()">{{ t("preview.autoProcessAdd") }}</button>
       </form>
-      <template v-if="detectedCandidates.length">
-        <span class="settings-note">{{ t("preview.autoProcessDetected") }}</span>
-        <div class="preview-auto-candidates">
-          <button
-            v-for="name in detectedCandidates"
-            :key="name"
-            type="button"
-            class="dialog-btn"
-            :disabled="!loaded || !enabled"
-            @click="addAutoProcess(name)"
-          >{{ name }}</button>
-        </div>
-      </template>
     </div>
   </div>
 </template>
@@ -107,11 +105,15 @@ const loaded = ref(false);
 const autoProcesses = ref<string[]>([]);
 const newAutoProcess = ref("");
 const { ports, start: startPolling, stop: stopPolling } = usePreviewPorts();
-// 検出中のプロセスのうち、まだ対象に入れていないものを選べるようにする。比べ方はサーバと同じ（processNameKey）。
-const detectedCandidates = computed(() => {
-  const listed = new Set(autoProcesses.value.map(processNameKey));
-  const keys = ports.value.filter((p) => !p.is_self && p.process).map((p) => processNameKey(String(p.process)));
-  return [...new Set(keys)].filter((key) => key && !listed.has(key));
+// 対象のプロセスと、検出中でまだ対象に入れていないプロセスを、1つの一覧にする。比べ方はサーバと同じ（processNameKey）。
+const autoRows = computed(() => {
+  const detectedKeys = new Set(
+    ports.value.filter((p) => !p.is_self && p.process).map((p) => processNameKey(String(p.process))).filter(Boolean),
+  );
+  const listedKeys = new Set(autoProcesses.value.map(processNameKey));
+  const listed = autoProcesses.value.map((name) => ({ name, listed: true, detected: detectedKeys.has(processNameKey(name)) }));
+  const candidates = [...detectedKeys].filter((key) => !listedKeys.has(key)).map((name) => ({ name, listed: false, detected: true }));
+  return [...listed, ...candidates];
 });
 // 保存に失敗した時、ユーザー操作で変わったラジオの DOM 状態を state に戻すため再描画する。
 const resyncKey = ref(0);
@@ -202,6 +204,17 @@ async function onSelect(next: boolean) {
   white-space: nowrap;
 }
 
+.preview-auto-detected {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.preview-auto-unlisted .preview-auto-name {
+  color: var(--text-muted);
+}
+
 .preview-auto-form {
   display: flex;
   gap: 8px;
@@ -210,11 +223,5 @@ async function onSelect(next: boolean) {
 .preview-auto-form .form-input {
   flex: 1;
   min-width: 0;
-}
-
-.preview-auto-candidates {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 </style>

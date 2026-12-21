@@ -257,9 +257,12 @@ describe("PreviewConfig", () => {
       });
       const wrapper = mountConfig();
       await flushPromises();
-      const candidates = wrapper.findAll(".preview-auto-candidates button");
-      expect(candidates.map((b) => b.text())).toEqual(["go-app", "python"]);
-      await candidates[0].trigger("click");
+      const rows = wrapper.findAll(".preview-auto-item");
+      expect(rows.map((li) => li.find(".preview-auto-name").text())).toEqual(["node", "go-app", "python"]);
+      expect(rows.map((li) => li.find(".preview-auto-detected").exists())).toEqual([true, true, true]);
+      expect(rows[0].find(".mdi-delete-outline").exists()).toBe(true);
+      expect(rows[1].find(".mdi-plus").exists()).toBe(true);
+      await rows[1].find("button").trigger("click");
       await flushPromises();
       const put = fetchMock.mock.calls.find(([, opts]) => opts?.method === "PUT");
       expect(JSON.parse(put[1].body)).toEqual({ auto_processes: ["node", "go-app"] });
