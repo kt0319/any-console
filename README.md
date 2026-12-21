@@ -35,7 +35,7 @@ Website: <https://any-console.highedge.net/>
 - **Push notifications** — Web Push (VAPID) for blocked agents, job phrases, and dispatch approvals
 - **GitHub integration** — Issues, PRs, and Actions runs per workspace (via `gh`)
 - **Dispatch API** — Queue commands from CI/automation over HTTP, approved from the UI (or run immediately with a restricted direct-scope token)
-- **Dev server preview** — Detects listening dev servers and proxies them (TLS-capable)
+- **Dev server preview** — Detects listening dev servers and proxies the ones you open or list as auto-open processes (TLS-capable)
 - **PWA** — Installable on phone and desktop
 - **Lightweight stack** — Vue 3 + Pinia frontend (Vite), Rust (axum) backend
 

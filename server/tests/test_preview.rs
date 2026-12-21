@@ -80,7 +80,7 @@ async fn preview_ports_served_natively_and_triggers_scan() {
 }
 
 #[tokio::test]
-async fn preview_ports_is_empty_while_disabled() {
+async fn preview_opens_no_proxy_while_disabled_but_still_lists_detected_ports() {
     let front = spawn_front().await;
     let resp = common::client()
         .put(format!("http://{}/settings/preview", front.addr))
@@ -90,6 +90,7 @@ async fn preview_ports_is_empty_while_disabled() {
         .await
         .unwrap();
     assert_eq!(resp.status(), 200);
+
     let resp = common::client()
         .get(format!("http://{}/preview/ports", front.addr))
         .bearer_auth(TOKEN)
@@ -98,5 +99,46 @@ async fn preview_ports_is_empty_while_disabled() {
         .unwrap();
     assert_eq!(resp.status(), 200);
     let body: Value = resp.json().await.unwrap();
-    assert_eq!(body, json!([]));
+    for entry in body.as_array().unwrap() {
+        assert_eq!(entry["proxy_enabled"], false, "{entry:?}");
+    }
+
+    let resp = common::client()
+        .put(format!("http://{}/preview/ports/3000", front.addr))
+        .bearer_auth(TOKEN)
+        .json(&json!({"enabled": true}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 400);
+    let body: Value = resp.json().await.unwrap();
+    assert_eq!(body["code"], "preview.disabled", "{body:?}");
+}
+
+#[tokio::test]
+async fn put_preview_port_requires_auth_and_rejects_undetected_ports() {
+    let front = spawn_front().await;
+    let url = format!("http://{}/preview/ports/3000", front.addr);
+
+    let resp = common::client()
+        .put(&url)
+        .json(&json!({"enabled": true}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 401);
+
+    let resp = common::client()
+        .put(&url)
+        .bearer_auth(TOKEN)
+        .json(&json!({"enabled": true}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 404);
+    let body: Value = resp.json().await.unwrap();
+    assert!(
+        body["detail"].as_str().unwrap().contains("3000"),
+        "{body:?}"
+    );
 }

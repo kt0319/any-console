@@ -191,6 +191,52 @@ pub async fn put_notifications(
 pub struct PreviewSettings {
     enabled: Option<bool>,
     https: Option<bool>,
+    auto_processes: Option<Vec<String>>,
+}
+
+/// プロキシを自動で立てるプロセス名の既定（開発サーバを立てがちなもの）。保存値が無い間だけ使う。
+const DEFAULT_PREVIEW_AUTO_PROCESSES: &[&str] = &[
+    "node", "bun", "deno", "python", "ruby", "php", "uvicorn", "gunicorn", "vite", "hugo", "jekyll",
+];
+const PREVIEW_AUTO_PROCESSES_MAX: usize = 50;
+
+/// 保存値が無ければ既定。空配列は「自動で立てない」。
+pub(crate) fn preview_auto_processes(store: &ConfigStore) -> Vec<String> {
+    match store
+        .load_global_object("preview")
+        .get("auto_processes")
+        .and_then(Value::as_array)
+    {
+        Some(items) => items
+            .iter()
+            .filter_map(|v| v.as_str().map(String::from))
+            .collect(),
+        None => DEFAULT_PREVIEW_AUTO_PROCESSES
+            .iter()
+            .map(|s| s.to_string())
+            .collect(),
+    }
+}
+
+/// 前後の空白を除き、小文字にして、重複を落とす。長すぎる名前・多すぎる件数は拒否する。
+fn normalize_auto_processes(names: &[String]) -> Result<Vec<String>, ApiError> {
+    let mut out: Vec<String> = Vec::new();
+    for name in names {
+        let name = name.trim().to_lowercase();
+        if name.is_empty() {
+            continue;
+        }
+        check_max_len("auto_processes", &name, MAX_LABEL_LENGTH)?;
+        if !out.contains(&name) {
+            out.push(name);
+        }
+    }
+    if out.len() > PREVIEW_AUTO_PROCESSES_MAX {
+        return Err(bad_request(format!(
+            "auto_processes allows at most {PREVIEW_AUTO_PROCESSES_MAX} names"
+        )));
+    }
+    Ok(out)
 }
 
 /// 既定は有効。無効の間は dev server の検出もプロキシ待受もしない。
@@ -212,7 +258,11 @@ pub(crate) fn preview_https_enabled(store: &ConfigStore) -> bool {
 }
 
 fn preview_settings_json(store: &ConfigStore) -> Value {
-    json!({"enabled": preview_enabled(store), "https": preview_https_enabled(store)})
+    json!({
+        "enabled": preview_enabled(store),
+        "https": preview_https_enabled(store),
+        "auto_processes": preview_auto_processes(store),
+    })
 }
 
 pub async fn get_preview(State(state): State<Arc<AppState>>, _auth: RequireAuth) -> Json<Value> {
@@ -225,25 +275,37 @@ pub async fn put_preview(
     _auth: RequireAuth,
     JsonBody(body): JsonBody<PreviewSettings>,
 ) -> Result<Json<Value>, ApiError> {
-    if body.enabled.is_none() && body.https.is_none() {
+    if body.enabled.is_none() && body.https.is_none() && body.auto_processes.is_none() {
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
-            "enabled or https is required",
+            "enabled, https or auto_processes is required",
         ));
     }
-    let enabled = body
-        .enabled
-        .unwrap_or_else(|| preview_enabled(&state.config));
-    let https = body
-        .https
-        .unwrap_or_else(|| preview_https_enabled(&state.config));
-    save_global(
-        &state.config,
-        "preview",
-        json!({"enabled": enabled, "https": https}),
-    )?;
+    let mut section = state.config.load_global_object("preview");
+    section.insert(
+        "enabled".into(),
+        json!(body
+            .enabled
+            .unwrap_or_else(|| preview_enabled(&state.config))),
+    );
+    section.insert(
+        "https".into(),
+        json!(body
+            .https
+            .unwrap_or_else(|| preview_https_enabled(&state.config))),
+    );
+    if let Some(names) = &body.auto_processes {
+        section.insert(
+            "auto_processes".into(),
+            json!(normalize_auto_processes(names)?),
+        );
+    }
+    let enabled = section["enabled"].as_bool().unwrap_or(true);
+    save_global(&state.config, "preview", Value::Object(section))?;
     if !enabled {
-        crate::preview::shutdown(&state.preview);
+        crate::preview::stop_all_proxies(&state.preview);
+    } else if body.auto_processes.is_some() {
+        crate::preview::reconcile(&state).await;
     }
     let mut response = preview_settings_json(&state.config);
     response["status"] = json!("ok");

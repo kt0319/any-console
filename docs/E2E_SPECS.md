@@ -23,7 +23,7 @@
 | `dispatch.spec.js` | Dispatch（POST /dispatch でキューに投入した項目）のワークスペース詳細 Dispatch タブでの一覧表示・Run・Discard（一時 git リポジトリをワークスペース登録し、afterAll で後始末） |
 | `job-auto-detect.spec.js` | 素のターミナルで前面実行したコマンドがジョブ定義と一致した際の自動タグ付け（ピークピルへのジョブ名表示・タブアイコンの即時切替え） |
 | `split.spec.js` | タブドラッグによるターミナル分割（SplitModeSelector での軸切替えは `tests/ui/components/test_SplitModeSelector.js` で担保） |
-| `preview.spec.js` | Dev Server の検出（Server ピル）と確認ダイアログの Open からの proxy 経由アクセス |
+| `preview.spec.js` | Dev Server の検出（Server ピル）、自動の対象のプロセスだけ proxy が立つこと、確認ダイアログの Open で proxy を立ててアクセスできること |
 | `git-actions.spec.js` | History の Reset / Revert / Cherry-pick / Merge / Rebase、Changes の Discard、Branches の Delete branch を画面から実行し、実リポジトリの結果で確認する |
 | `session-list.spec.js` | セッション一覧の行でのタブ切替・クローズと、開いていない worktree の展開・起動 |
 | `terminal-links.spec.js` | ターミナルの URL・パスをタップした時の、画面内の候補の切り替え（`< n/m >`） |

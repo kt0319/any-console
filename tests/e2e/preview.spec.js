@@ -1,8 +1,10 @@
 /**
  * Dev Server（Port Preview）の E2E スモーク。
  * ダミー dev server が Server ピルに検出され、確認ダイアログの Open から proxy 経由で到達できること。
+ * proxy は、自動の対象のプロセス名に当たるか、利用者が選んだ（Open）ポートにだけ立つこと。
  */
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -12,6 +14,17 @@ import { test, expect, BASE_URL, loadToken, bearerHeaders, deleteWorkspaceViaApi
 const DUMMY_PORT = 8765;
 const PROXY_PORT = DUMMY_PORT + 20000;
 const DUMMY_BODY = "e2e-dummy-dev-server";
+
+// proxy が待ち受けているか。HTTP / HTTPS（証明書の有無で変わる）のどちらでも判定できるよう、TCP 接続だけを見る。
+function proxyIsReachable() {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host: "127.0.0.1", port: PROXY_PORT });
+    socket.setTimeout(1500);
+    socket.once("connect", () => { socket.destroy(); resolve(true); });
+    socket.once("timeout", () => { socket.destroy(); resolve(false); });
+    socket.once("error", () => resolve(false));
+  });
+}
 
 test.describe("port preview", () => {
   let wsDir = "";
@@ -63,7 +76,34 @@ test.describe("port preview", () => {
 
   useLoginWithSessionCleanup(test);
 
-  test("Server ピルに検出され、確認ダイアログの Open で proxy 経由に到達できる", async ({ page, context }) => {
+  const setAutoProcesses = async (request, names) => {
+    const res = await request.put(`${BASE_URL}/settings/preview`, { headers: bearerHeaders(loadToken()), data: { auto_processes: names } });
+    expect(res.ok()).toBeTruthy();
+  };
+
+  test("自動の対象のプロセス名（node）なら、選ばなくても proxy が立つ", async ({ request }) => {
+    await setAutoProcesses(request, ["node"]);
+    await expect.poll(async () => {
+      await request.get(`${BASE_URL}/preview/ports`, { headers: bearerHeaders(loadToken()) });
+      return proxyIsReachable();
+    }, { timeout: 40_000, intervals: [2000] }).toBe(true);
+  });
+
+  test("自動の対象から外すと proxy が閉じ、選ぶまで立たない", async ({ request }) => {
+    await setAutoProcesses(request, []);
+    await expect.poll(async () => {
+      await request.get(`${BASE_URL}/preview/ports`, { headers: bearerHeaders(loadToken()) });
+      return proxyIsReachable();
+    }, { timeout: 20_000, intervals: [1000] }).toBe(false);
+  });
+
+  test("Server ピルに検出され、確認ダイアログの Open で proxy を立てて到達できる", async ({ page, context, request }) => {
+    await setAutoProcesses(request, []);
+    await expect.poll(async () => {
+      await request.get(`${BASE_URL}/preview/ports`, { headers: bearerHeaders(loadToken()) });
+      return proxyIsReachable();
+    }, { timeout: 20_000, intervals: [1000] }).toBe(false);
+
     // Server ピルはワークスペース紐付きタブにのみ出る。
     await openWorkspaces(page);
     const row = page.locator(".ws-list-item", { has: page.locator(".ws-list-header-label", { hasText: wsName }) });
@@ -80,9 +120,8 @@ test.describe("port preview", () => {
     const pill = page.locator(".pill-server-btn").first();
     await expect(pill).toBeVisible({ timeout: 30_000 });
 
-    // TCP proxy listener は HTTP プローブ後に非同期で起動する（server/src/preview.rs reconcile_proxies）ため、
-    // ピル表示直後はまだ bind されていないことがある。
-    await page.waitForTimeout(2000);
+    // 自動の対象から外してあるので、選ぶまで proxy は立たない。
+    expect(await proxyIsReachable()).toBe(false);
 
     await pill.click();
     const dialog = page.locator('[role="dialog"][aria-label="Open preview server"]');

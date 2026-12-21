@@ -163,6 +163,7 @@ fn system_routes() -> AppRouter {
             )),
         )
         .route("/preview/ports", get(preview::list_detected_ports))
+        .route("/preview/ports/{port}", put(preview::put_preview_port))
         .route("/docker/containers", get(docker::list_detected_containers))
 }
 

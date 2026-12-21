@@ -4,8 +4,8 @@
 //! macOS では `lsof -iTCP -sTCP:LISTEN` で 127.0.0.1 /
 //! 0.0.0.0 を LISTEN しているポートを列挙する。セッションごとの紐付けは不要
 //! （個人ツール前提）で、検出した全ポートを共通 "local" セッションとして扱う。
-//! proxy URL は `/preview/local/<port>/...`（proxy 自体は listen ポートを
-//! `target + PROXY_OFFSET` に立て、Tailscale 経由でそのまま開く）。
+//! proxy は、利用者が選んだポートと、自動の対象のプロセス名のポートにだけ、
+//! `target + PROXY_OFFSET` で立てる（ADR 42）。Tailscale 経由でそのまま開く。
 //!
 //! セキュリティ:
 //! - proxy の upstream 接続先は 127.0.0.1 固定。
@@ -27,10 +27,11 @@ use tokio::task::JoinHandle;
 
 use crate::auth::RequireAuth;
 use crate::config::ConfigStore;
+use crate::errors::{bad_request, not_found, server_error, ApiError};
 use crate::port_scan::{read_cwd, scan_listening_ports};
 use crate::preview_tls::{find_cert_pair, load_tls_server_config, TlsConfig};
 use crate::state::AppState;
-use crate::util::now_epoch;
+use crate::util::{now_epoch, JsonBody};
 
 const SCAN_INTERVAL_SEC: u64 = 3;
 /// LISTEN が消えてから一覧から落とすまで（dev server 再起動時の瞬断は許容しつつ、
@@ -67,6 +68,8 @@ fn proxy_port_for(target: u16) -> Option<u16> {
 pub struct DetectedPort {
     pub port: u16,
     pub proxy_port: Option<u16>,
+    /// 利用者が選んで proxy を立てているか。`proxy_port` は割り当て先で、選ぶまで待ち受けない。
+    pub proxy_enabled: bool,
     pub process: String,
     pub pid: Option<u32>,
     pub is_self: bool,
@@ -92,6 +95,10 @@ pub struct PreviewState {
     last_access: Mutex<Option<Instant>>,
     probing: Mutex<HashSet<u16>>,
     proxies: Mutex<HashMap<u16, JoinHandle<()>>>,
+    /// 利用者が proxy を立てると選んだ検出ポートと、止めると選んだ検出ポート（自動の対象でも止める）。
+    /// 再起動で消え、ポートが検出から消えると外れる（別のプロセスが同じポートを使い始めても、選択を引き継がない）。
+    enabled_ports: Mutex<HashSet<u16>>,
+    disabled_ports: Mutex<HashSet<u16>>,
     scan_task: crate::util::SupervisedTask,
     tls: OnceLock<TlsConfig>,
     /// `tls` を読み込んだ時点の証明書ファイルの更新時刻。その後に証明書が差し替わったか調べるために持つ。
@@ -106,6 +113,8 @@ impl Default for PreviewState {
             last_access: Mutex::new(None),
             probing: Mutex::new(HashSet::new()),
             proxies: Mutex::new(HashMap::new()),
+            enabled_ports: Mutex::new(HashSet::new()),
+            disabled_ports: Mutex::new(HashSet::new()),
             scan_task: crate::util::SupervisedTask::new(),
             tls: OnceLock::new(),
             tls_cert_mtime: OnceLock::new(),
@@ -131,8 +140,8 @@ pub fn touch_access(state: &PreviewState) {
     *state.last_access.lock().expect("last_access lock poisoned") = Some(Instant::now());
 }
 
-/// 無効化された時に、待受中のプロキシをすべて止め、検出結果を空にする。
-pub fn shutdown(state: &PreviewState) {
+/// 無効化された時に、待受中のプロキシをすべて止め、選択も外す。検出は続ける（何も公開しないため）。
+pub fn stop_all_proxies(state: &PreviewState) {
     let handles: Vec<JoinHandle<()>> = state
         .proxies
         .lock()
@@ -144,9 +153,14 @@ pub fn shutdown(state: &PreviewState) {
         handle.abort();
     }
     state
-        .detected
+        .enabled_ports
         .lock()
-        .expect("detected lock poisoned")
+        .expect("enabled_ports lock poisoned")
+        .clear();
+    state
+        .disabled_ports
+        .lock()
+        .expect("disabled_ports lock poisoned")
         .clear();
     tracing::info!("preview disabled: stopped {} proxies", handles.len());
 }
@@ -217,9 +231,6 @@ async fn match_workspace(config: &ConfigStore, cwd: Option<&str>) -> Option<Stri
 /// cwd 読み取り・workspace 照合は非同期 I/O のため、`detected` の Mutex を保持したまま `.await` しない
 /// （変化検出→非同期ルックアップ→書き込みの3段で行う）。
 async fn scan_once(state: &Arc<AppState>) {
-    if !crate::settings::preview_enabled(&state.config) {
-        return;
-    }
     let preview = &state.preview;
     let now = now_epoch();
     let proxy_ports: HashSet<u16> = preview
@@ -264,7 +275,7 @@ async fn scan_once(state: &Arc<AppState>) {
 
     let https_enabled = crate::settings::preview_https_enabled(&state.config);
     let scheme_now = preview_scheme(preview, &state.paths.data_dir, https_enabled);
-    {
+    let stale_ports: Vec<u16> = {
         let mut detected = preview.detected.lock().expect("detected lock poisoned");
         for (port, (proc, pid)) in &live {
             let is_self = self_ports.contains(port);
@@ -293,6 +304,7 @@ async fn scan_once(state: &Arc<AppState>) {
                     DetectedPort {
                         port: *port,
                         proxy_port: proxy,
+                        proxy_enabled: false,
                         process: proc.clone(),
                         pid: Some(*pid),
                         is_self,
@@ -314,8 +326,23 @@ async fn scan_once(state: &Arc<AppState>) {
             .filter(|(port, e)| !live.contains_key(port) && now - e.last_seen_at > PORT_STALE_SEC)
             .map(|(port, _)| *port)
             .collect();
-        for port in stale {
-            detected.remove(&port);
+        for port in &stale {
+            detected.remove(port);
+        }
+        stale
+    };
+    {
+        let mut enabled = preview
+            .enabled_ports
+            .lock()
+            .expect("enabled_ports lock poisoned");
+        let mut disabled = preview
+            .disabled_ports
+            .lock()
+            .expect("disabled_ports lock poisoned");
+        for port in &stale_ports {
+            enabled.remove(port);
+            disabled.remove(port);
         }
     }
     reconcile_proxies(state).await;
@@ -324,12 +351,21 @@ async fn scan_once(state: &Arc<AppState>) {
 /// UI に返す一覧。自分自身は常に含める（識別用 —
 /// ボタンは表示側で出さない）。proxy が立たないポート・非 HTTP と判定された
 /// ポート（adb/RTSP/HTTPS upstream 等）は除外する。
-fn list_ports(state: &PreviewState) -> Vec<DetectedPort> {
+fn list_ports(
+    state: &PreviewState,
+    auto_processes: &[String],
+    proxies_allowed: bool,
+) -> Vec<DetectedPort> {
+    let selection = ProxySelection::snapshot(state, auto_processes);
     let detected = state.detected.lock().expect("detected lock poisoned");
     let mut items: Vec<DetectedPort> = detected
         .values()
         .filter(|p| p.is_self || (p.proxy_port.is_some() && p.http_ok != Some(false)))
         .cloned()
+        .map(|mut p| {
+            p.proxy_enabled = proxies_allowed && selection.wants_proxy(&p);
+            p
+        })
         .collect();
     items.sort_by_key(|p| p.port);
     items
@@ -495,13 +531,73 @@ async fn start_proxy(state: &Arc<AppState>, target_port: u16, proxy_port: u16) {
         .insert(target_port, handle);
 }
 
+/// プロセス名の比較用。大文字小文字と、最初の空白・`\` 以降（macOS の lsof は `node \012` のように返す）、
+/// 末尾のバージョン（`python3.12` → `python`）を無視する。
+fn process_name_key(name: &str) -> String {
+    let head = name
+        .trim()
+        .split(|c: char| c.is_whitespace() || c == '\\')
+        .next()
+        .unwrap_or("");
+    head.to_lowercase()
+        .trim_end_matches(|c: char| c.is_ascii_digit() || c == '.')
+        .to_string()
+}
+
+/// どの検出ポートに proxy を立てるか。利用者が選んだものと、自動の対象のプロセス名のもの
+/// （利用者が止めたものを除く）。
+struct ProxySelection {
+    enabled: HashSet<u16>,
+    disabled: HashSet<u16>,
+    auto_process_keys: HashSet<String>,
+}
+
+impl ProxySelection {
+    fn snapshot(state: &PreviewState, auto_processes: &[String]) -> Self {
+        Self {
+            enabled: state
+                .enabled_ports
+                .lock()
+                .expect("enabled_ports lock poisoned")
+                .clone(),
+            disabled: state
+                .disabled_ports
+                .lock()
+                .expect("disabled_ports lock poisoned")
+                .clone(),
+            auto_process_keys: auto_processes.iter().map(|n| process_name_key(n)).collect(),
+        }
+    }
+
+    fn wants_proxy(&self, entry: &DetectedPort) -> bool {
+        if entry.proxy_port.is_none() || entry.http_ok == Some(false) {
+            return false;
+        }
+        self.enabled.contains(&entry.port)
+            || (!self.disabled.contains(&entry.port)
+                && self
+                    .auto_process_keys
+                    .contains(&process_name_key(&entry.process)))
+    }
+}
+
+/// 設定の変更などを、待受中の proxy へ反映する。
+pub async fn reconcile(state: &Arc<AppState>) {
+    reconcile_proxies(state).await;
+}
+
 /// 検出ポートに合わせて proxy listener を増減する。probe スケジューリングも合わせて行う。
 async fn reconcile_proxies(state: &Arc<AppState>) {
+    // プローブは無効でも続ける（HTTP を喋らないポートを一覧から外すため）。
+    schedule_probes(state);
     // 無効化の直後に、実行中のプローブ完了から proxy が再び立つのを防ぐ。
     if !crate::settings::preview_enabled(&state.config) {
         return;
     }
-    schedule_probes(state);
+    let selection = ProxySelection::snapshot(
+        &state.preview,
+        &crate::settings::preview_auto_processes(&state.config),
+    );
     let needed: HashMap<u16, u16> = {
         let detected = state
             .preview
@@ -510,7 +606,7 @@ async fn reconcile_proxies(state: &Arc<AppState>) {
             .expect("detected lock poisoned");
         detected
             .values()
-            .filter(|e| e.proxy_port.is_some() && e.http_ok != Some(false))
+            .filter(|e| selection.wants_proxy(e))
             .map(|e| (e.port, e.proxy_port.expect("filtered is_some")))
             .collect()
     };
@@ -531,6 +627,8 @@ async fn reconcile_proxies(state: &Arc<AppState>) {
             .remove(&target);
         if let Some(handle) = handle {
             handle.abort();
+            // 待受のソケットが閉じるのを待つ（待たないと、すぐ立て直したときに bind が失敗する）。
+            let _ = handle.await;
             tracing::info!("preview proxy stopped target={target}");
         }
     }
@@ -567,6 +665,91 @@ pub fn start_scanner(state: &Arc<AppState>) {
         .ensure(|| tokio::spawn(scan_loop(state.clone())));
 }
 
+#[derive(serde::Deserialize)]
+pub struct PreviewPortRequest {
+    enabled: bool,
+}
+
+/// 検出ポートの proxy を、利用者の選択で立てる／止める。
+async fn set_proxy_enabled(
+    state: &Arc<AppState>,
+    port: u16,
+    enabled: bool,
+) -> Result<DetectedPort, ApiError> {
+    if !crate::settings::preview_enabled(&state.config) {
+        return Err(
+            bad_request("Preview is disabled").with_code("preview.disabled", serde_json::json!({}))
+        );
+    }
+    let previewable = state
+        .preview
+        .detected
+        .lock()
+        .expect("detected lock poisoned")
+        .get(&port)
+        .is_some_and(|e| !e.is_self && e.proxy_port.is_some() && e.http_ok != Some(false));
+    if !previewable {
+        return Err(not_found(format!("Port {port} is not previewable")));
+    }
+    {
+        let mut on = state
+            .preview
+            .enabled_ports
+            .lock()
+            .expect("enabled_ports lock poisoned");
+        let mut off = state
+            .preview
+            .disabled_ports
+            .lock()
+            .expect("disabled_ports lock poisoned");
+        if enabled {
+            on.insert(port);
+            off.remove(&port);
+        } else {
+            on.remove(&port);
+            off.insert(port);
+        }
+    }
+    reconcile_proxies(state).await;
+    let running = state
+        .preview
+        .proxies
+        .lock()
+        .expect("proxies lock poisoned")
+        .contains_key(&port);
+    if enabled && !running {
+        state
+            .preview
+            .enabled_ports
+            .lock()
+            .expect("enabled_ports lock poisoned")
+            .remove(&port);
+        return Err(server_error(format!(
+            "Cannot start preview proxy for port {port}"
+        )));
+    }
+    list_ports(
+        &state.preview,
+        &crate::settings::preview_auto_processes(&state.config),
+        true,
+    )
+    .into_iter()
+    .find(|p| p.port == port)
+    .ok_or_else(|| not_found(format!("Port {port} is not previewable")))
+}
+
+/// `PUT /preview/ports/{port}`。proxy は選んだポートにだけ立てる（検出しただけでは全インターフェースへ公開しない）。
+pub async fn put_preview_port(
+    State(state): State<Arc<AppState>>,
+    axum::extract::Path(port): axum::extract::Path<u16>,
+    _auth: RequireAuth,
+    JsonBody(body): JsonBody<PreviewPortRequest>,
+) -> Result<Json<DetectedPort>, ApiError> {
+    set_proxy_enabled(&state, port, body.enabled)
+        .await
+        .map(Json)
+}
+
 /// パネルを開いた時だけスキャンを起こす（常時ポーリングはしない）。
 ///
 /// 注意: GET だが冪等ではない — アクセスタイマの更新（`touch_access`）と
@@ -577,12 +760,17 @@ pub async fn list_detected_ports(
 ) -> Json<Vec<DetectedPort>> {
     touch_access(&state.preview);
     scan_once(&state).await;
-    Json(list_ports(&state.preview))
+    Json(list_ports(
+        &state.preview,
+        &crate::settings::preview_auto_processes(&state.config),
+        crate::settings::preview_enabled(&state.config),
+    ))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axum::http::StatusCode;
 
     #[test]
     fn proxy_port_for_range() {
@@ -804,6 +992,7 @@ mod tests {
         let entry = DetectedPort {
             port: 3000,
             proxy_port: Some(23000),
+            proxy_enabled: false,
             process: "x".to_string(),
             pid: Some(1),
             is_self: false,
@@ -827,6 +1016,7 @@ mod tests {
         let mut entry = DetectedPort {
             port: 3000,
             proxy_port: Some(23000),
+            proxy_enabled: false,
             process: "x".to_string(),
             pid: Some(1),
             is_self: false,
@@ -850,6 +1040,7 @@ mod tests {
         let entry = DetectedPort {
             port: 3000,
             proxy_port: Some(23000),
+            proxy_enabled: false,
             process: "x".to_string(),
             pid: Some(1),
             is_self: false,
@@ -955,6 +1146,7 @@ mod tests {
                 DetectedPort {
                     port: 3000,
                     proxy_port: proxy_port_for(3000),
+                    proxy_enabled: false,
                     process: "node".to_string(),
                     pid: Some(1),
                     is_self: false,
@@ -970,7 +1162,7 @@ mod tests {
                 },
             );
         }
-        let items = list_ports(&state.preview);
+        let items = list_ports(&state.preview, &[], true);
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].port, 3000);
         assert_eq!(items[0].proxy_port, Some(23000));
@@ -984,6 +1176,7 @@ mod tests {
             DetectedPort {
                 port: 20000,
                 proxy_port: None,
+                proxy_enabled: false,
                 process: "x".to_string(),
                 pid: Some(1),
                 is_self: false,
@@ -998,7 +1191,7 @@ mod tests {
                 worktree_branch: None,
             },
         );
-        assert!(list_ports(&state.preview).is_empty());
+        assert!(list_ports(&state.preview, &[], true).is_empty());
     }
 
     #[test]
@@ -1009,6 +1202,7 @@ mod tests {
             DetectedPort {
                 port: 8888,
                 proxy_port: None,
+                proxy_enabled: false,
                 process: "any-console-server".to_string(),
                 pid: Some(1),
                 is_self: true,
@@ -1023,7 +1217,7 @@ mod tests {
                 worktree_branch: None,
             },
         );
-        let items = list_ports(&state.preview);
+        let items = list_ports(&state.preview, &[], true);
         assert_eq!(items.len(), 1);
         assert!(items[0].is_self);
     }
@@ -1036,6 +1230,7 @@ mod tests {
             DetectedPort {
                 port: 5037,
                 proxy_port: Some(25037),
+                proxy_enabled: false,
                 process: "adb".to_string(),
                 pid: Some(1),
                 is_self: false,
@@ -1050,7 +1245,210 @@ mod tests {
                 worktree_branch: None,
             },
         );
-        assert!(list_ports(&state.preview).is_empty());
+        assert!(list_ports(&state.preview, &[], true).is_empty());
+    }
+
+    fn insert_detected(state: &Arc<AppState>, port: u16, proxy_port: Option<u16>, is_self: bool) {
+        state.preview.detected.lock().unwrap().insert(
+            port,
+            DetectedPort {
+                port,
+                proxy_port,
+                proxy_enabled: false,
+                process: "my-app".to_string(),
+                pid: Some(1),
+                is_self,
+                first_seen_at: now_epoch(),
+                last_seen_at: now_epoch(),
+                scheme: proxy_port.map(|_| "http"),
+                http_ok: Some(true),
+                http_probed_at: now_epoch(),
+                cwd: None,
+                workspace: None,
+                worktree_base: None,
+                worktree_branch: None,
+            },
+        );
+    }
+
+    #[tokio::test]
+    async fn detected_port_gets_no_proxy_until_enabled() {
+        let (state, _dir) = test_state();
+        let proxy_port = free_port();
+        insert_detected(&state, 3000, Some(proxy_port), false);
+
+        reconcile_proxies(&state).await;
+        assert!(!state.preview.proxies.lock().unwrap().contains_key(&3000));
+        assert!(!list_ports(&state.preview, &[], true)[0].proxy_enabled);
+
+        let entry = set_proxy_enabled(&state, 3000, true).await.unwrap();
+        assert!(entry.proxy_enabled);
+        assert!(state.preview.proxies.lock().unwrap().contains_key(&3000));
+        assert!(list_ports(&state.preview, &[], true)[0].proxy_enabled);
+
+        let entry = set_proxy_enabled(&state, 3000, false).await.unwrap();
+        assert!(!entry.proxy_enabled);
+        assert!(!state.preview.proxies.lock().unwrap().contains_key(&3000));
+    }
+
+    #[tokio::test]
+    async fn set_proxy_enabled_rejects_unknown_self_and_non_http_ports() {
+        let (state, _dir) = test_state();
+        insert_detected(&state, 3000, Some(free_port()), false);
+        insert_detected(&state, 8888, None, true);
+        insert_detected(&state, 5037, Some(free_port()), false);
+        state
+            .preview
+            .detected
+            .lock()
+            .unwrap()
+            .get_mut(&5037)
+            .unwrap()
+            .http_ok = Some(false);
+
+        for port in [4000, 8888, 5037] {
+            let err = set_proxy_enabled(&state, port, true).await.unwrap_err();
+            assert_eq!(err.status, StatusCode::NOT_FOUND, "port={port}");
+        }
+        assert!(state.preview.proxies.lock().unwrap().is_empty());
+        assert!(state.preview.enabled_ports.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn set_proxy_enabled_reports_bind_failure_and_does_not_keep_the_selection() {
+        let (state, _dir) = test_state();
+        let occupied = std::net::TcpListener::bind(("0.0.0.0", 0)).unwrap();
+        let proxy_port = occupied.local_addr().unwrap().port();
+        insert_detected(&state, 3000, Some(proxy_port), false);
+
+        let err = set_proxy_enabled(&state, 3000, true).await.unwrap_err();
+        assert_eq!(err.status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert!(state.preview.enabled_ports.lock().unwrap().is_empty());
+    }
+
+    fn set_process(state: &Arc<AppState>, port: u16, process: &str) {
+        state
+            .preview
+            .detected
+            .lock()
+            .unwrap()
+            .get_mut(&port)
+            .unwrap()
+            .process = process.to_string();
+    }
+
+    #[test]
+    fn process_name_key_ignores_case_and_trailing_version() {
+        assert_eq!(process_name_key("Python3.12"), "python");
+        assert_eq!(process_name_key(" node "), "node");
+        assert_eq!(process_name_key("node20"), "node");
+        assert_eq!(process_name_key("next-server"), "next-server");
+        assert_eq!(process_name_key("node \\012"), "node");
+        assert_eq!(process_name_key("next-server (v14.2.3)"), "next-server");
+    }
+
+    #[tokio::test]
+    async fn auto_process_gets_a_proxy_without_being_chosen_and_stays_stopped_once_stopped() {
+        let (state, _dir) = test_state();
+        insert_detected(&state, 3000, Some(free_port()), false);
+        insert_detected(&state, 3001, Some(free_port()), false);
+        set_process(&state, 3000, "Node");
+
+        reconcile_proxies(&state).await;
+        {
+            let proxies = state.preview.proxies.lock().unwrap();
+            assert!(
+                proxies.contains_key(&3000),
+                "既定の対象（node）は自動で立つ"
+            );
+            assert!(!proxies.contains_key(&3001), "対象外のプロセスは立たない");
+        }
+        let auto = crate::settings::preview_auto_processes(&state.config);
+        assert!(list_ports(&state.preview, &auto, true)
+            .iter()
+            .any(|p| p.port == 3000 && p.proxy_enabled));
+
+        set_proxy_enabled(&state, 3000, false).await.unwrap();
+        reconcile_proxies(&state).await;
+        assert!(
+            !state.preview.proxies.lock().unwrap().contains_key(&3000),
+            "止めたら、次の照合でも立て直さない"
+        );
+
+        set_proxy_enabled(&state, 3000, true).await.unwrap();
+        assert!(state.preview.proxies.lock().unwrap().contains_key(&3000));
+    }
+
+    #[tokio::test]
+    async fn changing_auto_processes_applies_on_the_next_reconcile() {
+        let (state, _dir) = test_state();
+        insert_detected(&state, 3000, Some(free_port()), false);
+        set_process(&state, 3000, "my-app");
+        reconcile_proxies(&state).await;
+        assert!(state.preview.proxies.lock().unwrap().is_empty());
+
+        let mut section = state.config.load_global_object("preview");
+        section.insert("auto_processes".into(), serde_json::json!(["my-app"]));
+        state
+            .config
+            .save_global_section("preview", serde_json::Value::Object(section))
+            .unwrap();
+        reconcile_proxies(&state).await;
+        assert!(state.preview.proxies.lock().unwrap().contains_key(&3000));
+
+        let mut section = state.config.load_global_object("preview");
+        section.insert("auto_processes".into(), serde_json::json!([]));
+        state
+            .config
+            .save_global_section("preview", serde_json::Value::Object(section))
+            .unwrap();
+        reconcile_proxies(&state).await;
+        assert!(state.preview.proxies.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn stop_all_proxies_clears_the_selection_and_keeps_the_detection() {
+        let (state, _dir) = test_state();
+        insert_detected(&state, 3000, Some(free_port()), false);
+        set_proxy_enabled(&state, 3000, true).await.unwrap();
+        stop_all_proxies(&state.preview);
+        assert!(state.preview.enabled_ports.lock().unwrap().is_empty());
+        assert!(state.preview.disabled_ports.lock().unwrap().is_empty());
+        assert!(state.preview.proxies.lock().unwrap().is_empty());
+        assert_eq!(
+            list_ports(&state.preview, &[], true).len(),
+            1,
+            "検出は残す（何も公開しないため）"
+        );
+    }
+
+    fn disable_preview(state: &Arc<AppState>) {
+        let mut section = state.config.load_global_object("preview");
+        section.insert("enabled".into(), serde_json::json!(false));
+        state
+            .config
+            .save_global_section("preview", serde_json::Value::Object(section))
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn disabled_preview_keeps_detection_but_opens_no_proxy() {
+        let (state, _dir) = test_state();
+        insert_detected(&state, 3000, Some(free_port()), false);
+        set_process(&state, 3000, "node");
+        disable_preview(&state);
+
+        reconcile_proxies(&state).await;
+        assert!(state.preview.proxies.lock().unwrap().is_empty());
+        let auto = crate::settings::preview_auto_processes(&state.config);
+        let items = list_ports(&state.preview, &auto, false);
+        assert_eq!(items.len(), 1, "無効でも、検出は一覧に残る");
+        assert!(!items[0].proxy_enabled);
+
+        let err = set_proxy_enabled(&state, 3000, true).await.unwrap_err();
+        assert_eq!(err.status, StatusCode::BAD_REQUEST);
+        assert_eq!(err.code, Some("preview.disabled"));
+        assert!(state.preview.proxies.lock().unwrap().is_empty());
     }
 
     #[tokio::test]

@@ -152,6 +152,39 @@ async fn editor_notifications_and_layout_roundtrip() {
     let preview = get_json(&front, "/settings/preview").await;
     assert_eq!(preview["enabled"], false);
     assert_eq!(preview["https"], false);
+    let defaults = preview["auto_processes"].as_array().unwrap().clone();
+    assert!(defaults.contains(&json!("node")), "{defaults:?}");
+    let resp = put_json(
+        &front,
+        "/settings/preview",
+        &json!({"auto_processes": [" Vite ", "vite", "", "My-App"]}),
+    )
+    .await;
+    assert_eq!(resp.status(), 200);
+    let preview = get_json(&front, "/settings/preview").await;
+    assert_eq!(preview["auto_processes"], json!(["vite", "my-app"]));
+    assert_eq!(preview["enabled"], false);
+    let resp = put_json(&front, "/settings/preview", &json!({"https": true})).await;
+    assert_eq!(resp.status(), 200);
+    assert_eq!(
+        get_json(&front, "/settings/preview").await["auto_processes"],
+        json!(["vite", "my-app"]),
+        "他の項目を保存しても、対象のプロセスは保たれる"
+    );
+    let resp = put_json(&front, "/settings/preview", &json!({"auto_processes": []})).await;
+    assert_eq!(resp.status(), 200);
+    assert_eq!(
+        get_json(&front, "/settings/preview").await["auto_processes"],
+        json!([])
+    );
+    let too_long = "x".repeat(10_000);
+    let resp = put_json(
+        &front,
+        "/settings/preview",
+        &json!({"auto_processes": [too_long]}),
+    )
+    .await;
+    assert_eq!(resp.status(), 422);
     let resp = put_json(&front, "/settings/preview", &json!({"https": "no"})).await;
     assert_eq!(resp.status(), 422);
     let resp = put_json(&front, "/settings/preview", &json!({})).await;
