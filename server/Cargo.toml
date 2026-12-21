@@ -61,6 +61,10 @@ tower = { version = "0.5", features = ["util"] }
 # start_paused / advance で仮想時間を進める統合テスト用（本番バイナリには含まれない）。
 tokio = { version = "1", features = ["test-util"] }
 
+# テストのバイナリが多く、デバッグ情報を全部付けると target/debug が十数 GB になるため、行番号だけにする（バックトレースは読める）。
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.release]
 lto = "thin"
 strip = true
