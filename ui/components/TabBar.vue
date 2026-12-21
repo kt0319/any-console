@@ -12,7 +12,18 @@
       :aria-expanded="isSidebarOpen ? 'true' : 'false'"
       :data-tooltip="sidebarToggleLabel"
     >
-      <span :class="['mdi', isSidebarOpen ? 'mdi-close' : 'mdi-menu']"></span>
+      <span class="tab-menu-icon-slot">
+        <Transition name="tab-menu-icon-roll">
+          <span
+            v-if="badge"
+            :key="badge.workspace.name"
+            class="tab-menu-icon-roll-item tab-menu-icon-roll-workspace"
+            aria-hidden="true"
+            v-html="renderIconStr(badge.workspace.icon || 'mdi-console', badge.workspace.icon_color, 18)"
+          ></span>
+          <span v-else key="menu" :class="['mdi', 'tab-menu-icon-roll-item', isSidebarOpen ? 'mdi-close' : 'mdi-menu']"></span>
+        </Transition>
+      </span>
     </button>
     <CommandPaletteInput
       v-if="isSidebarOpen"
@@ -88,6 +99,8 @@ import { useSessionListOverlay } from "../composables/useSessionListOverlay.ts";
 import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useSettingsNav } from "../composables/useSettingsNav.ts";
 import { useDefaultJob } from "../composables/useDefaultJob.ts";
+import { useSidebarActivityBadge } from "../composables/useSidebarActivityBadge.ts";
+import { renderIconStr } from "../utils/render-icon.ts";
 import { emit } from "../app-bridge.ts";
 import { nextTabIndex } from "../utils/tab-nav.ts";
 import { groupTabsByBaseWorkspace } from "../utils/worktree.ts";
@@ -113,6 +126,7 @@ const isNarrowViewport = computed(() => layoutStore.isNarrowViewport);
 const isSidebarOpen = computed(() => layoutStore.isSessionSidebarOpen);
 const isSidebarOverlayOpen = computed(() => isSidebarOpen.value && isNarrowViewport.value);
 const showTabs = computed(() => !isSidebarOverlayOpen.value);
+const { badge } = useSidebarActivityBadge(isSidebarOpen);
 const sidebarToggleLabel = computed(() => (isSidebarOpen.value ? t("tabBar.hideSessionList") : t("tabBar.showSessionList")));
 const sortedItems = computed(() => {
   return props.tabs
@@ -366,6 +380,72 @@ function onSettingsClick() {
   bottom: 10px;
   width: 1px;
   background: var(--border);
+}
+
+.tab-menu-icon-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tab-menu-icon-roll-item {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-menu-icon-roll-workspace {
+  isolation: isolate;
+}
+
+.tab-menu-icon-roll-workspace::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--text-secondary) 35%, transparent);
+  animation: tab-menu-icon-blink 1s ease-in-out infinite;
+}
+
+@keyframes tab-menu-icon-blink {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+.tab-menu-icon-roll-enter-active,
+.tab-menu-icon-roll-leave-active {
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+.tab-menu-icon-roll-enter-from {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+.tab-menu-icon-roll-leave-to {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-menu-icon-roll-workspace::before {
+    animation: none;
+  }
+
+  .tab-menu-icon-roll-enter-active,
+  .tab-menu-icon-roll-leave-active {
+    transition: opacity 0.35s ease;
+  }
+
+  .tab-menu-icon-roll-enter-from,
+  .tab-menu-icon-roll-leave-to {
+    transform: none;
+  }
 }
 
 .tab-menu-btn:active {

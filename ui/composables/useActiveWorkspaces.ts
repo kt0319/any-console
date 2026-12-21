@@ -71,7 +71,7 @@ export function observeActiveWorkspaces() {
     await nextTick();
     for (const { base, added, removed } of changes) {
       const text = [added ? `Worktree +${added}` : "", removed ? `Worktree −${removed}` : ""].filter(Boolean).join(" ");
-      emit("worktree:changed", { wsName: base, text });
+      emit("worktree:changed", { wsName: base, text, added, removed });
     }
   });
 

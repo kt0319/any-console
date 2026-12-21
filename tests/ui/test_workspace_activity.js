@@ -9,6 +9,7 @@ import {
   diffWorktreeNames,
   markWorkspaceActive,
   parseStoredTimes,
+  newlyActiveNames,
 } from "../../ui/utils/workspace-activity.ts";
 
 const ALL_ON = { branch: true, changes: true, files: true };
@@ -177,5 +178,16 @@ describe("parseStoredTimes", () => {
     const state = createWorkspaceActivityState(parseStoredTimes({ a: 1000 }));
     const next = observe(state, "a", ws(), 500);
     expect(next.expiresAt.get("a")).toBe(1000);
+  });
+});
+
+describe("newlyActiveNames", () => {
+  it("前回に無く今回にある名前だけを返す", () => {
+    expect(newlyActiveNames(new Set(["a"]), new Set(["a", "b", "c"]))).toEqual(["b", "c"]);
+  });
+
+  it("消えた名前や変わらない名前は返さない", () => {
+    expect(newlyActiveNames(new Set(["a", "b"]), new Set(["a"]))).toEqual([]);
+    expect(newlyActiveNames(new Set(), new Set())).toEqual([]);
   });
 });

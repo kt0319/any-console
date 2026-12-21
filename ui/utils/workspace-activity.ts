@@ -99,6 +99,11 @@ export function dismissWorkspaceActivity(state: WorkspaceActivityState, names: s
   return { signatures: state.signatures, expiresAt };
 }
 
+/** 前回の一覧に無く、今回の一覧にある名前（サイドバーに新しく出た行）。 */
+export function newlyActiveNames(previous: Set<string>, current: Set<string>): string[] {
+  return [...current].filter((name) => !previous.has(name));
+}
+
 export function recentlyActiveWorkspaceNames(state: WorkspaceActivityState, now: number): Set<string> {
   const names = new Set<string>();
   for (const [name, at] of state.expiresAt) {
