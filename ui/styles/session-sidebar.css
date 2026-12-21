@@ -120,7 +120,7 @@
 }
 
 /* working・blocked/phrase通知は、行全体ではなく左端のインジケーター位置だけで動かす（行全体が動くと常時視界に入るためうるさい）。
-   アクティブ行は blocked/phrase通知の対象外（強調色があるため）で、working だけは強調色のバーに白い帯を重ねて流す。インジケーターは li の ::before 1本に統一し、要素間でアニメーションがズレないようにする。
+   アクティブ行は blocked/phrase通知の対象外（強調色があるため）で、working だけは強調色の帯を流す。インジケーターは li の ::before 1本に統一し、要素間でアニメーションがズレないようにする。
    working は linear の一方通行のスイープ、blocked/phrase通知は点滅。両方付いている場合は点滅を優先し、working のスイープは止める。 */
 .session-sidebar-li.session-working::before,
 .session-sidebar-li.session-phrase-notify:not(.active)::before,
@@ -152,10 +152,16 @@
     180deg,
     transparent 0%,
     transparent 10%,
-    color-mix(in srgb, var(--ink) 75%, transparent) 50%,
+    var(--accent) 50%,
     transparent 90%,
     transparent 100%
   );
+}
+
+/* アクティブ行の working は、強調色のバーを帯が流れる形にする（アクティブなタブの下線と同じ）ので、バー自体は透明にして、::before の青い帯だけを見せる。 */
+.session-sidebar-li.session-working .session-sidebar-row1.active,
+.session-sidebar-li.session-working .session-sidebar-row2.active {
+  border-left-color: transparent;
 }
 
 /* 背景サイズの2倍を1周で移動させ、一定の速さで流す。 */

@@ -233,7 +233,7 @@ button {
   bottom: auto;
 }
 
-/* アクティブタブの下線は、working で明るい帯が流れ、blocked で点滅する */
+/* アクティブタブの下線は、working で青い帯が流れ、blocked で点滅する */
 @keyframes tab-underline-blink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.25; }
@@ -242,11 +242,11 @@ button {
 .tab-underline-active.tab-working::after {
   background: linear-gradient(
     90deg,
-    var(--accent) 0%,
-    var(--accent) 35%,
-    color-mix(in srgb, var(--accent) 35%, white) 50%,
-    var(--accent) 65%,
-    var(--accent) 100%
+    transparent 0%,
+    transparent 10%,
+    var(--accent) 50%,
+    transparent 90%,
+    transparent 100%
   );
   background-size: 200% 100%;
   animation: working-pulse 2s linear infinite;
@@ -274,7 +274,7 @@ button {
 }
 
 .tab-btn.tab-working:not(.tab-underline-active)::after {
-  /* 色と帯の形は、サイドバーの非アクティブ行の working（session-sidebar.css）に合わせる */
+  /* 色と帯の形は、サイドバーの非アクティブ行の working（session-sidebar.css）に合わせる。アクティブなタブの帯（上）も、同じ形にする */
   background: linear-gradient(
     90deg,
     transparent 0%,
