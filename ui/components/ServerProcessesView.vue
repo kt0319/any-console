@@ -65,7 +65,7 @@
           :data-tooltip="t('processes.kill')"
           @click="row.pid && (row.isDevServer ? killDevServer(row) : killProcessRow(row.pid))"
         >
-          <span class="mdi mdi-close"></span>
+          <span class="mdi" :class="row.isDevServer ? 'mdi-delete-outline' : 'mdi-close'"></span>
         </button>
       </div>
     </template>
