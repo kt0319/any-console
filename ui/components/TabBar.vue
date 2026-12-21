@@ -15,11 +15,11 @@
       <span class="tab-menu-icon-slot">
         <Transition name="tab-menu-icon-roll">
           <span
-            v-if="badge"
-            :key="badge.workspace.name"
+            v-if="activityIcon"
+            :key="activityIcon.workspace.name"
             class="tab-menu-icon-roll-item tab-menu-icon-roll-workspace"
             aria-hidden="true"
-            v-html="renderIconStr(badge.workspace.icon || 'mdi-console', badge.workspace.icon_color, 18)"
+            v-html="renderIconStr(activityIcon.workspace.icon || 'mdi-console', activityIcon.workspace.icon_color, 18)"
           ></span>
           <span v-else key="menu" :class="['mdi', 'tab-menu-icon-roll-item', isSidebarOpen ? 'mdi-close' : 'mdi-menu']"></span>
         </Transition>
@@ -99,7 +99,7 @@ import { useSessionListOverlay } from "../composables/useSessionListOverlay.ts";
 import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useSettingsNav } from "../composables/useSettingsNav.ts";
 import { useDefaultJob } from "../composables/useDefaultJob.ts";
-import { useSidebarActivityBadge } from "../composables/useSidebarActivityBadge.ts";
+import { useSidebarActivityIcon } from "../composables/useSidebarActivityIcon.ts";
 import { renderIconStr } from "../utils/render-icon.ts";
 import { emit } from "../app-bridge.ts";
 import { nextTabIndex } from "../utils/tab-nav.ts";
@@ -126,7 +126,7 @@ const isNarrowViewport = computed(() => layoutStore.isNarrowViewport);
 const isSidebarOpen = computed(() => layoutStore.isSessionSidebarOpen);
 const isSidebarOverlayOpen = computed(() => isSidebarOpen.value && isNarrowViewport.value);
 const showTabs = computed(() => !isSidebarOverlayOpen.value);
-const { badge } = useSidebarActivityBadge(isSidebarOpen);
+const { activityIcon } = useSidebarActivityIcon(isSidebarOpen);
 const sidebarToggleLabel = computed(() => (isSidebarOpen.value ? t("tabBar.hideSessionList") : t("tabBar.showSessionList")));
 const sortedItems = computed(() => {
   return props.tabs

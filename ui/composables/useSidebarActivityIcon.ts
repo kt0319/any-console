@@ -3,20 +3,20 @@ import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useRecentlyActiveWorkspaces } from "./useActiveWorkspaces.ts";
 import { useBusListener } from "./useBusListener.ts";
 import { newlyActiveNames } from "../utils/workspace-activity.ts";
-import { SIDEBAR_ACTIVITY_BADGE_DURATION_MS } from "../utils/constants.ts";
+import { SIDEBAR_ACTIVITY_ICON_DURATION_MS } from "../utils/constants.ts";
 
-export type SidebarBadgeKind = "active" | "added";
-type SidebarBadgeItem = { name: string; kind: SidebarBadgeKind };
+export type SidebarActivityIconKind = "active" | "added";
+type SidebarActivityIconItem = { name: string; kind: SidebarActivityIconKind };
 
-/** サイドバーが閉じている間に動いたワークスペースを、1つずつ順に、一定時間だけ返す（ハンバーガーに重ねるアイコン用）。 */
-export function useSidebarActivityBadge(isSidebarOpen: Ref<boolean>) {
+/** サイドバーが閉じている間に動いたワークスペースを、1つずつ順に、一定時間だけ返す（ハンバーガーのアイコンと入れ替えて出す用）。 */
+export function useSidebarActivityIcon(isSidebarOpen: Ref<boolean>) {
   const workspaceStore = useWorkspaceStore();
   const recentlyActive = useRecentlyActiveWorkspaces();
-  const queue: SidebarBadgeItem[] = [];
-  const current = ref<SidebarBadgeItem | null>(null);
+  const queue: SidebarActivityIconItem[] = [];
+  const current = ref<SidebarActivityIconItem | null>(null);
   let timer: ReturnType<typeof setTimeout> | null = null;
 
-  const badge = computed(() => {
+  const activityIcon = computed(() => {
     if (current.value === null) return null;
     const workspace = workspaceStore.allWorkspaces.find((w) => w.name === current.value!.name);
     return workspace ? { workspace, kind: current.value.kind } : null;
@@ -25,7 +25,7 @@ export function useSidebarActivityBadge(isSidebarOpen: Ref<boolean>) {
   function showNext() {
     current.value = queue.shift() ?? null;
     if (current.value === null) return;
-    timer = setTimeout(showNext, SIDEBAR_ACTIVITY_BADGE_DURATION_MS);
+    timer = setTimeout(showNext, SIDEBAR_ACTIVITY_ICON_DURATION_MS);
   }
 
   function reset() {
@@ -36,13 +36,13 @@ export function useSidebarActivityBadge(isSidebarOpen: Ref<boolean>) {
   }
 
   // 同じ名前が表示中か待機中なら、重ねて出さない。「新しく出た」だけの項目は、ワークツリーの増減が分かった時点で、その種類に置き換える。
-  function mergeInto(existing: SidebarBadgeItem | undefined, item: SidebarBadgeItem): SidebarBadgeItem | null {
+  function mergeInto(existing: SidebarActivityIconItem | undefined, item: SidebarActivityIconItem): SidebarActivityIconItem | null {
     if (!existing || existing.name !== item.name) return null;
     if (existing.kind === item.kind) return existing;
     return existing.kind === "active" ? { ...existing, kind: item.kind } : null;
   }
 
-  function enqueue(items: SidebarBadgeItem[]) {
+  function enqueue(items: SidebarActivityIconItem[]) {
     if (isSidebarOpen.value) return;
     for (const item of items) {
       const merged = mergeInto(current.value ?? undefined, item);
@@ -79,5 +79,5 @@ export function useSidebarActivityBadge(isSidebarOpen: Ref<boolean>) {
   watch(isSidebarOpen, (open) => { if (open) reset(); });
   onBeforeUnmount(reset);
 
-  return { badge };
+  return { activityIcon };
 }

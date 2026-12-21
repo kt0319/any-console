@@ -10,13 +10,13 @@ vi.mock("../../ui/composables/useActiveWorkspaces.ts", () => ({
 }));
 
 import { useWorkspaceStore } from "../../ui/stores/workspace.ts";
-import { useSidebarActivityBadge } from "../../ui/composables/useSidebarActivityBadge.ts";
-import { SIDEBAR_ACTIVITY_BADGE_DURATION_MS } from "../../ui/utils/constants.ts";
+import { useSidebarActivityIcon } from "../../ui/composables/useSidebarActivityIcon.ts";
+import { SIDEBAR_ACTIVITY_ICON_DURATION_MS } from "../../ui/utils/constants.ts";
 
-describe("useSidebarActivityBadge", () => {
+describe("useSidebarActivityIcon", () => {
   let scope;
   let isSidebarOpen;
-  let badge;
+  let icon;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -25,7 +25,7 @@ describe("useSidebarActivityBadge", () => {
     recentlyActive.value = new Set();
     isSidebarOpen = ref(false);
     scope = effectScope();
-    badge = scope.run(() => useSidebarActivityBadge(isSidebarOpen));
+    icon = scope.run(() => useSidebarActivityIcon(isSidebarOpen));
   });
 
   afterEach(() => {
@@ -40,89 +40,89 @@ describe("useSidebarActivityBadge", () => {
 
   it("サイドバーが閉じている間に新しく出た名前を出し、一定時間で消す", async () => {
     await setActive(["a"]);
-    expect(badge.badge.value?.workspace.name).toBe("a");
-    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_BADGE_DURATION_MS);
-    expect(badge.badge.value).toBeNull();
+    expect(icon.activityIcon.value?.workspace.name).toBe("a");
+    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_ICON_DURATION_MS);
+    expect(icon.activityIcon.value).toBeNull();
   });
 
   it("同時に複数出たら、1つずつ順に出す", async () => {
     await setActive(["a", "b"]);
-    expect(badge.badge.value?.workspace.name).toBe("a");
-    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_BADGE_DURATION_MS);
-    expect(badge.badge.value?.workspace.name).toBe("b");
-    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_BADGE_DURATION_MS);
-    expect(badge.badge.value).toBeNull();
+    expect(icon.activityIcon.value?.workspace.name).toBe("a");
+    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_ICON_DURATION_MS);
+    expect(icon.activityIcon.value?.workspace.name).toBe("b");
+    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_ICON_DURATION_MS);
+    expect(icon.activityIcon.value).toBeNull();
   });
 
   it("すでに出ている名前が残っているだけなら、出さない", async () => {
     await setActive(["a"]);
-    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_BADGE_DURATION_MS);
+    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_ICON_DURATION_MS);
     await setActive(["a"]);
-    expect(badge.badge.value).toBeNull();
+    expect(icon.activityIcon.value).toBeNull();
   });
 
   it("サイドバーが開いている間は出さない", async () => {
     isSidebarOpen.value = true;
     await setActive(["a"]);
-    expect(badge.badge.value).toBeNull();
+    expect(icon.activityIcon.value).toBeNull();
   });
 
   it("表示中にサイドバーを開いたら消し、待っていた分も出さない", async () => {
     await setActive(["a", "b"]);
     isSidebarOpen.value = true;
     await nextTick();
-    expect(badge.badge.value).toBeNull();
-    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_BADGE_DURATION_MS * 2);
-    expect(badge.badge.value).toBeNull();
+    expect(icon.activityIcon.value).toBeNull();
+    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_ICON_DURATION_MS * 2);
+    expect(icon.activityIcon.value).toBeNull();
   });
 
   it("行がすでに出ていても、ワークツリーの増減を知らせる通知で出す", async () => {
     await setActive(["a"]);
-    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_BADGE_DURATION_MS);
-    expect(badge.badge.value).toBeNull();
+    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_ICON_DURATION_MS);
+    expect(icon.activityIcon.value).toBeNull();
     busEmit("worktree:changed", { wsName: "a", text: "Worktree +1", added: 1, removed: 0 });
-    expect(badge.badge.value?.workspace.name).toBe("a");
+    expect(icon.activityIcon.value?.workspace.name).toBe("a");
   });
 
   it("ワークツリーの通知と新しく出た通知が重なっても、1回だけ出す", async () => {
     await setActive(["a"]);
     busEmit("worktree:changed", { wsName: "a", text: "Worktree +1", added: 1, removed: 0 });
-    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_BADGE_DURATION_MS);
-    expect(badge.badge.value).toBeNull();
+    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_ICON_DURATION_MS);
+    expect(icon.activityIcon.value).toBeNull();
   });
 
   it("サイドバーが開いている間は、ワークツリーの通知でも出さない", async () => {
     isSidebarOpen.value = true;
     busEmit("worktree:changed", { wsName: "a", text: "Worktree +1", added: 1, removed: 0 });
-    expect(badge.badge.value).toBeNull();
+    expect(icon.activityIcon.value).toBeNull();
   });
 
   it("ワークツリーが増えたら added で出す", async () => {
     busEmit("worktree:changed", { wsName: "a", text: "x", added: 1, removed: 0 });
-    expect(badge.badge.value?.kind).toBe("added");
+    expect(icon.activityIcon.value?.kind).toBe("added");
   });
 
   it("ワークツリーが減っただけなら、何も出さず、新しく出た分も取り消す", async () => {
     busEmit("worktree:changed", { wsName: "a", text: "x", added: 0, removed: 1 });
-    expect(badge.badge.value).toBeNull();
+    expect(icon.activityIcon.value).toBeNull();
     await setActive(["a"]);
-    expect(badge.badge.value?.kind).toBe("active");
+    expect(icon.activityIcon.value?.kind).toBe("active");
     busEmit("worktree:changed", { wsName: "a", text: "x", added: 0, removed: 1 });
-    expect(badge.badge.value).toBeNull();
+    expect(icon.activityIcon.value).toBeNull();
   });
 
   it("取り消しても、待っていた別のワークスペースは出す", async () => {
     await setActive(["a", "b"]);
     busEmit("worktree:changed", { wsName: "a", text: "x", added: 0, removed: 1 });
-    expect(badge.badge.value?.workspace.name).toBe("b");
+    expect(icon.activityIcon.value?.workspace.name).toBe("b");
   });
 
   it("新しく出ただけの表示（active）は、ワークツリーの増減が分かったら、その種類に置き換わる", async () => {
     await setActive(["a"]);
-    expect(badge.badge.value?.kind).toBe("active");
+    expect(icon.activityIcon.value?.kind).toBe("active");
     busEmit("worktree:changed", { wsName: "a", text: "x", added: 1, removed: 0 });
-    expect(badge.badge.value?.kind).toBe("added");
-    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_BADGE_DURATION_MS);
-    expect(badge.badge.value).toBeNull();
+    expect(icon.activityIcon.value?.kind).toBe("added");
+    vi.advanceTimersByTime(SIDEBAR_ACTIVITY_ICON_DURATION_MS);
+    expect(icon.activityIcon.value).toBeNull();
   });
 });
