@@ -310,16 +310,6 @@
 }
 
 
-/* 承認・入力待ち（blocked）。タブの通知点滅と同じ青・リズムで、アクティブペインでも解消するまで点滅し続ける。 */
-.pill-chip.pill-blocked {
-  animation: pill-blocked-blink 1.2s ease-in-out infinite;
-}
-
-@keyframes pill-blocked-blink {
-  0%, 100% { background-color: var(--pill-bg); }
-  50% { background-color: color-mix(in srgb, var(--accent) 35%, transparent); }
-}
-
 @media (min-width: 769px) {
   .pill-group {
     top: 20px;

@@ -70,9 +70,8 @@
   flex: 0 1 auto;
 }
 
-/* working/blocked は行側の左インジケーターが示すため、サイドバーではピル個別のアニメーションを止める（TerminalPane 側の浮遊ピルは対象外）。 */
-.session-sidebar-pills .pill-chip.pill-working,
-.session-sidebar-pills .pill-chip.pill-blocked {
+/* working は行側の左インジケーターが示すため、サイドバーではピル個別のアニメーションを止める（TerminalPane 側の浮遊ピルは対象外）。 */
+.session-sidebar-pills .pill-chip.pill-working {
   animation: none;
   background-image: none;
 }

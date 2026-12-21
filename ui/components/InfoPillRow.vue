@@ -167,11 +167,10 @@ const infoPillConfig = useInfoPillConfigStore();
 const agentStateStore = useAgentStateStore();
 
 const agentState = computed(() => agentStateStore.agentStates[props.tab.sessionId] || "");
-// 新規出力通知(tab-activity)・エージェント実行中(pill-working)・承認待ち
-// (pill-blocked)のアニメーションは特定のピルに限らず、全ピル共通の見た目にする。
+// 新規出力通知(tab-activity)・エージェント実行中(pill-working)のアニメーションは
+// 特定のピルに限らず、全ピル共通の見た目にする。承認待ち(blocked)はタブの下線だけで示す。
 const pillActivityClass = computed(() => ({
   "tab-activity": props.tab._activity,
   "pill-working": agentState.value === "working",
-  "pill-blocked": agentState.value === "blocked",
 }));
 </script>
