@@ -21,6 +21,8 @@ export type CombinedRow = {
   workspace?: string,
   port?: number,
   proxyPort?: number,
+  proxyEnabled?: boolean,
+  scheme?: string,
   jobLabel?: string,
   icon?: string,
   iconColor?: string,
@@ -38,6 +40,8 @@ function toDevServerRow(p: PortEntry, cpu?: number, mem?: number): CombinedRow {
     workspace: p.workspace,
     port: p.port,
     proxyPort: p.proxy_port,
+    proxyEnabled: !!p.proxy_enabled,
+    scheme: p.scheme,
     cpu,
     mem,
   };

@@ -37,14 +37,61 @@
         {{ t("preview.httpsNeedsCertificate") }}
       </span>
     </div>
+    <div class="settings-item" :class="{ 'preview-disabled': !loaded || !enabled }">
+      <span class="settings-item-label">{{ t("preview.autoProcesses") }}</span>
+      <span class="settings-note">{{ t("preview.autoProcessesNote") }}</span>
+      <ul class="preview-auto-list">
+        <li v-for="name in autoProcesses" :key="name" class="preview-auto-item">
+          <span class="preview-auto-name">{{ name }}</span>
+          <button
+            type="button"
+            class="icon-btn-square"
+            :disabled="!loaded || !enabled"
+            :aria-label="t('preview.autoProcessRemove', { name })"
+            :data-tooltip="t('preview.autoProcessRemove', { name })"
+            @click="removeAutoProcess(name)"
+          ><span class="mdi mdi-close" aria-hidden="true"></span></button>
+        </li>
+        <li v-if="loaded && autoProcesses.length === 0" class="settings-note">{{ t("preview.autoProcessNone") }}</li>
+      </ul>
+      <form class="preview-auto-form" @submit.prevent="addAutoProcess(newAutoProcess)">
+        <input
+          v-model="newAutoProcess"
+          type="text"
+          class="form-input"
+          maxlength="80"
+          :disabled="!loaded || !enabled"
+          :placeholder="t('preview.autoProcessPlaceholder')"
+          :aria-label="t('preview.autoProcessPlaceholder')"
+          @keydown.enter="(e) => runUnlessComposing(e, () => addAutoProcess(newAutoProcess))"
+        />
+        <button type="submit" class="dialog-btn" :disabled="!loaded || !enabled || !newAutoProcess.trim()">{{ t("preview.autoProcessAdd") }}</button>
+      </form>
+      <template v-if="detectedCandidates.length">
+        <span class="settings-note">{{ t("preview.autoProcessDetected") }}</span>
+        <div class="preview-auto-candidates">
+          <button
+            v-for="name in detectedCandidates"
+            :key="name"
+            type="button"
+            class="dialog-btn"
+            :disabled="!loaded || !enabled"
+            @click="addAutoProcess(name)"
+          >{{ name }}</button>
+        </div>
+      </template>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { t } from "../utils/i18n.ts";
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { useModalView } from "../composables/useModalView.ts";
+import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
+import { runUnlessComposing } from "../utils/keyboard-event.ts";
+import { processNameKey } from "../utils/process-name.ts";
 import { EP_SETTINGS_PREVIEW, EP_SYSTEM_INFO } from "../utils/endpoints.ts";
 
 const { modalTitle } = useModalView();
@@ -57,6 +104,15 @@ const httpsEnabled = ref(true);
 const hasCertificate = ref(false);
 const certificate = ref<{ hostname: string, expires_at: number, restart_required: boolean } | null>(null);
 const loaded = ref(false);
+const autoProcesses = ref<string[]>([]);
+const newAutoProcess = ref("");
+const { ports, start: startPolling, stop: stopPolling } = usePreviewPorts();
+// 検出中のプロセスのうち、まだ対象に入れていないものを選べるようにする。比べ方はサーバと同じ（processNameKey）。
+const detectedCandidates = computed(() => {
+  const listed = new Set(autoProcesses.value.map(processNameKey));
+  const keys = ports.value.filter((p) => !p.is_self && p.process).map((p) => processNameKey(String(p.process)));
+  return [...new Set(keys)].filter((key) => key && !listed.has(key));
+});
 // 保存に失敗した時、ユーザー操作で変わったラジオの DOM 状態を state に戻すため再描画する。
 const resyncKey = ref(0);
 // 証明書が無いとサーバは HTTPS 設定でも HTTP で配信するため、画面もそれに合わせる。
@@ -66,12 +122,16 @@ onMounted(async () => {
   const [settings, info] = await Promise.all([apiGet(EP_SETTINGS_PREVIEW), apiGet(EP_SYSTEM_INFO)]);
   if (settings.ok && typeof settings.data?.enabled === "boolean") enabled.value = settings.data.enabled;
   if (settings.ok && typeof settings.data?.https === "boolean") httpsEnabled.value = settings.data.https;
+  if (settings.ok && Array.isArray(settings.data?.auto_processes)) autoProcesses.value = settings.data.auto_processes;
+  startPolling();
   if (info.ok) {
     hasCertificate.value = info.data?.preview_https === true;
     certificate.value = info.data?.preview_cert ?? null;
   }
   loaded.value = true;
 });
+
+onBeforeUnmount(() => stopPolling());
 
 const certificateExpiry = computed(() => {
   if (!certificate.value) return "";
@@ -87,6 +147,25 @@ async function onToggleEnabled(event: Event) {
   else (event.target as HTMLInputElement).checked = enabled.value;
 }
 
+async function saveAutoProcesses(next: string[]) {
+  const { ok, data } = await apiPut(EP_SETTINGS_PREVIEW, { auto_processes: next }, { errorMessage: t("preview.saveFailed") });
+  if (ok && Array.isArray(data?.auto_processes)) autoProcesses.value = data.auto_processes;
+  return ok;
+}
+
+async function addAutoProcess(raw: string) {
+  const name = raw.trim().toLowerCase();
+  if (!name || autoProcesses.value.includes(name)) {
+    newAutoProcess.value = "";
+    return;
+  }
+  if (await saveAutoProcesses([...autoProcesses.value, name])) newAutoProcess.value = "";
+}
+
+function removeAutoProcess(name: string) {
+  return saveAutoProcesses(autoProcesses.value.filter((n) => n !== name));
+}
+
 async function onSelect(next: boolean) {
   if (next === httpsEnabled.value) return;
   const { ok } = await apiPut(EP_SETTINGS_PREVIEW, { https: next }, { errorMessage: t("preview.saveFailed") });
@@ -98,5 +177,44 @@ async function onSelect(next: boolean) {
 <style scoped>
 .preview-disabled {
   opacity: 0.5;
+}
+
+.preview-auto-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preview-auto-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.preview-auto-name {
+  font-family: monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-auto-form {
+  display: flex;
+  gap: 8px;
+}
+
+.preview-auto-form .form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.preview-auto-candidates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 </style>

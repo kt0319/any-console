@@ -29,6 +29,15 @@ describe("buildProcessRows", () => {
     expect(rows[2].name).toBe("Test");
   });
 
+  it("dev server 行は、プロキシを立てているか（proxy_enabled）と scheme を持つ", () => {
+    const ports = [
+      { pid: 1, port: 3000, process: "node", proxy_port: 23000, proxy_enabled: true, scheme: "https" },
+      { pid: 2, port: 3001, process: "node", proxy_port: 23001 },
+    ];
+    const rows = buildProcessRows([], ports, []);
+    expect(rows.map((r) => [r.proxyEnabled, r.scheme])).toEqual([[true, "https"], [false, undefined]]);
+  });
+
   it("同一 pid が複数ポートで listen していたら全ポート行を展開する", () => {
     const processes = [proc(10, "node")];
     const ports = [

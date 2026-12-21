@@ -100,7 +100,7 @@ export function buildTrailingPeekItems(
     items.push({ key: "actions", text: `${branchAction.id}:${branchAction.status}:${branchAction.conclusion}` });
   }
   if (devServerEntry && infoPillConfig.devserver) {
-    items.push({ key: "devserver", text: `Server:${devServerEntry.proxy_port}` });
+    items.push({ key: "devserver", text: `Preview Server:${devServerEntry.proxy_port}` });
   }
   const activeDockerContainers = dockerContainers.filter((c) => isDockerContainerActive(c.state));
   if (activeDockerContainers.length > 0 && infoPillConfig.docker) {
@@ -148,8 +148,8 @@ export function buildPeekText(
     case "actions": return branchAction
       ? `[${branchAction.name}] ${branchAction.conclusion || branchAction.status}`
       : "";
-    case "devserver": return devServerEntry ? `Dev Server :${devServerEntry.proxy_port}` : "Server";
-    case "devserver-stop": return "Dev Server Stop";
+    case "devserver": return devServerEntry ? `Preview Server :${devServerEntry.proxy_port}` : "Server";
+    case "devserver-stop": return "Server Stop";
     case "docker": {
       const active = dockerContainers.filter((c) => isDockerContainerActive(c.state));
       return active.length ? `Docker: ${active.map((c) => c.name).join(", ")}` : "Docker";

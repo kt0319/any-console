@@ -31,6 +31,16 @@
         >
           <span class="mdi mdi-server"></span>
         </button>
+        <button
+          v-if="row.isDevServer && row.proxyEnabled && !row.isSelf"
+          type="button"
+          class="proc-open proc-stop-preview"
+          :aria-label="t('processes.stopPreview')"
+          :data-tooltip="t('processes.stopPreview')"
+          @click="stopDevServerPreview(row.port!)"
+        >
+          <span class="mdi mdi-stop-circle-outline"></span>
+        </button>
         <span class="proc-main">
           <span class="proc-name">
             {{ row.name }}<span v-if="row.pid" class="proc-pid"> ({{ row.pid }})</span>
@@ -38,7 +48,7 @@
           </span>
           <template v-if="row.isDevServer">
             <span v-if="row.workspace" class="proc-sub">{{ row.workspace }}</span>
-            <span class="proc-sub">:{{ row.port }}<span v-if="row.proxyPort"> → :{{ row.proxyPort }}</span></span>
+            <span class="proc-sub">:{{ row.port }}<span v-if="row.proxyEnabled"> → :{{ row.proxyPort }}</span></span>
           </template>
           <span v-else-if="row.isJob && row.workspace" class="proc-sub">{{ row.workspace }}</span>
         </span>
@@ -85,7 +95,7 @@ const { ports, start: startPolling, stop: stopPolling, fetchPorts } = usePreview
 const hasDevServer = computed(() => ports.value.some((p) => !p.is_self));
 
 const workspaceStore = useWorkspaceStore();
-const { confirmOpenDevServer } = useDevServerOpen();
+const { confirmOpenDevServer, stopDevServerPreview } = useDevServerOpen();
 const { killingPids, killProcess } = useProcessKill();
 const hostname = location.hostname;
 
@@ -96,7 +106,7 @@ function workspaceIconHtml(name: string) {
 
 // Server pill（TerminalPane）と同じ Open/Copy 選択の確認フローにする
 async function openPreview(row: CombinedRow) {
-  confirmOpenDevServer({ port: row.port, proxy_port: row.proxyPort });
+  confirmOpenDevServer({ port: row.port, proxy_port: row.proxyPort, proxy_enabled: row.proxyEnabled, scheme: row.scheme });
 }
 
 function killDevServer(row: CombinedRow) {

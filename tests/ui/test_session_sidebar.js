@@ -272,7 +272,7 @@ describe("sessionSidebarItems: Info Pills用データ（PR/Actions/Dev Server/Di
     });
     const app = items.find((i) => i.id === 1);
     expect(app.tooltips.branch).toContain("main");
-    expect(app.tooltips.devserver).toContain("Dev Server");
+    expect(app.tooltips.devserver).toContain("Server");
   });
 });
 

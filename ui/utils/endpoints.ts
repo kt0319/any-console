@@ -46,6 +46,10 @@ export const EP_UPLOAD_FILE = "/upload-file";
 export const EP_UPLOAD_IMAGE = "/upload-image";
 export const EP_CLIENT_ERRORS = "/client-errors";
 export const EP_PREVIEW_PORTS = "/preview/ports";
+
+export function previewPortPath(port: number): string {
+  return `/preview/ports/${port}`;
+}
 export const EP_DOCKER_CONTAINERS = "/docker/containers";
 
 export function dispatchDecisionPath(dispatchId: string): string {

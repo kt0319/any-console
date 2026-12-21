@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import PreviewConfig from "../../../ui/components/PreviewConfig.vue";
-import { EP_SETTINGS_PREVIEW, EP_SYSTEM_INFO } from "../../../ui/utils/endpoints.ts";
+import { EP_PREVIEW_PORTS, EP_SETTINGS_PREVIEW, EP_SYSTEM_INFO } from "../../../ui/utils/endpoints.ts";
 
 describe("PreviewConfig", () => {
   /** @type {import("vitest").Mock} */
@@ -16,11 +16,15 @@ describe("PreviewConfig", () => {
     return Promise.resolve({ ok: status < 400, status, json: async () => data });
   }
 
-  function stubFetch({ https, certificate, enabled = true, putStatus = 200, cert = null }) {
+  function stubFetch({ https, certificate, enabled = true, putStatus = 200, cert = null, autoProcesses = ["node"], ports = [] }) {
     fetchMock = vi.fn((url, opts = {}) => {
       const method = opts.method || "GET";
-      if (url === EP_SETTINGS_PREVIEW && method === "GET") return jsonResponse({ enabled, https });
-      if (url === EP_SETTINGS_PREVIEW && method === "PUT") return jsonResponse({ status: "ok" }, putStatus);
+      if (url === EP_SETTINGS_PREVIEW && method === "GET") return jsonResponse({ enabled, https, auto_processes: autoProcesses });
+      if (url === EP_SETTINGS_PREVIEW && method === "PUT") {
+        const body = JSON.parse(opts.body);
+        return jsonResponse({ status: "ok", ...(body.auto_processes && { auto_processes: body.auto_processes }) }, putStatus);
+      }
+      if (url === EP_PREVIEW_PORTS) return jsonResponse(ports);
       if (url === EP_SYSTEM_INFO) return jsonResponse({ preview_https: certificate, preview_cert: cert });
       return jsonResponse({});
     });
@@ -177,5 +181,98 @@ describe("PreviewConfig", () => {
     expect(radio(wrapper, "https").element.checked).toBe(true);
     expect(radio(wrapper, "http").element.checked).toBe(false);
     wrapper.unmount();
+  });
+
+  describe("自動で開くプロセス", () => {
+    const names = (wrapper) => wrapper.findAll(".preview-auto-name").map((el) => el.text());
+
+    it("保存済みのプロセス名を一覧にする", async () => {
+      stubFetch({ https: true, certificate: true, autoProcesses: ["node", "vite"] });
+      const wrapper = mountConfig();
+      await flushPromises();
+      expect(names(wrapper)).toEqual(["node", "vite"]);
+      wrapper.unmount();
+    });
+
+    it("名前を追加すると、小文字にして auto_processes だけを PUT し、入力欄を空にする", async () => {
+      stubFetch({ https: true, certificate: true, autoProcesses: ["node"] });
+      const wrapper = mountConfig();
+      await flushPromises();
+      await wrapper.find(".preview-auto-form input").setValue(" My-App ");
+      await wrapper.find(".preview-auto-form").trigger("submit");
+      await flushPromises();
+      const put = fetchMock.mock.calls.find(([, opts]) => opts?.method === "PUT");
+      expect(JSON.parse(put[1].body)).toEqual({ auto_processes: ["node", "my-app"] });
+      expect(names(wrapper)).toEqual(["node", "my-app"]);
+      expect(wrapper.find(".preview-auto-form input").element.value).toBe("");
+      wrapper.unmount();
+    });
+
+    it("すでにある名前は、保存し直さない", async () => {
+      stubFetch({ https: true, certificate: true, autoProcesses: ["node"] });
+      const wrapper = mountConfig();
+      await flushPromises();
+      await wrapper.find(".preview-auto-form input").setValue("Node");
+      await wrapper.find(".preview-auto-form").trigger("submit");
+      await flushPromises();
+      expect(fetchMock.mock.calls.some(([, opts]) => opts?.method === "PUT")).toBe(false);
+      wrapper.unmount();
+    });
+
+    it("外すと、残りを PUT する", async () => {
+      stubFetch({ https: true, certificate: true, autoProcesses: ["node", "vite"] });
+      const wrapper = mountConfig();
+      await flushPromises();
+      await wrapper.find('button[aria-label="Remove node"]').trigger("click");
+      await flushPromises();
+      const put = fetchMock.mock.calls.find(([, opts]) => opts?.method === "PUT");
+      expect(JSON.parse(put[1].body)).toEqual({ auto_processes: ["vite"] });
+      expect(names(wrapper)).toEqual(["vite"]);
+      wrapper.unmount();
+    });
+
+    it("保存に失敗したら、一覧を変えない", async () => {
+      stubFetch({ https: true, certificate: true, autoProcesses: ["node"], putStatus: 500 });
+      const wrapper = mountConfig();
+      await flushPromises();
+      await wrapper.find('button[aria-label="Remove node"]').trigger("click");
+      await flushPromises();
+      expect(names(wrapper)).toEqual(["node"]);
+      wrapper.unmount();
+    });
+
+    it("検出中のプロセスのうち、まだ入れていないものを選んで追加できる（自分自身は出さない）", async () => {
+      stubFetch({
+        https: true,
+        certificate: true,
+        autoProcesses: ["node"],
+        ports: [
+          { port: 3000, process: "node" },
+          { port: 4000, process: "Go-App" },
+          { port: 4001, process: "go-app" },
+          { port: 4002, process: "Python3.12" },
+          { port: 4003, process: "node \\012" },
+          { port: 8888, process: "any-console", is_self: true },
+        ],
+      });
+      const wrapper = mountConfig();
+      await flushPromises();
+      const candidates = wrapper.findAll(".preview-auto-candidates button");
+      expect(candidates.map((b) => b.text())).toEqual(["go-app", "python"]);
+      await candidates[0].trigger("click");
+      await flushPromises();
+      const put = fetchMock.mock.calls.find(([, opts]) => opts?.method === "PUT");
+      expect(JSON.parse(put[1].body)).toEqual({ auto_processes: ["node", "go-app"] });
+      wrapper.unmount();
+    });
+
+    it("無効の間は、追加も削除もできない", async () => {
+      stubFetch({ https: true, certificate: true, enabled: false, autoProcesses: ["node"] });
+      const wrapper = mountConfig();
+      await flushPromises();
+      expect(wrapper.find(".preview-auto-form input").element.disabled).toBe(true);
+      expect(wrapper.find('button[aria-label="Remove node"]').element.disabled).toBe(true);
+      wrapper.unmount();
+    });
   });
 });

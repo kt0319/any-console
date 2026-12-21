@@ -33,7 +33,7 @@ export function changesTooltip({ changedFiles = 0, insertions = 0, deletions = 0
 
 export function devServerTooltip(entry: { scheme?: string; proxy_port?: number } | null | undefined, hostname: string): string {
   if (!entry) return t("pill.devServer");
-  return `${t("pill.devServer")}: ${devServerOrigin(entry, hostname)}`;
+  return `${t("pill.previewServer")}: ${devServerOrigin(entry, hostname)}`;
 }
 
 export function dockerTooltip(containers: { name?: string; state?: string }[]): string {

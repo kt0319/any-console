@@ -20,7 +20,7 @@ describe("buildInfoPillTooltips", () => {
       "actions", "add", "branch", "changes", "devserver", "dispatch", "docker", "files", "issues", "prs",
     ]);
     expect(tooltips.branch).toBe("Branches: ");
-    expect(tooltips.devserver).toBe("Dev Server");
+    expect(tooltips.devserver).toBe("Server");
     expect(tooltips.prs).toBe("GitHub PRs");
     expect(tooltips.actions).toBe("GitHub Actions");
     expect(tooltips.dispatch).toBe("Dispatch");
@@ -53,6 +53,7 @@ describe("buildInfoPillTooltips", () => {
     expect(changesTooltip({ changedFiles: 3, insertions: 10, deletions: 4, statusCounts: { M: 2, D: 1 } })).toBe("Changes: 3F 2M 1D +10 -4");
     expect(tooltips.branch).toBe(branchTooltip({ branch: "main", ahead: 2, behind: 1, hasUpstream: true, lastCommitMessage: data.lastCommitMessage }));
     expect(tooltips.devserver).toBe(devServerTooltip(data.devServerEntry, "host.example"));
+    expect(devServerTooltip({ scheme: "https", proxy_port: 23000 }, "host.example")).toBe("Preview Server: https://host.example:23000");
     expect(tooltips.docker).toBe(dockerTooltip(data.dockerContainers));
     expect(tooltips.issues).toBe(issuesTooltip(data.issuesCount));
     expect(tooltips.dispatch).toBe(dispatchTooltip(data.dispatchItems));

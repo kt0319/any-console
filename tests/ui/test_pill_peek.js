@@ -148,7 +148,7 @@ describe("buildTrailingPeekItems", () => {
     );
     expect(filled.find((i) => i.key === "prs")).toEqual({ key: "prs", text: "12:Fix bug" });
     expect(filled.find((i) => i.key === "actions")).toEqual({ key: "actions", text: "9:completed:success" });
-    expect(filled.find((i) => i.key === "devserver")).toEqual({ key: "devserver", text: "Server:3001" });
+    expect(filled.find((i) => i.key === "devserver")).toEqual({ key: "devserver", text: "Preview Server:3001" });
     // exited状態のコンテナはtextに含めない(running/restartingのみ)。
     expect(filled.find((i) => i.key === "docker")).toEqual({ key: "docker", text: "Docker:web-1" });
   });
@@ -201,9 +201,9 @@ describe("buildPeekText", () => {
     expect(buildPeekText("prs", { branchPR: { number: 5, title: "Add feature" } })).toBe("#5 Add feature");
     expect(buildPeekText("prs", {})).toBe("");
     expect(buildPeekText("actions", { branchAction: { name: "CI", status: "completed", conclusion: "success" } })).toBe("[CI] success");
-    expect(buildPeekText("devserver", { devServerEntry: { proxy_port: 3000 } })).toBe("Dev Server :3000");
+    expect(buildPeekText("devserver", { devServerEntry: { proxy_port: 3000 } })).toBe("Preview Server :3000");
     expect(buildPeekText("devserver", {})).toBe("Server");
-    expect(buildPeekText("devserver-stop", {})).toBe("Dev Server Stop");
+    expect(buildPeekText("devserver-stop", {})).toBe("Server Stop");
     expect(buildPeekText("job", { jobLabel: "Build" })).toBe("Build");
     expect(buildPeekText("job", {})).toBe("");
     expect(buildPeekText("docker", { dockerContainers: [{ name: "web-1", state: "running" }] })).toBe("Docker: web-1");
