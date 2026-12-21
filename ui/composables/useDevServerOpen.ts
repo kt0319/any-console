@@ -11,9 +11,9 @@ export function useDevServerOpen() {
   const { apiGet, apiPut } = useApi();
   const { fetchPorts } = usePreviewPorts();
 
-  async function setProxyEnabled(port: number, enabled: boolean) {
-    const { ok, data } = await apiPut(previewPortPath(port), { enabled }, {
-      errorMessage: t(enabled ? "preview.startFailed" : "preview.stopFailed", { port }),
+  async function startProxy(port: number) {
+    const { ok, data } = await apiPut(previewPortPath(port), { enabled: true }, {
+      errorMessage: t("preview.startFailed", { port }),
     });
     if (!ok) return null;
     await fetchPorts();
@@ -30,15 +30,11 @@ export function useDevServerOpen() {
       emit("terminal:url", { uri: `http://${location.hostname}:${p.port}/` });
       return;
     }
-    const entry = p.proxy_enabled ? p : await setProxyEnabled(p.port, true);
+    const entry = p.proxy_enabled ? p : await startProxy(p.port);
     const url = devServerUrl(entry, location.hostname);
     if (!url) return;
     emit("terminal:url", { uri: url, title: t("terminal.openPreviewServer") });
   }
 
-  function stopDevServerPreview(port: number) {
-    return setProxyEnabled(port, false);
-  }
-
-  return { confirmOpenDevServer, stopDevServerPreview };
+  return { confirmOpenDevServer };
 }

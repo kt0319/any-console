@@ -76,14 +76,4 @@ describe("useDevServerOpen: プレビューのプロキシは選んだポート�
     expect(auth.apiFetch.mock.calls.filter(([, init]) => init?.method === "PUT")).toEqual([]);
     expect(opened).toEqual([{ uri: `http://${location.hostname}:3000/` }]);
   });
-
-  it("止める操作は、enabled=false を送る", async () => {
-    auth.apiFetch = vi.fn(async () => jsonResponse({ port: 3000, proxy_enabled: false }));
-    const { stopDevServerPreview } = useDevServerOpen();
-
-    await stopDevServerPreview(3000);
-
-    const [url, init] = auth.apiFetch.mock.calls[0];
-    expect([url, init.method, init.body]).toEqual(["/preview/ports/3000", "PUT", { enabled: false }]);
-  });
 });

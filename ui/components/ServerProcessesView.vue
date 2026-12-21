@@ -32,16 +32,6 @@
         >
           <span class="mdi mdi-server"></span>
         </button>
-        <button
-          v-if="row.isDevServer && row.proxyEnabled && !row.isSelf"
-          type="button"
-          class="proc-open proc-stop-preview"
-          :aria-label="t('processes.stopPreview')"
-          :data-tooltip="t('processes.stopPreview')"
-          @click="stopDevServerPreview(row.port!)"
-        >
-          <span class="mdi mdi-stop-circle-outline"></span>
-        </button>
         <span class="proc-main">
           <span class="proc-name">
             {{ row.name }}<span v-if="row.pid" class="proc-pid"> ({{ row.pid }})</span>
@@ -96,7 +86,7 @@ const { ports, start: startPolling, stop: stopPolling, fetchPorts } = usePreview
 const hasDevServer = computed(() => ports.value.some((p) => !p.is_self));
 
 const workspaceStore = useWorkspaceStore();
-const { confirmOpenDevServer, stopDevServerPreview } = useDevServerOpen();
+const { confirmOpenDevServer } = useDevServerOpen();
 const { killingPids, killProcess } = useProcessKill();
 const hostname = location.hostname;
 
@@ -247,8 +237,7 @@ onBeforeUnmount(stopPolling);
   cursor: pointer;
   flex-shrink: 0;
 }
-.proc-open.proc-preview-on,
-.proc-open.proc-stop-preview {
+.proc-open.proc-preview-on {
   border-color: var(--accent);
   color: var(--accent);
 }
