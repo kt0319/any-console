@@ -25,9 +25,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useModal } from "../composables/useModal.ts";
 import { useLayoutStore } from "../stores/layout.ts";
+import { useTerminalStore } from "../stores/terminal.ts";
+import { isTouchOnly } from "../utils/keyboard.ts";
 import ModalHeader from "./ModalHeader.vue";
 
 // 全面オーバーレイモーダルの共通シェル。フォーカストラップ（useModal）はここで担い、
@@ -54,6 +56,7 @@ const emit = defineEmits<{
 const modal = useModal();
 const modalEl = ref<HTMLElement | null>(null);
 const layoutStore = useLayoutStore();
+const terminalStore = useTerminalStore();
 const isTabBarAtBottom = computed(() => layoutStore.isTabBarAtBottom);
 
 watch(
@@ -63,9 +66,19 @@ watch(
       modal.open(() => modalEl.value, () => emit("escape"));
     } else if (modal.visible.value) {
       modal.close();
+      returnFocusToTerminal();
     }
   },
 );
+
+// 閉じるとフォーカスが body に落ちるため、ターミナルへ戻す（BaseDialog と同じく、ソフトキーボードが出るタッチ端末では戻さない）。
+// 別のオーバーレイへ切り替わる場合は、そちらのフォーカストラップを奪わない。
+async function returnFocusToTerminal() {
+  if (isTouchOnly()) return;
+  await nextTick();
+  if (layoutStore.isContentOverlayOpen || layoutStore.isSessionListModalShown) return;
+  try { terminalStore.activeTab?.term?.focus(); } catch {}
+}
 </script>
 
 <style scoped>
