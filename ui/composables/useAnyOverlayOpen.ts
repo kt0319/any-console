@@ -17,6 +17,7 @@ export function useAnyOverlayOpen() {
     [isSessionListOverlayOpen, isSessionOpenNavOpen, isSettingsNavOpen, isWorkspaceDetailOpen],
     ([sessionList, sessionOpen, settings, workspaceDetail]) => {
       layoutStore.isAnyOverlayOpen = sessionList || sessionOpen || settings || workspaceDetail;
+      layoutStore.isContentOverlayOpen = sessionOpen || settings || workspaceDetail;
     },
     { immediate: true },
   );

@@ -36,6 +36,8 @@ export const useLayoutStore = defineStore("layout", () => {
     || (navigator as any).standalone === true;
 
   const isAnyOverlayOpen = ref(false);
+  // セッション一覧（常時表示のサイドバーを含む）を除いた、ターミナルを覆う画面（Open・設定・ワークスペース詳細）。
+  const isContentOverlayOpen = ref(false);
 
   // モバイル入力バーのフォーカス中＝OSキーボード表示中。
   const isOsKeyboardOpen = ref(false);
@@ -220,6 +222,7 @@ export const useLayoutStore = defineStore("layout", () => {
     isTouchDevice,
     isPwa,
     isAnyOverlayOpen,
+    isContentOverlayOpen,
     isOsKeyboardOpen,
     sessionSidebarWidth,
     isSessionSidebarOpen,

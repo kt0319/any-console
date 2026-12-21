@@ -96,6 +96,13 @@ describe("useHardwareKeyboard とダイアログ・画面の重なり", () => {
     expect(sendKeyToTerminal).not.toHaveBeenCalled();
   });
 
+  it("セッション一覧だけが開いている（常時表示のサイドバー）間は、キーを流す", () => {
+    layoutStore.isAnyOverlayOpen = true;
+    layoutStore.isContentOverlayOpen = false;
+    press("a");
+    expect(sendKeyToTerminal).toHaveBeenCalledWith({ key: "a", ctrl: false, shift: false });
+  });
+
   it("入力バーにフォーカスが無いのに変換中フラグが残っていたら、解除してキーを流す", () => {
     const composing = ref(true);
     const Stale = defineComponent({
@@ -112,10 +119,10 @@ describe("useHardwareKeyboard とダイアログ・画面の重なり", () => {
   });
 
   it("設定などの画面が重なっている間は流さず、閉じたら流す", () => {
-    layoutStore.isAnyOverlayOpen = true;
+    layoutStore.isContentOverlayOpen = true;
     expect(press("a").defaultPrevented).toBe(false);
     expect(sendKeyToTerminal).not.toHaveBeenCalled();
-    layoutStore.isAnyOverlayOpen = false;
+    layoutStore.isContentOverlayOpen = false;
     press("a");
     expect(sendKeyToTerminal).toHaveBeenCalledWith({ key: "a", ctrl: false, shift: false });
   });

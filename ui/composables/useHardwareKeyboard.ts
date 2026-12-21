@@ -44,7 +44,7 @@ export function useHardwareKeyboard({ inputEl, composing }: {
       composing.value = false;
       debugLog("[IME]", "reset stale composition flag on global keydown");
     }
-    if (layoutStore.isAnyOverlayOpen) return;
+    if (layoutStore.isContentOverlayOpen) return;
     const target = e.target as HTMLElement | null;
     if (target?.closest?.("[role='dialog']")) return;
     // サイドバー内の操作キーは横取りしない（Enter で行を開く・Esc で閉じる・矢印で幅変更）
