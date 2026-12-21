@@ -121,9 +121,9 @@
 }
 
 /* working・blocked/phrase通知は、行全体ではなく左端のインジケーター位置だけで動かす（行全体が動くと常時視界に入るためうるさい）。
-   アクティブ行は強調色があるため対象外。インジケーターは li の ::before 1本に統一し、要素間でアニメーションがズレないようにする。
+   アクティブ行は blocked/phrase通知の対象外（強調色があるため）で、working だけは強調色のバーに白い帯を重ねて流す。インジケーターは li の ::before 1本に統一し、要素間でアニメーションがズレないようにする。
    working は linear の一方通行のスイープ、blocked/phrase通知は点滅。両方付いている場合は点滅を優先し、working のスイープは止める。 */
-.session-sidebar-li.session-working:not(.active)::before,
+.session-sidebar-li.session-working::before,
 .session-sidebar-li.session-phrase-notify:not(.active)::before,
 .session-sidebar-li.session-blocked:not(.active)::before {
   content: "";
@@ -134,8 +134,8 @@
   height: 100%;
 }
 
-.session-sidebar-li.session-working:not(.active)::before {
-  /* アクティブ行の左インジケーターと見分けが付くよう、working 中は灰色にする。 */
+.session-sidebar-li.session-working::before {
+  /* 非アクティブ行は、アクティブ行の左インジケーターと見分けが付くよう、working 中は灰色にする。 */
   background-image: linear-gradient(
     180deg,
     transparent 0%,
@@ -146,6 +146,17 @@
   );
   background-size: 100% 200%;
   animation: session-sidebar-working-sweep 2s linear infinite;
+}
+
+.session-sidebar-li.session-working.active::before {
+  background-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    transparent 10%,
+    color-mix(in srgb, var(--ink) 75%, transparent) 50%,
+    transparent 90%,
+    transparent 100%
+  );
 }
 
 /* 背景サイズの2倍を1周で移動させ、一定の速さで流す。 */

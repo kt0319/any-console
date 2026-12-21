@@ -114,37 +114,21 @@ body {
 }
 
 /* working（出力中）の「右→左に流れるグラデーション」共通アニメーション
-   （タブと Info Pill で使用） */
+   （タブの下線と Info Pill で使用） */
 @keyframes working-pulse {
   0%   { background-position: 200% center; }
   100% { background-position: -200% center; }
 }
 
-/* notify_phrase 検知・blocked（承認/入力待ち）の通知点滅の共通アニメーション */
+/* notify_phrase 検知の通知点滅の共通アニメーション */
 @keyframes notify-blink {
   0%, 100% { background-color: transparent; }
   50% { background-color: color-mix(in srgb, var(--ink) 20%, transparent); }
 }
 
-/* working（出力中）の流れるグラデーションと通知点滅（タブのみ）。アクティブなタブは既に強調色が
-   ついているため対象外にする。通知点滅は working と同時に付く場合にグラデーションが混ざって
-   見えるため background-image を打ち消す。 */
-.tab-btn.tab-working:not(.active) {
-  background-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    transparent 10%,
-    color-mix(in srgb, var(--ink) 14%, transparent) 50%,
-    transparent 90%,
-    transparent 100%
-  );
-  background-size: 200% 100%;
-  animation: working-pulse 2s linear infinite;
-}
-
-.tab-btn.tab-phrase-notify:not(.active),
-.tab-btn.tab-blocked:not(.active) {
-  background-image: none;
+/* notify_phrase 検知の通知点滅（タブのみ）。アクティブなタブは既に強調色がついているため対象外にする。
+   working / blocked は下線（アクティブは強調色、それ以外は白）で表す。 */
+.tab-btn.tab-phrase-notify:not(.active) {
   animation: notify-blink 1.2s ease-in-out infinite;
 }
 
@@ -247,6 +231,64 @@ button {
 .tab-underline-active.tab-underline-top::after {
   top: 0;
   bottom: auto;
+}
+
+/* アクティブタブの下線は、working で明るい帯が流れ、blocked で点滅する */
+@keyframes tab-underline-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.tab-underline-active.tab-working::after {
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    var(--accent) 35%,
+    color-mix(in srgb, var(--accent) 35%, white) 50%,
+    var(--accent) 65%,
+    var(--accent) 100%
+  );
+  background-size: 200% 100%;
+  animation: working-pulse 2s linear infinite;
+}
+
+.tab-underline-active.tab-blocked::after {
+  animation: tab-underline-blink 1.2s ease-in-out infinite;
+}
+
+/* アクティブでないタブも、同じ位置のバーを白（--ink）で動かす */
+.tab-btn.tab-underline-top:is(.tab-working, .tab-blocked):not(.tab-underline-active)::after {
+  top: 0;
+  bottom: auto;
+}
+
+.tab-btn:is(.tab-working, .tab-blocked):not(.tab-underline-active)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  pointer-events: none;
+  background: var(--ink);
+}
+
+.tab-btn.tab-working:not(.tab-underline-active)::after {
+  /* 色と帯の形は、サイドバーの非アクティブ行の working（session-sidebar.css）に合わせる */
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 10%,
+    color-mix(in srgb, var(--ink) 40%, transparent) 50%,
+    transparent 90%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: working-pulse 2s linear infinite;
+}
+
+.tab-btn.tab-blocked:not(.tab-underline-active)::after {
+  animation: tab-underline-blink 1.2s ease-in-out infinite;
 }
 
 .icon-btn-square {
