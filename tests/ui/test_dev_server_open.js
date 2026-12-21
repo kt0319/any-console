@@ -10,6 +10,10 @@ function jsonResponse(data) {
   return { ok: true, json: async () => data };
 }
 
+function previewSettings(enabled) {
+  return jsonResponse({ enabled, https: false, auto_processes: [] });
+}
+
 describe("useDevServerOpen: プレビューのプロキシは選んだポートにだけ立てる", () => {
   let opened;
   let off;
@@ -28,13 +32,14 @@ describe("useDevServerOpen: プレビューのプロキシは選んだポート�
       if (String(url).startsWith("/preview/ports/3000")) {
         return jsonResponse({ port: 3000, proxy_port: 23000, proxy_enabled: true, scheme: "https" });
       }
+      if (url === "/settings/preview") return previewSettings(true);
       return jsonResponse([]);
     });
     const { confirmOpenDevServer } = useDevServerOpen();
 
     await confirmOpenDevServer({ port: 3000, proxy_port: 23000, proxy_enabled: false });
 
-    const [url, init] = auth.apiFetch.mock.calls[0];
+    const [url, init] = auth.apiFetch.mock.calls.find(([u]) => String(u).startsWith("/preview/ports/3000"));
     expect(url).toBe("/preview/ports/3000");
     expect(init.method).toBe("PUT");
     expect(init.body).toEqual({ enabled: true });
@@ -52,7 +57,9 @@ describe("useDevServerOpen: プレビューのプロキシは選んだポート�
   });
 
   it("プロキシを立てられなかったら、開かない", async () => {
-    auth.apiFetch = vi.fn(async () => ({ ok: false, json: async () => ({ detail: "Cannot start preview proxy for port 3000" }) }));
+    auth.apiFetch = vi.fn(async (url) => (url === "/settings/preview"
+      ? previewSettings(true)
+      : { ok: false, json: async () => ({ detail: "Cannot start preview proxy for port 3000" }) }));
     const { confirmOpenDevServer } = useDevServerOpen();
 
     await confirmOpenDevServer({ port: 3000, proxy_port: 23000, proxy_enabled: false });
@@ -60,17 +67,14 @@ describe("useDevServerOpen: プレビューのプロキシは選んだポート�
     expect(opened).toEqual([]);
   });
 
-  it("プレビューがオフなら、理由を示すトーストを出して、開かない", async () => {
-    const toasts = [];
-    const offToast = on("toast:show", (payload) => toasts.push(payload));
-    auth.apiFetch = vi.fn(async () => ({ ok: false, json: async () => ({ detail: "Preview is disabled", code: "preview.disabled" }) }));
+  it("プレビューがオフなら、プロキシを立てず、サーバーを直接開く", async () => {
+    auth.apiFetch = vi.fn(async () => previewSettings(false));
     const { confirmOpenDevServer } = useDevServerOpen();
 
     await confirmOpenDevServer({ port: 3000, proxy_port: 23000, proxy_enabled: false });
-    offToast();
 
-    expect(opened).toEqual([]);
-    expect(toasts.map((t) => t.message)).toEqual(["Preview server is off. Turn it on in Settings > Preview server."]);
+    expect(auth.apiFetch.mock.calls.filter(([, init]) => init?.method === "PUT")).toEqual([]);
+    expect(opened).toEqual([{ uri: `http://${location.hostname}:3000/` }]);
   });
 
   it("止める操作は、enabled=false を送る", async () => {

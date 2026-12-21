@@ -25,6 +25,7 @@
           v-if="row.isDevServer && !row.isSelf"
           type="button"
           class="proc-open"
+          :class="{ 'proc-preview-on': row.proxyEnabled }"
           :aria-label="t('processes.open')"
           :data-tooltip="t('processes.open')"
           @click="openPreview(row)"
@@ -239,12 +240,17 @@ onBeforeUnmount(stopPolling);
   width: 32px;
   height: 32px;
   background: transparent;
-  border: 1px solid var(--lime);
+  border: 1px solid var(--ink);
   border-radius: var(--radius);
-  color: var(--lime);
+  color: var(--ink);
   font-size: 20px;
   cursor: pointer;
   flex-shrink: 0;
+}
+.proc-open.proc-preview-on,
+.proc-open.proc-stop-preview {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 /* Kill が無い行でも右端が揃うよう DOM に残して幅だけ確保する。Open は dev server 行専用なので v-if で消す */
 .proc-btn-hidden {
