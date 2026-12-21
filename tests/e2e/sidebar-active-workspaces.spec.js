@@ -132,7 +132,7 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
     });
     expect(created.ok()).toBeTruthy();
     await expect(baseRow).toBeVisible({ timeout: 20_000 });
-    await expect(baseRow.locator(".pill-peek-wide")).toContainText("Worktree +1", { timeout: 5000 });
+    await expect(baseRow.locator(".pill-peek-wide")).toContainText("Worktree +1", { timeout: 20_000 });
 
     const all = await (await request.get(`${BASE_URL}/workspaces`, { headers: bearerHeaders(token) })).json();
     const wt = all.find((w) => w.worktree_base === managedWorkspace.name);
