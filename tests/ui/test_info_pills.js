@@ -32,9 +32,10 @@ describe("peekIconForKey", () => {
     expect(peekIconForKey("docker")).toBe("mdi-docker");
   });
 
-  it("peek専用キー（devserver-stop）にもアイコンを返す", () => {
+  it("peek専用キー（devserver-stop・job・worktree）にもアイコンを返す", () => {
     expect(peekIconForKey("devserver-stop")).toBe("mdi-server-off");
     expect(peekIconForKey("job")).toBe("mdi-play-circle-outline");
+    expect(peekIconForKey("worktree")).toBe("mdi-file-tree");
   });
 
   it("対応するピルが無いキーは空文字（テンプレート側が実アイコンを描画）", () => {

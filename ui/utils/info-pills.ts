@@ -70,7 +70,7 @@ export const INFO_PILLS = [
 export const INFO_PILL_FIELDS = INFO_PILLS.map((p) => p.key);
 
 // ピル一覧に無いpeek専用キー（「検出されなくなった」通知・ジョブ自動検知で対応するピルが無い）。
-const PEEK_ONLY_ICONS: Record<string, string> = { "devserver-stop": "mdi-server-off", job: "mdi-play-circle-outline", worktree: "mdi-source-branch" };
+const PEEK_ONLY_ICONS: Record<string, string> = { "devserver-stop": "mdi-server-off", job: "mdi-play-circle-outline", worktree: "mdi-file-tree" };
 
 /** ピル本体・peek のアイコンクラス。対応ピルが無いキーは空文字（テンプレートが直接描画）。 */
 export function peekIconForKey(key: string | null | undefined): string {
