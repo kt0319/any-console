@@ -72,30 +72,65 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
     await expect(tablessRow.locator(".pill-numstat-btn")).toBeVisible();
   });
 
-  test("タブの無い管理の行にも、開いていない worktree のボタンが出て、開くと worktree の行が並ぶ", async ({ page, request }) => {
+  test("タブの無い管理の行には、動いた worktree のボタンだけが出て、開くと動いた worktree の行だけが並ぶ", async ({ page, request }) => {
     const token = loadToken();
-    const branch = "feature/e2e-sidebar-wt";
-    const created = await request.post(`${BASE_URL}/workspaces/${encodeURIComponent(managedWorkspace.name)}/worktrees`, {
-      headers: bearerHeaders(token),
-      data: { branch, create_branch: true },
-    });
-    expect(created.ok()).toBeTruthy();
+    const createWorktree = async (branch) => {
+      const created = await request.post(`${BASE_URL}/workspaces/${encodeURIComponent(managedWorkspace.name)}/worktrees`, {
+        headers: bearerHeaders(token),
+        data: { branch, create_branch: true },
+      });
+      expect(created.ok()).toBeTruthy();
+    };
+    const movedBranch = "feature/e2e-sidebar-wt-moved";
+    await createWorktree(movedBranch);
+    await createWorktree("feature/e2e-sidebar-wt-still");
+    const wtDir = (await (await request.get(`${BASE_URL}/workspaces`, { headers: bearerHeaders(token) })).json())
+      .find((w) => w.worktree_base === managedWorkspace.name && (w.worktree_branch || w.branch) === movedBranch)?.path;
+    expect(wtDir).toBeTruthy();
+
     const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
     expect(res.ok()).toBeTruthy();
     await page.goto("/");
     await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
     await openSidebar(page);
     await page.waitForTimeout(3000);
-    fs.writeFileSync(path.join(managedWorkspace.dir, "README.md"), "# e2e\nwt\n");
+    fs.writeFileSync(path.join(wtDir, "README.md"), "# e2e\nwt\n");
 
     const baseRow = page.locator(".session-sidebar-li-tabless:not(.session-compact) >> visible=true", { hasText: managedWorkspace.name });
     await expect(baseRow).toBeVisible({ timeout: 20_000 });
     const toggle = baseRow.locator(".session-inactive-wt-toggle");
     await expect(toggle).toContainText("1");
+    const compactRows = page.locator(".session-sidebar-li-tabless.session-compact >> visible=true");
+    await expect(compactRows).toHaveCount(1);
     await toggle.click();
-    await expect(page.locator(".session-sidebar-li-tabless.session-compact >> visible=true")).toHaveCount(1);
+    await expect(compactRows).toHaveCount(0);
     await toggle.click();
-    await expect(page.locator(".session-sidebar-li-tabless.session-compact >> visible=true")).toHaveCount(0);
+    await expect(compactRows).toHaveCount(1);
+  });
+
+  test("管理の worktree を作る・消すと、作成元の行が出て、ピークで増減を知らせる", async ({ page, request }) => {
+    const token = loadToken();
+    const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
+    expect(res.ok()).toBeTruthy();
+    await page.goto("/");
+    await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
+    await openSidebar(page);
+    await page.waitForTimeout(3000);
+    const baseRow = page.locator(".session-sidebar-li-tabless:not(.session-compact) >> visible=true", { hasText: managedWorkspace.name });
+    await expect(baseRow).toHaveCount(0);
+
+    const created = await request.post(`${BASE_URL}/workspaces/${encodeURIComponent(managedWorkspace.name)}/worktrees`, {
+      headers: bearerHeaders(token),
+      data: { branch: "feature/e2e-sidebar-wt-peek", create_branch: true },
+    });
+    expect(created.ok()).toBeTruthy();
+    await expect(baseRow).toBeVisible({ timeout: 20_000 });
+    await expect(baseRow.locator(".pill-peek-wide")).toContainText("Worktree +1", { timeout: 5000 });
+
+    const all = await (await request.get(`${BASE_URL}/workspaces`, { headers: bearerHeaders(token) })).json();
+    const wt = all.find((w) => w.worktree_base === managedWorkspace.name);
+    execFileSync("git", ["-C", managedWorkspace.dir, "worktree", "remove", "--force", wt.path], { stdio: "pipe" });
+    await expect(baseRow.locator(".pill-peek-wide")).toContainText("Worktree −1", { timeout: 20_000 });
   });
 
   test("管理の worktree を編集すると、作成元の行が出て、動いた worktree の行がピークで見える", async ({ page, request }) => {
@@ -155,6 +190,31 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
 
     fs.writeFileSync(path.join(managedWorkspace.dir, "README.md"), "# e2e\n" + "dismiss-after\n".repeat(13));
     await expect(row).toBeVisible({ timeout: 20_000 });
+  });
+
+  test("再読み込みしても、残り時間のある行は出たままで、隠した行は隠れたままになる", async ({ page }) => {
+    const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
+    expect(res.ok()).toBeTruthy();
+    await page.goto("/");
+    await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
+    await openSidebar(page);
+    await page.waitForTimeout(3000);
+    fs.writeFileSync(path.join(managedWorkspace.dir, "README.md"), "# e2e\n" + "reload-before\n".repeat(5));
+    const row = page.locator(".session-sidebar-li-tabless:not(.session-compact) >> visible=true", { hasText: managedWorkspace.name });
+    await expect(row).toBeVisible({ timeout: 20_000 });
+
+    await page.reload();
+    await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
+    await openSidebar(page);
+    await expect(row).toBeVisible({ timeout: 10_000 });
+
+    await row.locator(".pill-tab-close-btn .mdi-minus").click();
+    await expect(row).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
+    await openSidebar(page);
+    await page.waitForTimeout(4000);
+    await expect(row).toHaveCount(0);
   });
 
   async function openWithOtherWorkspaceChanged(page, request, { hidden }) {

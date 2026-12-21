@@ -33,6 +33,7 @@ export const BUS_EVENTS = Object.freeze([
   "toast:dismiss",
   "toast:show",
   "workspace:openModal",
+  "worktree:changed",
   "worktree:open",
 ]);
 

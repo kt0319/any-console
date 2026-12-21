@@ -8,7 +8,8 @@ const ACTIVITY_ITEM_KEYS = new Set(["changes", "branch"]);
 
 export type WorkspaceActivityState = {
   signatures: Map<string, Map<string, string>>;
-  changedAt: Map<string, number>;
+  /** ワークスペースごとの、サイドバーに出し終える時刻（ms）。 */
+  expiresAt: Map<string, number>;
 };
 
 /** サイドバーに動きを出す対象（ベースのワークスペースで、編集画面で「出さない」にしていないもの）。 */
@@ -16,8 +17,18 @@ export function sidebarActiveWorkspaceNames(workspaces: Record<string, any>[]): 
   return (workspaces || []).filter((w) => !w.worktree && !w.sidebar_hidden).map((w) => w.name as string);
 }
 
-export function createWorkspaceActivityState(): WorkspaceActivityState {
-  return { signatures: new Map(), changedAt: new Map() };
+export function createWorkspaceActivityState(expiresAt: Map<string, number> = new Map()): WorkspaceActivityState {
+  return { signatures: new Map(), expiresAt };
+}
+
+/** 保存した「名前 → 時刻（ms）」を読み戻す。形式が壊れていたら、その項目を捨てる。 */
+export function parseStoredTimes(raw: unknown): Map<string, number> {
+  const times = new Map<string, number>();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return times;
+  for (const [name, at] of Object.entries(raw)) {
+    if (typeof at === "number" && Number.isFinite(at) && at > 0) times.set(name, at);
+  }
+  return times;
 }
 
 /** ステータスが未取得（`clean` が無い）なら null。取得前の空の値を「変化」と誤検知しないため。 */
@@ -41,37 +52,57 @@ export function workspaceActivityItems(
   }, infoPillConfig).filter((item) => ACTIVITY_ITEM_KEYS.has(item.key));
 }
 
-/** 初めて見たワークスペースは基準にするだけで、「動いた」とはしない。 */
+/** 動いたワークスペースは、今から visibleMs の間だけ出す。初めて見たワークスペースは基準にするだけで、「動いた」とはしない。出し終えた項目は捨てる。 */
 export function reduceWorkspaceActivity(
   state: WorkspaceActivityState,
   observations: { name: string; items: { key: string; text: string }[] }[],
   now: number,
+  visibleMs: number,
 ): WorkspaceActivityState {
   const signatures = new Map<string, Map<string, string>>();
-  const changedAt = new Map(state.changedAt);
+  const expiresAt = new Map([...state.expiresAt].filter(([, at]) => at > now));
   for (const { name, items } of observations) {
     const previous = state.signatures.get(name);
-    if (previous && findChangedTrailingItems(items, previous).length > 0) changedAt.set(name, now);
+    if (previous && findChangedTrailingItems(items, previous).length > 0) expiresAt.set(name, now + visibleMs);
     signatures.set(name, trailingItemsSignature(items));
   }
-  return { signatures, changedAt };
+  return { signatures, expiresAt };
 }
 
-/** 指定した名前のうち、いちばん新しい変化の時刻。どれも動いていなければ undefined。 */
-export function latestChangedAt(changedAt: Map<string, number>, names: string[]): number | undefined {
-  const times = names.map((name) => changedAt.get(name)).filter((time): time is number => time !== undefined);
-  return times.length ? Math.max(...times) : undefined;
+/** worktree が増減した作成元ごとの変化。前回の名前の一覧が無い作成元は、基準にするだけで、変化とはしない。 */
+export function diffWorktreeNames(
+  previous: Map<string, Set<string>>,
+  current: Map<string, Set<string>>,
+): { base: string; added: number; removed: number }[] {
+  const changes: { base: string; added: number; removed: number }[] = [];
+  for (const [base, names] of current) {
+    const before = previous.get(base);
+    if (!before) continue;
+    const added = [...names].filter((name) => !before.has(name)).length;
+    const removed = [...before].filter((name) => !names.has(name)).length;
+    if (added || removed) changes.push({ base, added, removed });
+  }
+  return changes;
 }
 
-/** 隠した時刻と同じかそれ以前の変化しか無いなら、隠したまま。隠した後に動いたら、また出す。 */
-export function isDismissedUntilNextChange(dismissedAt: number | undefined, latestChange: number | undefined): boolean {
-  return dismissedAt !== undefined && (latestChange === undefined || latestChange <= dismissedAt);
+/** 動いたこととして、指定したワークスペースを、今から visibleMs の間出す。 */
+export function markWorkspaceActive(state: WorkspaceActivityState, names: string[], now: number, visibleMs: number): WorkspaceActivityState {
+  const expiresAt = new Map(state.expiresAt);
+  for (const name of names) expiresAt.set(name, now + visibleMs);
+  return { signatures: state.signatures, expiresAt };
 }
 
-export function recentlyActiveWorkspaceNames(state: WorkspaceActivityState, now: number, visibleMs: number): Set<string> {
+/** 隠したワークスペースの出す時間を終わらせる。次に動くまで出ない。 */
+export function dismissWorkspaceActivity(state: WorkspaceActivityState, names: string[]): WorkspaceActivityState {
+  const expiresAt = new Map(state.expiresAt);
+  for (const name of names) expiresAt.delete(name);
+  return { signatures: state.signatures, expiresAt };
+}
+
+export function recentlyActiveWorkspaceNames(state: WorkspaceActivityState, now: number): Set<string> {
   const names = new Set<string>();
-  for (const [name, at] of state.changedAt) {
-    if (now - at < visibleMs) names.add(name);
+  for (const [name, at] of state.expiresAt) {
+    if (at > now) names.add(name);
   }
   return names;
 }

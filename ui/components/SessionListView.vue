@@ -44,10 +44,10 @@
             :item="o"
             :changed-at="activeWorkspaceChangedAt(o.workspace)"
             dismissable
-            :inactive-count="worktreesOf(o.workspace).length"
+            :inactive-count="activeWorktreesOf(o.workspace).length"
             :inactive-expanded="isInactiveBaseExpanded(o.workspace)"
             @toggle-inactive="toggleInactiveBase(o.workspace)"
-            @dismiss="dismissActiveWorkspace(o.workspace)"
+            @dismiss="dismissActiveWorkspace(o.workspace, worktreesOf(o.workspace).map((w) => w.name))"
             @open="onOpenInactiveWorktree(o.workspace)"
             @pill-open="onTablessPillOpen(o, $event)"
           />
@@ -87,7 +87,7 @@ import { useGitHubPollingFor } from "../composables/useGitHubPolling.ts";
 import { usePreviewPorts } from "../composables/usePreviewPorts.ts";
 import { useDockerContainers } from "../composables/useDockerContainers.ts";
 import { useDispatchQueue } from "../composables/useDispatchQueue.ts";
-import { activeWorkspaceChangedAt, dismissActiveWorkspace, isActiveWorkspaceDismissed, useActiveWorkspaceTargets, useRecentlyActiveWorkspaces } from "../composables/useActiveWorkspaces.ts";
+import { activeWorkspaceChangedAt, dismissActiveWorkspace, useActiveWorkspaceTargets, useRecentlyActiveWorkspaces } from "../composables/useActiveWorkspaces.ts";
 import { useSessionListOverlay } from "../composables/useSessionListOverlay.ts";
 import { useSessionOpenNav } from "../composables/useSessionOpenNav.ts";
 import { useInfoPillActions } from "../composables/useInfoPillActions.ts";
@@ -278,8 +278,7 @@ function toggleInactive(idx: number) {
 // 作成元か、その worktree のどれかが最近動いていれば、作成元の行を出す。
 function isRecentlyActiveWithWorktrees(base: string): boolean {
   const worktrees = worktreesOf(base);
-  const active = recentlyActiveNames.value.has(base) || worktrees.some((w) => recentlyActiveNames.value.has(w.name));
-  return active && !isActiveWorkspaceDismissed(base, worktrees.map((w) => w.name));
+  return recentlyActiveNames.value.has(base) || worktrees.some((w) => recentlyActiveNames.value.has(w.name));
 }
 
 // 手で閉じた時刻。この時刻より後に動いた worktree があるときだけ、また自動で開く。
@@ -300,8 +299,13 @@ function worktreesOf(base: string) {
   return workspaceStore.allWorkspaces.filter((w) => w.worktree && w.worktree_base === base);
 }
 
+// 非活性ワークスペースの行に並べるのは、動いた（出す時間が残っている）worktree だけ。
+function activeWorktreesOf(base: string) {
+  return worktreesOf(base).filter((w) => recentlyActiveNames.value.has(w.name));
+}
+
 function worktreeRowsOf(base: string): TablessItem[] {
-  return worktreesOf(base).map((ws) => tablessSidebarItem(ws.name, workspaceStore.allWorkspaces, pillContext()));
+  return activeWorktreesOf(base).map((ws) => tablessSidebarItem(ws.name, workspaceStore.allWorkspaces, pillContext()));
 }
 
 function toggleInactiveBase(base: string) {

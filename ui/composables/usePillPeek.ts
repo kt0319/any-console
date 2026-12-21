@@ -116,6 +116,11 @@ export function usePillPeek({
     triggerPeek("branch", 0, 0, result);
   });
 
+  useBusListener("worktree:changed", ({ wsName, text }: { wsName?: string, text?: string }) => {
+    if (!text || wsName !== workspaceKey()) return;
+    triggerPeek("worktree", 0, 0, null, true, text);
+  });
+
   useBusListener("files:opDone", ({ wsName, text }: { wsName?: string, text?: string }) => {
     if (!text || wsName !== workspaceKey()) return;
     if (!trailingPeekItems.value.some((item) => item.key === "files")) return;
