@@ -71,3 +71,52 @@ describe("useHardwareKeyboard とセッションサイドバー", () => {
     expect(sendKeyToTerminal).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("useHardwareKeyboard とダイアログ・画面の重なり", () => {
+  let wrapper;
+  let layoutStore;
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    layoutStore = useLayoutStore();
+    sendKeyToTerminal.mockClear();
+    wrapper = mount(Host);
+  });
+  afterEach(() => {
+    wrapper.unmount();
+    document.body.innerHTML = "";
+  });
+
+  it("ダイアログ内のボタンにフォーカスがあるとき、文字も Enter も流さず、既定動作も止めない", () => {
+    document.body.innerHTML = '<div role="dialog"><button id="ok">OK</button></div>';
+    const button = document.getElementById("ok");
+    for (const key of ["a", "Enter"]) {
+      expect(press(key, button).defaultPrevented).toBe(false);
+    }
+    expect(sendKeyToTerminal).not.toHaveBeenCalled();
+  });
+
+  it("入力バーにフォーカスが無いのに変換中フラグが残っていたら、解除してキーを流す", () => {
+    const composing = ref(true);
+    const Stale = defineComponent({
+      setup() {
+        useHardwareKeyboard({ inputEl: ref(null), composing });
+        return () => null;
+      },
+    });
+    const stale = mount(Stale);
+    press("a");
+    stale.unmount();
+    expect(composing.value).toBe(false);
+    expect(sendKeyToTerminal).toHaveBeenCalledWith({ key: "a", ctrl: false, shift: false });
+  });
+
+  it("設定などの画面が重なっている間は流さず、閉じたら流す", () => {
+    layoutStore.isAnyOverlayOpen = true;
+    expect(press("a").defaultPrevented).toBe(false);
+    expect(sendKeyToTerminal).not.toHaveBeenCalled();
+    layoutStore.isAnyOverlayOpen = false;
+    press("a");
+    expect(sendKeyToTerminal).toHaveBeenCalledWith({ key: "a", ctrl: false, shift: false });
+  });
+});

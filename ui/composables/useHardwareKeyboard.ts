@@ -3,6 +3,7 @@ import { useKeyboard } from "./useKeyboard.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { keyDefToAnsi } from "../utils/key-ansi.ts";
+import { debugLog } from "./useClientLogs.ts";
 import { isEditableOrDialogTarget, isEditableTarget } from "../utils/dom.ts";
 import { isTouchOnly } from "../utils/keyboard.ts";
 import {
@@ -38,7 +39,14 @@ export function useHardwareKeyboard({ inputEl, composing }: {
       return;
     }
     if (isFocused()) return;
+    // 変換は入力バーのキー入力中にしか起きない。入力バー以外へのキー入力で残っているなら終了通知の取りこぼしなので、解除しないと全キーを無視し続ける。
+    if (composing.value && e.target !== inputEl.value) {
+      composing.value = false;
+      debugLog("[IME]", "reset stale composition flag on global keydown");
+    }
+    if (layoutStore.isAnyOverlayOpen) return;
     const target = e.target as HTMLElement | null;
+    if (target?.closest?.("[role='dialog']")) return;
     // サイドバー内の操作キーは横取りしない（Enter で行を開く・Esc で閉じる・矢印で幅変更）
     if (target?.closest?.(".session-sidebar") && (e.key.length > 1 || e.key === " ")) return;
     if (target && target !== inputEl.value && isEditableTarget(target)) return;
