@@ -306,6 +306,8 @@ function applyFocusGuard(term: Terminal | null | undefined) {
   const textarea = term?.textarea;
   if (!term || !textarea) return;
   textarea.tabIndex = -1;
+  // 物理キーボードで打つ間はフォーカスを持つので、iOS の入力補助バー（^ v ✓）を出さないようにする。
+  textarea.setAttribute("inputmode", "none");
   textarea.addEventListener("focus", () => {
     if (getLastPointerType() === "touch") textarea.blur();
   });
