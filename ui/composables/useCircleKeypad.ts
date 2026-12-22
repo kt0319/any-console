@@ -60,7 +60,9 @@ export function useCircleKeypad() {
   }
 
   function toggleShiftLayer() {
-    if (state.visible) state.shiftLayer = !state.shiftLayer;
+    if (!state.visible) return;
+    const hasShiftKey = config.shiftKeys.some((k) => k.key);
+    if (hasShiftKey || state.shiftLayer) state.shiftLayer = !state.shiftLayer;
   }
 
   function update(x: number, y: number) {

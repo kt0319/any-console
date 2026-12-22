@@ -151,6 +151,16 @@ describe("useCircleKeypad: Shift 層", () => {
     expect(sent).toEqual(["b"]);
   });
 
+  it("Shift 層に割り当てがひとつもなければ、切り替えない", () => {
+    const config = useCircleKeypadConfigStore();
+    config.shiftKeys = Array(8).fill(blank);
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    pad.toggleShiftLayer();
+    expect(pad.state.shiftLayer).toBe(false);
+    expect(pad.keys.value[0].label).toBe("a");
+  });
+
   it("キーパッドが出ていなければ Shift 層にしない", () => {
     const pad = useCircleKeypad();
     pad.toggleShiftLayer();
