@@ -405,7 +405,11 @@ function onSettingsClick() {
 .tab-menu-icon-roll-workspace::before {
   content: "";
   position: absolute;
-  inset: 6px;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--tab-bar-height) - 12px);
+  height: calc(var(--tab-bar-height) - 12px);
+  transform: translate(-50%, -50%);
   z-index: -1;
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--text-secondary) 35%, transparent);
