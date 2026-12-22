@@ -221,17 +221,12 @@ async function pasteFromClipboard() {
     return;
   }
   if (image) {
-    const sent = await uploadImageToTerminal({
+    await uploadImageToTerminal({
       file: image,
       apiFetch: auth.apiFetch.bind(auth),
       ws: terminalStore.activeTab?.ws,
       notify: (message: string, type: string) => toast.show(message, type),
     });
-    // 入力欄に何も入らないので、フォーカスを残さず、送信のときと同じに閉じる。
-    if (sent) {
-      inputEl.value?.blur();
-      emit("submitted");
-    }
     return;
   }
   if (text) draft.value = text;
