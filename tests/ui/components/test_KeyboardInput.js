@@ -197,6 +197,18 @@ describe("KeyboardInput の貼り付け / クリアボタン", () => {
     expect(file.type).toBe("image/png");
     expect(file.name).toBe("paste.png");
     expect(wrapper.find("textarea").element.value).toBe("");
+    expect(wrapper.emitted("submitted")).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it("画像の送信に失敗したときは、閉じない", async () => {
+    const png = new Blob(["png"], { type: "image/png" });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { read: async () => [{ types: ["image/png"], getType: async () => png }] } });
+    uploadImageToTerminal.mockResolvedValueOnce(false);
+    const wrapper = mountInput();
+    await wrapper.find(".keyboard-input-paste").trigger("click");
+    await flushPromises();
+    expect(wrapper.emitted("submitted")).toBeUndefined();
     wrapper.unmount();
   });
 
