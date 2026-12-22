@@ -120,11 +120,11 @@
 }
 
 /* working・blocked/phrase通知は、行全体ではなく左端のインジケーター位置だけで動かす（行全体が動くと常時視界に入るためうるさい）。
-   アクティブ行は blocked/phrase通知の対象外（強調色があるため）で、working だけは強調色の帯を流す。インジケーターは li の ::before 1本に統一し、要素間でアニメーションがズレないようにする。
+   アクティブ行は phrase通知の対象外（強調色があるため）で、working と blocked は強調色の帯を流す・点滅させる。インジケーターは li の ::before 1本に統一し、要素間でアニメーションがズレないようにする。
    working は linear の一方通行のスイープ、blocked/phrase通知は点滅。両方付いている場合は点滅を優先し、working のスイープは止める。 */
 .session-sidebar-li.session-working::before,
 .session-sidebar-li.session-phrase-notify:not(.active)::before,
-.session-sidebar-li.session-blocked:not(.active)::before {
+.session-sidebar-li.session-blocked::before {
   content: "";
   position: absolute;
   left: 0;
@@ -170,11 +170,44 @@
   100% { background-position: 0% -200%; }
 }
 
-.session-sidebar-li.session-phrase-notify:not(.active)::before,
-.session-sidebar-li.session-blocked:not(.active)::before {
+.session-sidebar-li.session-phrase-notify:not(.active)::before {
   background-image: none;
   background-color: var(--accent);
   animation: session-sidebar-notify-blink 1.2s ease-in-out infinite;
+}
+
+/* blocked は、working の非アクティブ行と同じ白い帯の形で、タブバーの blocked と同じ点滅にする。 */
+.session-sidebar-li.session-blocked::before {
+  background-size: 100% 100%;
+  background-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--ink) 40%, transparent) 25%,
+    color-mix(in srgb, var(--ink) 40%, transparent) 75%,
+    transparent 100%
+  );
+  animation: session-sidebar-blocked-blink 1.2s ease-in-out infinite;
+}
+
+.session-sidebar-li.session-blocked.active::before {
+  background-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--accent) 25%,
+    var(--accent) 75%,
+    transparent 100%
+  );
+}
+
+/* アクティブ行の blocked も、強調色のバーを帯が点滅する形にする（アクティブなタブの下線と同じ）ので、バー自体は透明にする。 */
+.session-sidebar-li.session-blocked .session-sidebar-row1.active,
+.session-sidebar-li.session-blocked .session-sidebar-row2.active {
+  border-left-color: transparent;
+}
+
+@keyframes session-sidebar-blocked-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.05; }
 }
 
 @keyframes session-sidebar-notify-blink {

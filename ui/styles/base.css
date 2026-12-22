@@ -236,7 +236,7 @@ button {
 /* アクティブタブの下線は、working で青い帯が流れ、blocked で点滅する */
 @keyframes tab-underline-blink {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
+  50% { opacity: 0.05; }
 }
 
 .tab-underline-active.tab-working::after {
@@ -253,6 +253,13 @@ button {
 }
 
 .tab-underline-active.tab-blocked::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--accent) 25%,
+    var(--accent) 75%,
+    transparent 100%
+  );
   animation: tab-underline-blink 1.2s ease-in-out infinite;
 }
 
@@ -288,6 +295,13 @@ button {
 }
 
 .tab-btn.tab-blocked:not(.tab-underline-active)::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--ink) 40%, transparent) 25%,
+    color-mix(in srgb, var(--ink) 40%, transparent) 75%,
+    transparent 100%
+  );
   animation: tab-underline-blink 1.2s ease-in-out infinite;
 }
 
