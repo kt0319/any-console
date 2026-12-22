@@ -129,7 +129,10 @@ test.describe("git actions", () => {
 
     await action(page, "Discard").click();
     await confirmOk(page);
-    await expect.poll(() => read("README.md")).toBe("# e2e\n");
+    // git checkout がファイルを置き換える瞬間は存在しないので、読めなければ null にして再試行させる。
+    await expect.poll(() => {
+      try { return read("README.md"); } catch { return null; }
+    }).toBe("# e2e\n");
   });
 
   test("Branches の Delete branch は確認の上でローカルブランチを削除する", async ({ page }) => {
