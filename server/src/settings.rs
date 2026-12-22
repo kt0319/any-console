@@ -474,6 +474,8 @@ pub struct CircleKeypadSpecialDef {
 pub struct CircleKeypadSettings {
     #[serde(default)]
     keys: Vec<CircleKeypadKeyDef>,
+    #[serde(default, rename = "shiftKeys")]
+    shift_keys: Vec<CircleKeypadKeyDef>,
     #[serde(default)]
     specials: Vec<CircleKeypadSpecialDef>,
     #[serde(default = "default_true")]
@@ -490,6 +492,11 @@ pub async fn get_circle_keypad(
         .filter(|v| v.is_array())
         .cloned()
         .unwrap_or(json!([]));
+    let shift_keys = raw
+        .get("shiftKeys")
+        .filter(|v| v.is_array())
+        .cloned()
+        .unwrap_or(json!([]));
     let specials = raw
         .get("specials")
         .filter(|v| v.is_array())
@@ -499,7 +506,7 @@ pub async fn get_circle_keypad(
         .get("enabled")
         .map(|v| !matches!(v, Value::Bool(false) | Value::Null))
         .unwrap_or(true);
-    Json(json!({"keys": keys, "specials": specials, "enabled": enabled}))
+    Json(json!({"keys": keys, "shiftKeys": shift_keys, "specials": specials, "enabled": enabled}))
 }
 
 pub async fn put_circle_keypad(
@@ -507,7 +514,7 @@ pub async fn put_circle_keypad(
     _auth: RequireAuth,
     JsonBody(body): JsonBody<CircleKeypadSettings>,
 ) -> Result<Json<Value>, ApiError> {
-    for k in &body.keys {
+    for k in body.keys.iter().chain(&body.shift_keys) {
         check_max_len("key", &k.key, CIRCLE_KEYPAD_KEY_NAME_MAX)?;
         check_max_len("label", &k.label, CIRCLE_KEYPAD_LABEL_MAX)?;
     }
@@ -520,6 +527,11 @@ pub async fn put_circle_keypad(
             "keys must have 0 or {CIRCLE_KEYPAD_KEY_COUNT} items"
         )));
     }
+    if !matches!(body.shift_keys.len(), 0 | CIRCLE_KEYPAD_KEY_COUNT) {
+        return Err(bad_request(format!(
+            "shiftKeys must have 0 or {CIRCLE_KEYPAD_KEY_COUNT} items"
+        )));
+    }
     if !matches!(body.specials.len(), 0 | CIRCLE_KEYPAD_SPECIAL_COUNT) {
         return Err(bad_request(format!(
             "specials must have 0 or {CIRCLE_KEYPAD_SPECIAL_COUNT} items"
@@ -527,6 +539,7 @@ pub async fn put_circle_keypad(
     }
     let data = json!({
         "keys": body.keys,
+        "shiftKeys": body.shift_keys,
         "specials": body.specials,
         "enabled": body.enabled,
     });

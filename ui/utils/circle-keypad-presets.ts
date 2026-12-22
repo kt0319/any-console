@@ -146,6 +146,11 @@ export function defaultKeyDefs() {
   });
 }
 
+/** Shift 層の既定は、全方向が未割り当て（キー名が空）。 */
+export function defaultShiftKeyDefs() {
+  return DEFAULT_CIRCLE_KEYPAD_KEY_DEFS.map(() => ({ key: "", ctrl: false, shift: false, alt: false, label: "" }));
+}
+
 export function defaultSpecialDefs() {
   return DEFAULT_CIRCLE_KEYPAD_SPECIALS.map((id) => {
     const p = findSpecialPreset(id);

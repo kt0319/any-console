@@ -26,7 +26,8 @@ export function useCircleKeypad() {
   const layoutStore = useLayoutStore();
   const config = useCircleKeypadConfigStore();
 
-  const keys = computed(() => config.keys.map((k, i) => ({
+  // Shift 層は、2 本目の指を置いている間だけ、方向のキーを入れ替える。
+  const keys = computed(() => (state.shiftLayer ? config.shiftKeys : config.keys).map((k, i) => ({
     id: `key:${i}`,
     angle: CIRCLE_KEYPAD_ANGLES[i],
     label: k.label || k.key || "",
@@ -47,13 +48,19 @@ export function useCircleKeypad() {
     originX: 0,
     originY: 0,
     activeId: null as string | null,
+    shiftLayer: false,
   });
 
   function open(x: number, y: number) {
     state.originX = x;
     state.originY = y;
     state.activeId = null;
+    state.shiftLayer = false;
     state.visible = true;
+  }
+
+  function setShiftLayer(on: boolean) {
+    if (state.visible) state.shiftLayer = on;
   }
 
   function update(x: number, y: number) {
@@ -155,8 +162,11 @@ export function useCircleKeypad() {
 
   function commitAndClose(tab: TerminalTab | null | undefined) {
     const id = state.activeId;
+    // 層を戻すと keys が通常の層に変わるので、確定するキーは先に取り出す。
+    const keyDef = id?.startsWith("key:") ? keys.value[Number(id.slice("key:".length))]?.keyDef : undefined;
     state.visible = false;
     state.activeId = null;
+    state.shiftLayer = false;
     if (!id) return;
     if (id.startsWith("special:")) {
       const idx = Number(id.slice("special:".length));
@@ -164,20 +174,16 @@ export function useCircleKeypad() {
       if (s) emitSpecial(s, tab);
       return;
     }
-    if (id.startsWith("key:")) {
-      const idx = Number(id.slice("key:".length));
-      const k = keys.value[idx];
-      if (!k?.keyDef?.key) return;
-      dispatchKeyToTab(tab, k.keyDef);
-    }
+    if (keyDef?.key) dispatchKeyToTab(tab, keyDef);
   }
 
   function cancel() {
     state.visible = false;
     state.activeId = null;
+    state.shiftLayer = false;
   }
 
   const enabled = computed(() => config.enabled);
 
-  return { state, open, update, commitAndClose, cancel, keys, specials, enabled };
+  return { state, open, update, setShiftLayer, commitAndClose, cancel, keys, specials, enabled };
 }

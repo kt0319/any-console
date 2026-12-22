@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 // @ts-check
 import { ref, computed } from "vue";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import CircleKeypadConfig from "../../../ui/components/CircleKeypadConfig.vue";
 import { useCircleKeypadConfigStore } from "../../../ui/stores/circle-keypad-config.ts";
-import { defaultKeyDefs, defaultSpecialDefs } from "../../../ui/utils/circle-keypad-presets.ts";
+import { useAuthStore } from "../../../ui/stores/auth.ts";
+import { defaultKeyDefs, defaultShiftKeyDefs, defaultSpecialDefs } from "../../../ui/utils/circle-keypad-presets.ts";
 
 function mountConfig() {
   return mount(CircleKeypadConfig, {
@@ -99,3 +100,48 @@ describe("CircleKeypadConfig: プレビュー", () => {
     wrapper.unmount();
   });
 });
+
+describe("CircleKeypadConfig: Shift 層", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useAuthStore().apiFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    const store = useCircleKeypadConfigStore();
+    store.keys = defaultKeyDefs();
+    store.shiftKeys = defaultShiftKeyDefs();
+    store.specials = defaultSpecialDefs();
+    store.enabled = true;
+    store.loaded = true;
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("Shift タブでは shiftKeys を編集し、通常の keys は変えない", async () => {
+    const store = useCircleKeypadConfigStore();
+    const normalBefore = JSON.stringify(store.keys);
+    const wrapper = mountConfig();
+    await flushPromises();
+
+    await wrapper.findAll(".ckpad-cfg-layer")[1].trigger("click");
+    const baseKeySelect = wrapper.findAll(".ckpad-cfg-row")[0].findAll("select")[1];
+    await baseKeySelect.setValue("Escape");
+
+    expect(store.shiftKeys[0].key).toBe("Escape");
+    expect(JSON.stringify(store.keys)).toBe(normalBefore);
+    wrapper.unmount();
+  });
+
+  it("Shift タブのプレビューは shiftKeys のラベルを描く", async () => {
+    const store = useCircleKeypadConfigStore();
+    store.shiftKeys[0] = { key: "Escape", ctrl: false, shift: false, alt: false, label: "Esc" };
+    const wrapper = mountConfig();
+    await flushPromises();
+
+    await wrapper.findAll(".ckpad-cfg-layer")[1].trigger("click");
+    const labels = wrapper.findAll(".ckpad-cfg-preview .circle-keypad-item:not(.special)").map((e) => e.text());
+    expect(labels[0]).toBe("Esc");
+    wrapper.unmount();
+  });
+});
+

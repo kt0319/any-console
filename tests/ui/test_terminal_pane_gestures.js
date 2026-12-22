@@ -122,3 +122,71 @@ describe("useTerminalPaneGestures: 右クリックドラッグでのサークル
     expect(preventDefault).toHaveBeenCalled();
   });
 });
+
+describe("useTerminalPaneGestures: 2本目の指での Shift 層", () => {
+  const target = () => document.createElement("div");
+  const finger = (id, x, y) => ({ identifier: id, clientX: x, clientY: y });
+
+  function makeKeypadGestures() {
+    const circleKeypad = {
+      enabled: true,
+      state: { visible: false },
+      open: vi.fn(function open() { this.state.visible = true; }),
+      update: vi.fn(),
+      setShiftLayer: vi.fn(),
+      commitAndClose: vi.fn(function commit() { this.state.visible = false; }),
+      cancel: vi.fn(),
+    };
+    const gestures = useTerminalPaneGestures({
+      tab: ref({ id: 1, term: null }),
+      pillEl: ref(null),
+      circleKeypad,
+      isActive: ref(true),
+      paneIndex: ref(0),
+      onSelectPane: vi.fn(),
+    });
+    return { gestures, circleKeypad };
+  }
+
+  function openKeypad(gestures) {
+    gestures.onTouchStart({ touches: [finger(1, 100, 100)], target: target() });
+    gestures.onTouchMove({ touches: [finger(1, 100, 150)], target: target() });
+  }
+
+  it("キーパッドが出ている間に2本目の指を置くと Shift 層にし、その指を離すと通常に戻す", () => {
+    const { gestures, circleKeypad } = makeKeypadGestures();
+    openKeypad(gestures);
+
+    gestures.onTouchStart({ touches: [finger(1, 100, 150), finger(2, 200, 200)], target: target() });
+    expect(circleKeypad.setShiftLayer).toHaveBeenLastCalledWith(true);
+
+    gestures.onTouchEnd({ touches: [finger(1, 100, 150)], changedTouches: [finger(2, 200, 200)] });
+    expect(circleKeypad.setShiftLayer).toHaveBeenLastCalledWith(false);
+    expect(circleKeypad.commitAndClose).not.toHaveBeenCalled();
+  });
+
+  it("2本目の指を置いても、1本目の動きが起点やキーパッドの位置を変えない", () => {
+    const { gestures, circleKeypad } = makeKeypadGestures();
+    openKeypad(gestures);
+    circleKeypad.open.mockClear();
+
+    gestures.onTouchStart({ touches: [finger(1, 100, 150), finger(2, 200, 200)], target: target() });
+    gestures.onTouchMove({ touches: [finger(1, 120, 160), finger(2, 210, 210)], target: target() });
+
+    expect(circleKeypad.open).not.toHaveBeenCalled();
+    expect(circleKeypad.update).toHaveBeenLastCalledWith(120, 160);
+  });
+
+  it("1本目の指を離したら確定して閉じ、残った指でキーパッドを開き直さない", () => {
+    const { gestures, circleKeypad } = makeKeypadGestures();
+    openKeypad(gestures);
+    gestures.onTouchStart({ touches: [finger(1, 100, 150), finger(2, 200, 200)], target: target() });
+
+    gestures.onTouchEnd({ touches: [finger(2, 200, 200)], changedTouches: [finger(1, 100, 150)] });
+    expect(circleKeypad.commitAndClose).toHaveBeenCalledTimes(1);
+
+    circleKeypad.open.mockClear();
+    gestures.onTouchMove({ touches: [finger(2, 300, 300)], target: target() });
+    expect(circleKeypad.open).not.toHaveBeenCalled();
+  });
+});

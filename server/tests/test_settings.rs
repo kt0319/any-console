@@ -245,7 +245,10 @@ async fn info_pills_normalize_order() {
 async fn circle_keypad_validates_counts() {
     let front = spawn_front().await;
     let got = get_json(&front, "/settings/circle-keypad").await;
-    assert_eq!(got, json!({"keys": [], "specials": [], "enabled": true}));
+    assert_eq!(
+        got,
+        json!({"keys": [], "shiftKeys": [], "specials": [], "enabled": true})
+    );
 
     let resp = put_json(
         &front,
@@ -265,6 +268,25 @@ async fn circle_keypad_validates_counts() {
     let got = get_json(&front, "/settings/circle-keypad").await;
     assert_eq!(got["enabled"], false);
     assert_eq!(got["keys"].as_array().unwrap().len(), 8);
+    assert_eq!(got["shiftKeys"].as_array().unwrap().len(), 0);
+
+    let resp = put_json(
+        &front,
+        "/settings/circle-keypad",
+        &json!({"keys": [], "shiftKeys": [{"key": "a"}]}),
+    )
+    .await;
+    assert_eq!(resp.status(), 400);
+    let shift_keys: Vec<Value> = (0..8).map(|i| json!({"key": format!("s{i}")})).collect();
+    let resp = put_json(
+        &front,
+        "/settings/circle-keypad",
+        &json!({"keys": keys, "shiftKeys": shift_keys, "specials": [], "enabled": true}),
+    )
+    .await;
+    assert_eq!(resp.status(), 200);
+    let got = get_json(&front, "/settings/circle-keypad").await;
+    assert_eq!(got["shiftKeys"][0]["key"], "s0");
 }
 
 #[tokio::test]

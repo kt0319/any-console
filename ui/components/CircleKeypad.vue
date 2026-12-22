@@ -2,13 +2,13 @@
   <div
     v-if="state.visible"
     class="circle-keypad"
-    :class="{ inline }"
+    :class="{ inline, 'shift-layer': state.shiftLayer }"
     :style="inline ? undefined : { left: `${state.originX}px`, top: `${state.originY}px` }"
   >
     <div class="circle-keypad-ring"></div>
     <component
       :is="inline ? 'button' : 'div'"
-      v-for="k in keys"
+      v-for="k in visibleKeys"
       :key="k.id"
       class="circle-keypad-item"
       :class="{ active: state.activeId === k.id }"
@@ -33,14 +33,14 @@
 </template>
 
 <script setup lang="ts">
-import type { PropType } from "vue";
+import { computed, type PropType } from "vue";
 import { SPECIAL_BUTTON_SIZE } from "../utils/circle-keypad-geometry.ts";
 
-interface KeyPadState { visible: boolean; originX: number; originY: number; activeId: string | null }
+interface KeyPadState { visible: boolean; originX: number; originY: number; activeId: string | null; shiftLayer?: boolean }
 interface KeyPadKey { id: string; angle: number; label: string }
 interface KeyPadSpecial { id: string; label: string; action: string | null | undefined; offsetX: number; offsetY: number }
 
-defineProps({
+const props = defineProps({
   state: { type: Object as PropType<KeyPadState>, required: true },
   keys: { type: Array as PropType<KeyPadKey[]>, required: true },
   specials: { type: Array as PropType<KeyPadSpecial[]>, required: true },
@@ -48,6 +48,9 @@ defineProps({
   inline: { type: Boolean, default: false },
 });
 defineEmits<{ select: [id: string] }>();
+
+// 未割り当て（ラベルが空）の方向は、操作中は出さない。設定画面のプレビューでは、選べるように出す。
+const visibleKeys = computed(() => (props.inline ? props.keys : props.keys.filter((k) => k.label)));
 
 const RING_RADIUS = 44;
 const RADIUS = RING_RADIUS + 44;
@@ -101,6 +104,26 @@ function specialStyle(b: KeyPadSpecial) {
   border-radius: 50%;
   background: color-mix(in srgb, var(--accent) 60%, transparent);
   border: 1px solid var(--accent);
+}
+
+/* Shift 層は、ふだんの配色（黒い背景に、選択中だけ青）を反転して、青い背景に、選択中だけ黒にする。 */
+.circle-keypad.shift-layer .circle-keypad-ring {
+  border-style: solid;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.circle-keypad.shift-layer .circle-keypad-item:not(.special) {
+  background: var(--accent);
+  color: var(--bg-primary);
+  border-color: var(--accent);
+}
+
+.circle-keypad.shift-layer .circle-keypad-item.active:not(.special) {
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  border-color: var(--border);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--text-primary) 60%, transparent);
 }
 
 .circle-keypad-ring {

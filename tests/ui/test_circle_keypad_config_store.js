@@ -80,3 +80,34 @@ describe("circle-keypad-config store: load 堅牢化", () => {
     ]);
   });
 });
+
+describe("circle-keypad-config store: shiftKeys", () => {
+  let store;
+  let auth;
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    store = useCircleKeypadConfigStore();
+    auth = useAuthStore();
+  });
+
+  it("shiftKeys が無い設定では、全方向が未割り当てになる", async () => {
+    auth.apiFetch = vi.fn().mockResolvedValue(okRes({ keys: customKeys(), specials: [], enabled: true }));
+    await store.load();
+    expect(store.shiftKeys).toHaveLength(8);
+    expect(store.shiftKeys.every((k) => k.key === "")).toBe(true);
+  });
+
+  it("保存された shiftKeys を反映する", async () => {
+    const shiftKeys = customKeys();
+    auth.apiFetch = vi.fn().mockResolvedValue(okRes({ keys: customKeys(), shiftKeys, specials: [], enabled: true }));
+    await store.load();
+    expect(store.shiftKeys[0].label).toBe("custom0");
+  });
+
+  it("resetToDefaults で shiftKeys も未割り当てに戻る", () => {
+    store.shiftKeys = customKeys();
+    store.resetToDefaults();
+    expect(store.shiftKeys.every((k) => k.key === "")).toBe(true);
+  });
+});
+

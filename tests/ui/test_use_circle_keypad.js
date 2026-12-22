@@ -113,3 +113,66 @@ describe("useCircleKeypad: コーナーアクション None", () => {
     expect(scrollLines.mock.calls).toEqual([[-20], [20]]);
   });
 });
+
+describe("useCircleKeypad: Shift 層", () => {
+  const blank = { key: "", ctrl: false, shift: false, alt: false, label: "" };
+  const key = (name) => ({ key: name, ctrl: false, shift: false, alt: false, label: name });
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    const config = useCircleKeypadConfigStore();
+    config.keys = [key("a"), ...Array(7).fill(blank)];
+    config.shiftKeys = [key("b"), ...Array(7).fill(blank)];
+  });
+
+  it("通常は keys、Shift 層では shiftKeys のラベルを返す", () => {
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    expect(pad.keys.value[0].label).toBe("a");
+    pad.setShiftLayer(true);
+    expect(pad.keys.value[0].label).toBe("b");
+    pad.setShiftLayer(false);
+    expect(pad.keys.value[0].label).toBe("a");
+  });
+
+  it("Shift 層で確定すると、通常ではなく shiftKeys のキーを送る", () => {
+    const config = useCircleKeypadConfigStore();
+    config.keys = [key("a"), ...Array(7).fill(blank)];
+    config.shiftKeys = [key("b"), ...Array(7).fill(blank)];
+    const sent = [];
+    const tab = { ws: { readyState: WebSocket.OPEN, send: vi.fn((bytes) => sent.push(new TextDecoder().decode(bytes))) } };
+
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    pad.setShiftLayer(true);
+    pad.state.activeId = "key:0";
+    pad.commitAndClose(tab);
+
+    expect(sent).toEqual(["b"]);
+  });
+
+  it("キーパッドが出ていなければ Shift 層にしない", () => {
+    const pad = useCircleKeypad();
+    pad.setShiftLayer(true);
+    expect(pad.state.shiftLayer).toBe(false);
+  });
+
+  it("確定・キャンセル・開き直しで通常に戻る", () => {
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    pad.setShiftLayer(true);
+    pad.commitAndClose(null);
+    expect(pad.state.shiftLayer).toBe(false);
+
+    pad.open(0, 0);
+    pad.setShiftLayer(true);
+    pad.cancel();
+    expect(pad.state.shiftLayer).toBe(false);
+
+    pad.open(0, 0);
+    pad.setShiftLayer(true);
+    pad.open(0, 0);
+    expect(pad.state.shiftLayer).toBe(false);
+  });
+});
+

@@ -20,12 +20,17 @@
       <div class="ckpad-cfg-section">
         <div class="ckpad-cfg-section-title">{{ t("circleKeypad.directionalKeys") }}</div>
         <p class="ckpad-cfg-desc">{{ t("circleKeypad.directionalKeysNote") }}</p>
-        <div v-for="(k, i) in circleKeypad.keys" :id="rowId(`key:${i}`)" :key="i" class="ckpad-cfg-row" :class="{ selected: selectedId === `key:${i}` }">
+        <div class="ckpad-cfg-layers" role="tablist">
+          <button v-for="l in layers" :key="l.id" type="button" role="tab" class="ckpad-cfg-layer" :class="{ active: layer === l.id }" :aria-selected="layer === l.id" @click="setLayer(l.id)">{{ l.label }}</button>
+        </div>
+        <p v-if="layer === 'shift'" class="ckpad-cfg-desc">{{ t("circleKeypad.shiftLayerNote") }}</p>
+        <div v-for="(k, i) in layerKeys" :id="rowId(`key:${i}`)" :key="i" class="ckpad-cfg-row" :class="{ selected: selectedId === `key:${i}` }">
           <span class="ckpad-cfg-dir">{{ directions[i] }}</span>
           <select class="form-input ckpad-cfg-select ckpad-cfg-select-modifier" :aria-label="t('circleKeypad.directionModifier', { direction: directions[i] })" :value="modifierIdOf(k)" @change="setModifier(i, ($event.target as HTMLSelectElement).value)">
             <option v-for="m in modifierOptions" :key="m.id" :value="m.id">{{ m.label }}</option>
           </select>
           <select class="form-input ckpad-cfg-select" :aria-label="t('circleKeypad.directionKey', { direction: directions[i] })" :value="baseKeyIdOf(k)" @change="setBaseKey(i, ($event.target as HTMLSelectElement).value)">
+            <option value="">{{ t("circleKeypadPreset.none") }}</option>
             <option v-for="bk in baseKeys" :key="bk.id" :value="bk.id">{{ bk.label }}</option>
           </select>
         </div>
@@ -78,11 +83,18 @@ modalTitle!.value = t("settings.circleKeypad");
 const circleKeypad = useCircleKeypadConfigStore();
 const keypad = useCircleKeypad();
 const selectedId = ref<string | null>(null);
+const layer = ref<"normal" | "shift">("normal");
+const layers = computed(() => [
+  { id: "normal" as const, label: t("circleKeypad.layerNormal") },
+  { id: "shift" as const, label: t("circleKeypad.layerShift") },
+]);
+const layerKeys = computed(() => (layer.value === "shift" ? circleKeypad.shiftKeys : circleKeypad.keys));
 const previewState = reactive({
   visible: true,
   originX: 0,
   originY: 0,
   activeId: computed(() => selectedId.value),
+  shiftLayer: computed(() => layer.value === "shift"),
 });
 const previewStyle = {
   width: `${CIRCLE_KEYPAD_PREVIEW_SIZE.width}px`,
@@ -95,6 +107,11 @@ const directions = CIRCLE_KEYPAD_DIRECTION_LABELS;
 const corners = computed(() => circleKeypadCornerLabels());
 
 if (!circleKeypad.loaded) circleKeypad.load();
+
+function setLayer(next: "normal" | "shift") {
+  layer.value = next;
+  keypad.state.shiftLayer = next === "shift";
+}
 
 function rowId(id: string) {
   return `ckpad-cfg-row-${id.replace(":", "-")}`;
@@ -121,16 +138,16 @@ function setEnabled(v: boolean) {
 
 function setModifier(i: number, modifierId: string) {
   const mod = findModifierOption(modifierId);
-  const k = circleKeypad.keys[i];
+  const k = layerKeys.value[i];
   const key = baseKeyIdOf(k);
-  circleKeypad.keys[i] = { key, ctrl: mod.ctrl, shift: mod.shift, alt: mod.alt, label: circleKeypadKeyLabel(modifierId, key) };
+  layerKeys.value[i] = { key, ctrl: mod.ctrl, shift: mod.shift, alt: mod.alt, label: circleKeypadKeyLabel(modifierId, key) };
   circleKeypad.save();
 }
 
 function setBaseKey(i: number, keyId: string) {
-  const k = circleKeypad.keys[i];
+  const k = layerKeys.value[i];
   const modifierId = modifierIdOf(k);
-  circleKeypad.keys[i] = { key: keyId, ctrl: !!k.ctrl, shift: !!k.shift, alt: !!k.alt, label: circleKeypadKeyLabel(modifierId, keyId) };
+  layerKeys.value[i] = { key: keyId, ctrl: !!k.ctrl, shift: !!k.shift, alt: !!k.alt, label: circleKeypadKeyLabel(modifierId, keyId) };
   circleKeypad.save();
 }
 
@@ -172,6 +189,22 @@ function reset() {
   font-size: 11px;
   color: var(--text-muted);
   margin: 0 4px 8px;
+}
+
+.ckpad-cfg-layers {
+  display: flex;
+  gap: 4px;
+  margin: 0 4px 8px;
+}
+
+.ckpad-cfg-layer {
+  flex: 1;
+  min-height: 36px;
+}
+
+.ckpad-cfg-layer.active {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .ckpad-cfg-row {
