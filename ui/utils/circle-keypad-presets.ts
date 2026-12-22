@@ -80,11 +80,11 @@ export const CIRCLE_KEYPAD_DIRECTION_LABELS = ["↑", "↗", "→", "↘", "↓"
 
 // デフォルトの 8 方向キー（N から時計回り）。modifier は CIRCLE_KEYPAD_MODIFIER_OPTIONS の id。
 export const DEFAULT_CIRCLE_KEYPAD_KEY_DEFS = [
-  { modifier: "none", key: "PageUp" },
+  { modifier: "none", key: "PageUp", repeat: true },
   { modifier: "none", key: "Tab" },
   { modifier: "none", key: "n" },
   { modifier: "none", key: "Enter" },
-  { modifier: "none", key: "PageDown" },
+  { modifier: "none", key: "PageDown", repeat: true },
   { modifier: "none", key: "Escape" },
   { modifier: "none", key: "y" },
   { modifier: "ctrl", key: "c" },
@@ -93,11 +93,11 @@ export const DEFAULT_CIRCLE_KEYPAD_KEY_DEFS = [
 export const DEFAULT_CIRCLE_KEYPAD_SHIFT_KEY_DEFS = [
   { modifier: "none", key: "b" },
   { modifier: "none", key: "c" },
-  { modifier: "none", key: "Delete" },
+  { modifier: "none", key: "Delete", repeat: true },
   { modifier: "none", key: "3" },
   { modifier: "none", key: "2" },
   { modifier: "none", key: "1" },
-  { modifier: "none", key: "Backspace" },
+  { modifier: "none", key: "Backspace", repeat: true },
   { modifier: "none", key: "a" },
 ];
 
@@ -144,8 +144,8 @@ export function circleKeypadKeyLabel(modifierId: string | null | undefined, keyI
   return mod.symbol ? `${mod.symbol}${keyLabel}` : keyLabel;
 }
 
-function keyDefsFrom(defs: { modifier: string; key: string }[]) {
-  return defs.map(({ modifier, key }) => {
+function keyDefsFrom(defs: { modifier: string; key: string; repeat?: boolean }[]) {
+  return defs.map(({ modifier, key, repeat }) => {
     const mod = findModifierOption(modifier);
     return {
       key,
@@ -153,6 +153,7 @@ function keyDefsFrom(defs: { modifier: string; key: string }[]) {
       shift: mod.shift,
       alt: mod.alt,
       label: circleKeypadKeyLabel(modifier, key),
+      repeat: !!repeat,
     };
   });
 }

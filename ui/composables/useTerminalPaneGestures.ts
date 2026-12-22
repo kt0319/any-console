@@ -13,7 +13,7 @@ interface CircleKeypadLike {
   enabled: Ref<boolean>;
   state: { visible: boolean };
   open: (x: number, y: number) => void;
-  update: (x: number, y: number) => void;
+  update: (x: number, y: number, tab?: TerminalTab | null) => void;
   toggleShiftLayer: () => void;
   commitAndClose: (tab: TerminalTab | null | undefined) => void;
   cancel: () => void;
@@ -122,7 +122,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
         circleKeypad.open(startX, startY);
         if (navigator.vibrate) navigator.vibrate(15);
       }
-      if (circleKeypad.state.visible) circleKeypad.update(t.clientX, t.clientY);
+      if (circleKeypad.state.visible) circleKeypad.update(t.clientX, t.clientY, tab.value);
     }
   }
 
@@ -179,7 +179,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
         if (layoutStore.isSplitMode && !isActive?.value) onSelectPane?.(paneIndex?.value);
         circleKeypad.open(mouseStartX, mouseStartY);
       }
-      if (circleKeypad.state.visible) circleKeypad.update(ev.clientX, ev.clientY);
+      if (circleKeypad.state.visible) circleKeypad.update(ev.clientX, ev.clientY, tab.value);
     };
     onMouseUp = () => {
       document.removeEventListener("mousemove", onMouseMove!);

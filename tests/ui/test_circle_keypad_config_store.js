@@ -110,3 +110,37 @@ describe("circle-keypad-config store: shiftKeys", () => {
     expect(store.shiftKeys).toEqual(defaultShiftKeyDefs());
   });
 });
+
+describe("circle-keypad-config store: repeat", () => {
+  let store;
+  let auth;
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    store = useCircleKeypadConfigStore();
+    auth = useAuthStore();
+  });
+
+  it("repeat が無い既存の設定は、すべて OFF として読む", async () => {
+    const keys = customKeys().map(({ repeat, ...rest }) => rest);
+    auth.apiFetch = vi.fn().mockResolvedValue(okRes({ keys, specials: [], enabled: true }));
+    await store.load();
+    expect(store.keys.every((k) => k.repeat === false)).toBe(true);
+  });
+
+  it("保存された repeat を、通常の層と Shift 層で、それぞれ反映する", async () => {
+    const keys = customKeys().map((k) => ({ ...k, repeat: false }));
+    keys[2].repeat = true;
+    const shiftKeys = customKeys().map((k) => ({ ...k, repeat: false }));
+    shiftKeys[5].repeat = true;
+    auth.apiFetch = vi.fn().mockResolvedValue(okRes({ keys, shiftKeys, specials: [], enabled: true }));
+    await store.load();
+    expect(store.keys.map((k) => k.repeat)).toEqual([false, false, true, false, false, false, false, false]);
+    expect(store.shiftKeys.map((k) => k.repeat)).toEqual([false, false, false, false, false, true, false, false]);
+  });
+
+  it("既定で repeat が ON なのは、PgUp・PgDn（通常の層）と Del・BS（Shift 層）だけ", () => {
+    const on = (defs) => defs.filter((k) => k.repeat).map((k) => k.key);
+    expect(on(defaultKeyDefs())).toEqual(["PageUp", "PageDown"]);
+    expect(on(defaultShiftKeyDefs())).toEqual(["Delete", "Backspace"]);
+  });
+});

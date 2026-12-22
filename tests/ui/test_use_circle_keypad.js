@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 // @ts-nocheck
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { setActivePinia, createPinia } from "pinia";
 import { useCircleKeypad } from "../../ui/composables/useCircleKeypad.ts";
 import { useCircleKeypadConfigStore } from "../../ui/stores/circle-keypad-config.ts";
 import { SPECIAL_POSITIONS } from "../../ui/utils/circle-keypad-geometry.ts";
+import { REPEAT_DELAY, REPEAT_INTERVAL, MIN_REPEAT_INTERVAL, REPEAT_ACCELERATION } from "../../ui/utils/constants.ts";
 
 describe("useCircleKeypad: コーナーアクション None", () => {
   beforeEach(() => {
@@ -183,6 +184,124 @@ describe("useCircleKeypad: Shift 層", () => {
     pad.toggleShiftLayer();
     pad.open(0, 0);
     expect(pad.state.shiftLayer).toBe(false);
+  });
+});
+
+describe("useCircleKeypad: キーのリピート", () => {
+  const blank = { key: "", ctrl: false, shift: false, alt: false, label: "", repeat: false };
+  const key = (name, repeat) => ({ key: name, ctrl: false, shift: false, alt: false, label: name, repeat });
+  let sent;
+  let tab;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setActivePinia(createPinia());
+    const config = useCircleKeypadConfigStore();
+    config.keys = [key("a", true), key("b", false), ...Array(6).fill(blank)];
+    config.shiftKeys = [key("c", true), ...Array(7).fill(blank)];
+    sent = [];
+    tab = { ws: { readyState: WebSocket.OPEN, send: vi.fn((bytes) => sent.push(new TextDecoder().decode(bytes))) } };
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // 北（key:0）は真上、北東（key:1）は右上。
+  const north = [0, -60];
+  const northEast = [42, -42];
+
+  it("repeat が ON の方向で指を止めると、遅延のあとに 1 回送り、その後は加速しながら送り続ける", () => {
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    pad.update(...north, tab);
+    expect(sent).toEqual([]);
+
+    vi.advanceTimersByTime(REPEAT_DELAY);
+    expect(sent).toEqual(["a"]);
+
+    vi.advanceTimersByTime(REPEAT_INTERVAL);
+    expect(sent).toHaveLength(2);
+    vi.advanceTimersByTime(REPEAT_INTERVAL - REPEAT_ACCELERATION);
+    expect(sent).toHaveLength(3);
+    vi.advanceTimersByTime(REPEAT_INTERVAL - REPEAT_ACCELERATION * 2);
+    expect(sent).toHaveLength(4);
+  });
+
+  it("間隔は最短まで縮み、それより短くならない", () => {
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    pad.update(...north, tab);
+    vi.advanceTimersByTime(REPEAT_DELAY + 10_000);
+    const before = sent.length;
+    vi.advanceTimersByTime(MIN_REPEAT_INTERVAL * 10);
+    expect(sent.length - before).toBe(10);
+  });
+
+  it("リピートが始まっていたら、指を離したときに追加で送らず、止める", () => {
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    pad.update(...north, tab);
+    vi.advanceTimersByTime(REPEAT_DELAY);
+    pad.commitAndClose(tab);
+    expect(sent).toEqual(["a"]);
+
+    vi.advanceTimersByTime(REPEAT_INTERVAL * 5);
+    expect(sent).toEqual(["a"]);
+  });
+
+  it("リピートが始まる前に離したら、これまでどおり 1 回だけ送る", () => {
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    pad.update(...north, tab);
+    vi.advanceTimersByTime(REPEAT_DELAY - 1);
+    pad.commitAndClose(tab);
+    expect(sent).toEqual(["a"]);
+
+    vi.advanceTimersByTime(REPEAT_DELAY * 2);
+    expect(sent).toEqual(["a"]);
+  });
+
+  it("repeat が OFF の方向では、止めていても繰り返さず、離したときに 1 回だけ送る", () => {
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    pad.update(...northEast, tab);
+    vi.advanceTimersByTime(REPEAT_DELAY * 3);
+    expect(sent).toEqual([]);
+    pad.commitAndClose(tab);
+    expect(sent).toEqual(["b"]);
+  });
+
+  it("別の方向へ動かしたらリピートを止める", () => {
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    pad.update(...north, tab);
+    vi.advanceTimersByTime(REPEAT_DELAY);
+    pad.update(...northEast, tab);
+    vi.advanceTimersByTime(REPEAT_INTERVAL * 5);
+    expect(sent).toEqual(["a"]);
+  });
+
+  it("キャンセルでリピートを止める", () => {
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    pad.update(...north, tab);
+    vi.advanceTimersByTime(REPEAT_DELAY);
+    pad.cancel();
+    vi.advanceTimersByTime(REPEAT_INTERVAL * 5);
+    expect(sent).toEqual(["a"]);
+  });
+
+  it("Shift 層に切り替えたら、その層のキーで、リピートを数え直す", () => {
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    pad.update(...north, tab);
+    vi.advanceTimersByTime(REPEAT_DELAY - 1);
+    pad.toggleShiftLayer();
+    vi.advanceTimersByTime(REPEAT_DELAY - 1);
+    expect(sent).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(sent).toEqual(["c"]);
   });
 });
 

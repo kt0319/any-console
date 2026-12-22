@@ -97,7 +97,7 @@ describe("useTerminalPaneGestures: 右クリックドラッグでのサークル
 
     circleKeypad.state.visible = true;
     fireDocument("mousemove", { clientX: 100, clientY: 160 });
-    expect(circleKeypad.update).toHaveBeenCalledWith(100, 160);
+    expect(circleKeypad.update).toHaveBeenCalledWith(100, 160, expect.anything());
 
     fireDocument("mouseup", {});
     expect(circleKeypad.commitAndClose).toHaveBeenCalledWith(tab.value);
@@ -177,7 +177,7 @@ describe("useTerminalPaneGestures: 2本目の指での Shift 層", () => {
     gestures.onTouchMove({ touches: [finger(1, 120, 160), finger(2, 210, 210)], target: target() });
 
     expect(circleKeypad.open).not.toHaveBeenCalled();
-    expect(circleKeypad.update).toHaveBeenLastCalledWith(120, 160);
+    expect(circleKeypad.update).toHaveBeenLastCalledWith(120, 160, expect.anything());
   });
 
   it("1本目の指を離したら確定して閉じ、残った指でキーパッドを開き直さない", () => {

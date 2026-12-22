@@ -1,8 +1,9 @@
 import {
   LONG_PRESS_MS, FLICK_THRESHOLD,
-  REPEAT_DELAY, REPEAT_INTERVAL, MIN_REPEAT_INTERVAL, REPEAT_ACCELERATION,
+  REPEAT_DELAY, REPEAT_INTERVAL,
 } from "../utils/constants.ts";
 import { dominantFlickDirection, showFlickDirection } from "../utils/flick-direction.ts";
+import { acceleratedRepeatInterval } from "../utils/key-repeat.ts";
 
 type FlickKeyDef = { key: string };
 
@@ -39,7 +40,7 @@ export function attachFlickKey(
     repeatTimer = setTimeout(() => {
       sendKey(key);
       const next = opts.accelerateRepeat
-        ? Math.max(MIN_REPEAT_INTERVAL, interval - REPEAT_ACCELERATION)
+        ? acceleratedRepeatInterval(interval)
         : interval;
       scheduleRepeat(key, next);
     }, interval);

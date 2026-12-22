@@ -10,6 +10,7 @@ export interface CircleKeypadKeyDef {
   shift: boolean;
   alt: boolean;
   label: string;
+  repeat: boolean;
 }
 
 export interface CircleKeypadSpecialDef {
@@ -26,6 +27,7 @@ function sanitizeKeys(keys: any, fallback: () => CircleKeypadKeyDef[] = defaultK
     shift: !!k?.shift,
     alt: !!k?.alt,
     label: typeof k?.label === "string" ? k.label : "",
+    repeat: !!k?.repeat,
   }));
 }
 

@@ -6,7 +6,8 @@ import { useTerminalStore } from "../stores/terminal.ts";
 import type { TerminalTab } from "../stores/terminal.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useCircleKeypadConfigStore } from "../stores/circle-keypad-config.ts";
-import { CIRCLE_KEYPAD_SCROLL_LINES, CIRCLE_KEYPAD_WHEEL_LINES } from "../utils/constants.ts";
+import { CIRCLE_KEYPAD_SCROLL_LINES, CIRCLE_KEYPAD_WHEEL_LINES, REPEAT_DELAY, REPEAT_INTERVAL } from "../utils/constants.ts";
+import { acceleratedRepeatInterval } from "../utils/key-repeat.ts";
 import { circleKeypadSpecialLabel } from "../utils/circle-keypad-presets.ts";
 import {
   CIRCLE_KEYPAD_ANGLES,
@@ -31,6 +32,7 @@ export function useCircleKeypad() {
     id: `key:${i}`,
     angle: CIRCLE_KEYPAD_ANGLES[i],
     label: k.label || k.key || "",
+    repeat: !!k.repeat,
     keyDef: { key: k.key, ctrl: !!k.ctrl, shift: !!k.shift, alt: !!k.alt },
   })));
 
@@ -51,33 +53,65 @@ export function useCircleKeypad() {
     shiftLayer: false,
   });
 
+  // repeat が ON の方向に指を止めたままにすると、一定時間後から、そのキーを繰り返し送る。
+  let repeatTimer: ReturnType<typeof setTimeout> | null = null;
+  let repeatTab: TerminalTab | null | undefined = null;
+  let repeatFired = false;
+
+  function stopRepeat() {
+    if (repeatTimer !== null) clearTimeout(repeatTimer);
+    repeatTimer = null;
+    repeatFired = false;
+  }
+
+  function restartRepeat() {
+    stopRepeat();
+    const active = state.activeId?.startsWith("key:") ? keys.value[Number(state.activeId.slice("key:".length))] : undefined;
+    if (!active?.repeat || !active.keyDef.key) return;
+    const sendRepeat = (interval: number) => {
+      dispatchKeyToTab(repeatTab, active.keyDef);
+      repeatTimer = setTimeout(() => sendRepeat(acceleratedRepeatInterval(interval)), interval);
+    };
+    repeatTimer = setTimeout(() => {
+      repeatFired = true;
+      sendRepeat(REPEAT_INTERVAL);
+    }, REPEAT_DELAY);
+  }
+
   function open(x: number, y: number) {
     state.originX = x;
     state.originY = y;
     state.activeId = null;
     state.shiftLayer = false;
     state.visible = true;
+    stopRepeat();
   }
 
   function toggleShiftLayer() {
     if (!state.visible) return;
     const hasShiftKey = config.shiftKeys.some((k) => k.key);
     if (hasShiftKey || state.shiftLayer) state.shiftLayer = !state.shiftLayer;
+    restartRepeat();
   }
 
-  function update(x: number, y: number) {
+  function update(x: number, y: number, tab?: TerminalTab | null) {
     if (!state.visible) return;
+    repeatTab = tab;
     const dx = x - state.originX;
     const dy = y - state.originY;
     const specialId = specialIdAt(dx, dy);
+    let nextId: string | null;
     if (specialId) {
       const idx = Number(specialId.slice("special:".length));
       // action 未割り当て（None）のコーナーはヒット判定しても表示・アクティブ化しない
-      state.activeId = specials.value[idx]?.action ? specialId : null;
-      return;
+      nextId = specials.value[idx]?.action ? specialId : null;
+    } else {
+      const idx = sectorIndexFromDelta(dx, dy);
+      nextId = idx == null ? null : `key:${idx}`;
     }
-    const idx = sectorIndexFromDelta(dx, dy);
-    state.activeId = idx == null ? null : `key:${idx}`;
+    if (nextId === state.activeId) return;
+    state.activeId = nextId;
+    restartRepeat();
   }
 
   function emitSpecial(s: { action: string, payload: object | null }, tab: TerminalTab | null | undefined) {
@@ -166,6 +200,9 @@ export function useCircleKeypad() {
     const id = state.activeId;
     // 層を戻すと keys が通常の層に変わるので、確定するキーは先に取り出す。
     const keyDef = id?.startsWith("key:") ? keys.value[Number(id.slice("key:".length))]?.keyDef : undefined;
+    // リピートが始まっていたら、離したときの 1 回は送らない。
+    const repeated = repeatFired;
+    stopRepeat();
     state.visible = false;
     state.activeId = null;
     state.shiftLayer = false;
@@ -176,10 +213,11 @@ export function useCircleKeypad() {
       if (s) emitSpecial(s, tab);
       return;
     }
-    if (keyDef?.key) dispatchKeyToTab(tab, keyDef);
+    if (keyDef?.key && !repeated) dispatchKeyToTab(tab, keyDef);
   }
 
   function cancel() {
+    stopRepeat();
     state.visible = false;
     state.activeId = null;
     state.shiftLayer = false;

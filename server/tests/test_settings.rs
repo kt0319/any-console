@@ -287,6 +287,21 @@ async fn circle_keypad_validates_counts() {
     assert_eq!(resp.status(), 200);
     let got = get_json(&front, "/settings/circle-keypad").await;
     assert_eq!(got["shiftKeys"][0]["key"], "s0");
+    assert_eq!(got["shiftKeys"][0]["repeat"], false);
+
+    let repeat_keys: Vec<Value> = (0..8)
+        .map(|i| json!({"key": format!("r{i}"), "repeat": i == 2}))
+        .collect();
+    let resp = put_json(
+        &front,
+        "/settings/circle-keypad",
+        &json!({"keys": repeat_keys, "shiftKeys": [], "specials": [], "enabled": true}),
+    )
+    .await;
+    assert_eq!(resp.status(), 200);
+    let got = get_json(&front, "/settings/circle-keypad").await;
+    assert_eq!(got["keys"][2]["repeat"], true);
+    assert_eq!(got["keys"][1]["repeat"], false);
 }
 
 #[tokio::test]

@@ -33,6 +33,10 @@
             <option value="">{{ t("circleKeypadPreset.none") }}</option>
             <option v-for="bk in baseKeys" :key="bk.id" :value="bk.id">{{ bk.label }}</option>
           </select>
+          <label class="ckpad-cfg-repeat">
+            <input type="checkbox" :checked="k.repeat" :aria-label="t('circleKeypad.directionRepeat', { direction: directions[i] })" @change="setRepeat(i, ($event.target as HTMLInputElement).checked)">
+            {{ t("circleKeypad.repeat") }}
+          </label>
         </div>
       </div>
 
@@ -140,14 +144,19 @@ function setModifier(i: number, modifierId: string) {
   const mod = findModifierOption(modifierId);
   const k = layerKeys.value[i];
   const key = baseKeyIdOf(k);
-  layerKeys.value[i] = { key, ctrl: mod.ctrl, shift: mod.shift, alt: mod.alt, label: circleKeypadKeyLabel(modifierId, key) };
+  layerKeys.value[i] = { key, ctrl: mod.ctrl, shift: mod.shift, alt: mod.alt, label: circleKeypadKeyLabel(modifierId, key), repeat: !!k.repeat };
   circleKeypad.save();
 }
 
 function setBaseKey(i: number, keyId: string) {
   const k = layerKeys.value[i];
   const modifierId = modifierIdOf(k);
-  layerKeys.value[i] = { key: keyId, ctrl: !!k.ctrl, shift: !!k.shift, alt: !!k.alt, label: circleKeypadKeyLabel(modifierId, keyId) };
+  layerKeys.value[i] = { key: keyId, ctrl: !!k.ctrl, shift: !!k.shift, alt: !!k.alt, label: circleKeypadKeyLabel(modifierId, keyId), repeat: !!k.repeat };
+  circleKeypad.save();
+}
+
+function setRepeat(i: number, repeat: boolean) {
+  layerKeys.value[i] = { ...layerKeys.value[i], repeat };
   circleKeypad.save();
 }
 
@@ -229,6 +238,24 @@ function reset() {
 .ckpad-cfg-select {
   flex: 1;
   min-width: 0;
+}
+
+.ckpad-cfg-repeat {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ckpad-cfg-repeat input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent, currentColor);
 }
 
 .ckpad-cfg-select-modifier {

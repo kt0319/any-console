@@ -460,6 +460,8 @@ pub struct CircleKeypadKeyDef {
     alt: bool,
     #[serde(default)]
     label: String,
+    #[serde(default)]
+    repeat: bool,
 }
 
 #[derive(Deserialize, serde::Serialize)]

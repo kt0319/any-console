@@ -145,3 +145,55 @@ describe("CircleKeypadConfig: Shift 層", () => {
   });
 });
 
+describe("CircleKeypadConfig: リピート", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useAuthStore().apiFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    const store = useCircleKeypadConfigStore();
+    store.keys = defaultKeyDefs().map((k) => ({ ...k, repeat: false }));
+    store.shiftKeys = defaultShiftKeyDefs().map((k) => ({ ...k, repeat: false }));
+    store.specials = defaultSpecialDefs();
+    store.enabled = true;
+    store.loaded = true;
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("方向ごとのチェックボックスで repeat を切り替える（その方向だけ）", async () => {
+    const store = useCircleKeypadConfigStore();
+    const wrapper = mountConfig();
+    await flushPromises();
+
+    await wrapper.findAll(".ckpad-cfg-row")[2].find(".ckpad-cfg-repeat input").setValue(true);
+    expect(store.keys.map((k) => k.repeat)).toEqual([false, false, true, false, false, false, false, false]);
+    expect(store.shiftKeys.every((k) => !k.repeat)).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("キーや修飾キーを変えても、repeat は保たれる", async () => {
+    const store = useCircleKeypadConfigStore();
+    store.keys[0].repeat = true;
+    const wrapper = mountConfig();
+    await flushPromises();
+
+    await wrapper.findAll(".ckpad-cfg-row")[0].findAll("select")[1].setValue("Escape");
+    await wrapper.findAll(".ckpad-cfg-row")[0].findAll("select")[0].setValue("ctrl");
+    expect(store.keys[0].repeat).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("Shift タブでは、Shift 層の repeat を切り替える", async () => {
+    const store = useCircleKeypadConfigStore();
+    const wrapper = mountConfig();
+    await flushPromises();
+
+    await wrapper.findAll(".ckpad-cfg-layer")[1].trigger("click");
+    await wrapper.findAll(".ckpad-cfg-row")[1].find(".ckpad-cfg-repeat input").setValue(true);
+    expect(store.shiftKeys[1].repeat).toBe(true);
+    expect(store.keys.every((k) => !k.repeat)).toBe(true);
+    wrapper.unmount();
+  });
+});
+

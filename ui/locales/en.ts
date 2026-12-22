@@ -708,6 +708,8 @@ const en = {
   "circleKeypad.layerNormal": "Normal",
   "circleKeypad.layerShift": "Shift",
   "circleKeypad.shiftLayerNote": "While the keypad is open, each tap of a second finger switches between the normal keys and these. Directions left unassigned are hidden.",
+  "circleKeypad.repeat": "Repeat",
+  "circleKeypad.directionRepeat": "Repeat {direction}",
   "circleKeypad.reset": "Reset to defaults",
   "processes.devServerNone": "No dev servers detected yet. Start one (e.g. <code>npm run dev</code>) in a terminal — it'll show up here automatically.",
   "processes.killConfirm": "Kill process {pid}? This sends SIGTERM.",
