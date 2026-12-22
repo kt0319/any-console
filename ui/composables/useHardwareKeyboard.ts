@@ -61,6 +61,8 @@ export function useHardwareKeyboard({ inputEl, composing }: {
     if (seq == null) return;
     e.preventDefault();
     sendKeyToTerminal(keyDef);
+    // 次のキーから IME が使えるよう、xterm にフォーカスを移す。
+    try { terminalStore.activeTab?.term?.focus(); } catch {}
   }
 
   function onGlobalClick(e: MouseEvent) {

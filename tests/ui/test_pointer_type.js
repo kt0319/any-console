@@ -34,4 +34,22 @@ describe("getLastPointerType", () => {
     expect(getLastPointerType()).toBe("touch");
     dialogBtn.remove();
   });
+
+  it("タッチの後に物理キーボードで打つと keyboard になる", () => {
+    firePointerdown("touch");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "a", code: "KeyA", bubbles: true }));
+    expect(getLastPointerType()).toBe("keyboard");
+  });
+
+  it("ソフトキーボードのキー（code が空）は、タッチのままにする", () => {
+    firePointerdown("touch");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "a", code: "", bubbles: true }));
+    expect(getLastPointerType()).toBe("touch");
+  });
+
+  it("キーボードの後にタッチすると touch に戻る", () => {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "a", code: "KeyA", bubbles: true }));
+    firePointerdown("touch");
+    expect(getLastPointerType()).toBe("touch");
+  });
 });
