@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { setActivePinia, createPinia } from "pinia";
 import { useCircleKeypadConfigStore } from "../../ui/stores/circle-keypad-config.ts";
 import { useAuthStore } from "../../ui/stores/auth.ts";
-import { defaultKeyDefs, defaultSpecialDefs } from "../../ui/utils/circle-keypad-presets.ts";
+import { defaultKeyDefs, defaultShiftKeyDefs, defaultSpecialDefs } from "../../ui/utils/circle-keypad-presets.ts";
 
 const okRes = (body) => ({ ok: true, json: async () => body });
 const failRes = { ok: false, json: async () => ({}) };
@@ -90,11 +90,11 @@ describe("circle-keypad-config store: shiftKeys", () => {
     auth = useAuthStore();
   });
 
-  it("shiftKeys が無い設定では、全方向が未割り当てになる", async () => {
+  it("shiftKeys が無い設定では、Shift 層の既定値になる", async () => {
     auth.apiFetch = vi.fn().mockResolvedValue(okRes({ keys: customKeys(), specials: [], enabled: true }));
     await store.load();
-    expect(store.shiftKeys).toHaveLength(8);
-    expect(store.shiftKeys.every((k) => k.key === "")).toBe(true);
+    expect(store.shiftKeys).toEqual(defaultShiftKeyDefs());
+    expect(store.shiftKeys.map((k) => k.label)).toEqual(["B", "C", "Del", "3", "2", "1", "BS", "A"]);
   });
 
   it("保存された shiftKeys を反映する", async () => {
@@ -104,10 +104,9 @@ describe("circle-keypad-config store: shiftKeys", () => {
     expect(store.shiftKeys[0].label).toBe("custom0");
   });
 
-  it("resetToDefaults で shiftKeys も未割り当てに戻る", () => {
+  it("resetToDefaults で shiftKeys も Shift 層の既定に戻る", () => {
     store.shiftKeys = customKeys();
     store.resetToDefaults();
-    expect(store.shiftKeys.every((k) => k.key === "")).toBe(true);
+    expect(store.shiftKeys).toEqual(defaultShiftKeyDefs());
   });
 });
-

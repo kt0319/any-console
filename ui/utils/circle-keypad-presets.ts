@@ -90,6 +90,17 @@ export const DEFAULT_CIRCLE_KEYPAD_KEY_DEFS = [
   { modifier: "ctrl", key: "c" },
 ];
 
+export const DEFAULT_CIRCLE_KEYPAD_SHIFT_KEY_DEFS = [
+  { modifier: "none", key: "b" },
+  { modifier: "none", key: "c" },
+  { modifier: "none", key: "Delete" },
+  { modifier: "none", key: "3" },
+  { modifier: "none", key: "2" },
+  { modifier: "none", key: "1" },
+  { modifier: "none", key: "Backspace" },
+  { modifier: "none", key: "a" },
+];
+
 export function circleKeypadCornerLabels(): string[] {
   return [t("circleKeypad.cornerTopLeft"), t("circleKeypad.cornerTopRight"), t("circleKeypad.cornerBottomLeft"), t("circleKeypad.cornerBottomRight")];
 }
@@ -133,8 +144,8 @@ export function circleKeypadKeyLabel(modifierId: string | null | undefined, keyI
   return mod.symbol ? `${mod.symbol}${keyLabel}` : keyLabel;
 }
 
-export function defaultKeyDefs() {
-  return DEFAULT_CIRCLE_KEYPAD_KEY_DEFS.map(({ modifier, key }) => {
+function keyDefsFrom(defs: { modifier: string; key: string }[]) {
+  return defs.map(({ modifier, key }) => {
     const mod = findModifierOption(modifier);
     return {
       key,
@@ -146,9 +157,12 @@ export function defaultKeyDefs() {
   });
 }
 
-/** Shift 層の既定は、全方向が未割り当て（キー名が空）。 */
+export function defaultKeyDefs() {
+  return keyDefsFrom(DEFAULT_CIRCLE_KEYPAD_KEY_DEFS);
+}
+
 export function defaultShiftKeyDefs() {
-  return DEFAULT_CIRCLE_KEYPAD_KEY_DEFS.map(() => ({ key: "", ctrl: false, shift: false, alt: false, label: "" }));
+  return keyDefsFrom(DEFAULT_CIRCLE_KEYPAD_SHIFT_KEY_DEFS);
 }
 
 export function defaultSpecialDefs() {
