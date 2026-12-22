@@ -1,9 +1,14 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { on } from "../../../ui/app-bridge.ts";
+import { uploadImageToTerminal } from "../../../ui/utils/upload-image-to-terminal.ts";
 import KeyboardInput from "../../../ui/components/KeyboardInput.vue";
+
+vi.mock("../../../ui/utils/upload-image-to-terminal.ts", () => ({
+  uploadImageToTerminal: vi.fn(async () => true),
+}));
 
 function mountInput() {
   return mount(KeyboardInput, {
@@ -151,8 +156,16 @@ describe("KeyboardInput の貼り付け / クリアボタン", () => {
     document.body.innerHTML = "";
   });
 
+  function textItem(text) {
+    return { types: ["text/plain"], getType: async () => new Blob([text], { type: "text/plain" }) };
+  }
+
   function stubClipboard(readText) {
-    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { readText } });
+    const read = async () => {
+      const text = await readText();
+      return text ? [textItem(text)] : [];
+    };
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { read } });
   }
 
   it("フォーカスしていなくても出る", () => {
@@ -168,6 +181,32 @@ describe("KeyboardInput の貼り付け / クリアボタン", () => {
     await flushPromises();
     expect(wrapper.find("textarea").element.value).toBe("XY");
     expect(wrapper.emitted("submitted")).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it("クリップボードが画像なら、入力欄には入れず、ターミナルへ画像として送る", async () => {
+    const png = new Blob(["png"], { type: "image/png" });
+    const imageItem = { types: ["text/html", "image/png"], getType: async () => png };
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { read: async () => [imageItem] } });
+    uploadImageToTerminal.mockClear();
+    const wrapper = mountInput();
+    await wrapper.find(".keyboard-input-paste").trigger("click");
+    await flushPromises();
+    expect(uploadImageToTerminal).toHaveBeenCalledTimes(1);
+    const { file } = uploadImageToTerminal.mock.calls[0][0];
+    expect(file.type).toBe("image/png");
+    expect(file.name).toBe("paste.png");
+    expect(wrapper.find("textarea").element.value).toBe("");
+    wrapper.unmount();
+  });
+
+  it("文字列だけなら、画像としては送らない", async () => {
+    stubClipboard(async () => "XY");
+    uploadImageToTerminal.mockClear();
+    const wrapper = mountInput();
+    await wrapper.find(".keyboard-input-paste").trigger("click");
+    await flushPromises();
+    expect(uploadImageToTerminal).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 

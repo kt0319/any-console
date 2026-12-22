@@ -50,6 +50,9 @@ import { isCaretOnFirstLine, isCaretOnLastLine } from "../utils/keyboard.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { debugLog } from "../composables/useClientLogs.ts";
 import { useToast } from "../composables/useToast.ts";
+import { useAuthStore } from "../stores/auth.ts";
+import { useTerminalStore } from "../stores/terminal.ts";
+import { uploadImageToTerminal } from "../utils/upload-image-to-terminal.ts";
 
 const emit = defineEmits(["focused", "submitted"]);
 // 履歴↑↓状態をフリックバーと共有するため、親（KeyboardBar.vue）が単一生成したものを受け取る。
@@ -62,6 +65,8 @@ const inputStore = useInputStore();
 const layoutStore = useLayoutStore();
 const { sendTextToTerminal, sendKeyToTerminal } = useKeyboard();
 const toast = useToast();
+const auth = useAuthStore();
+const terminalStore = useTerminalStore();
 
 const draft = defineModel<string>("draft", { default: "" });
 const inputEl = ref<HTMLTextAreaElement | null>(null);
@@ -196,13 +201,32 @@ function clearDraft() {
 }
 
 async function pasteFromClipboard() {
-  let text: string;
+  let image: File | null = null;
+  let text = "";
   try {
-    text = await navigator.clipboard.readText();
+    const items = await navigator.clipboard.read();
+    const imageItem = items.find((item) => item.types.some((type) => type.startsWith("image/")));
+    if (imageItem) {
+      const imageType = imageItem.types.find((type) => type.startsWith("image/")) as string;
+      const blob = await imageItem.getType(imageType);
+      image = new File([blob], `paste.${imageType.slice("image/".length)}`, { type: imageType });
+    } else {
+      const textItem = items.find((item) => item.types.includes("text/plain"));
+      if (textItem) text = await (await textItem.getType("text/plain")).text();
+    }
   } catch (err) {
-    debugLog("[Paste] readText failed", (err as Error)?.name, (err as Error)?.message);
+    debugLog("[Paste] read failed", (err as Error)?.name, (err as Error)?.message);
     // iOS は「ペースト」吹き出しの外をタップすると NotAllowedError で拒否する。利用者の取りやめなのでエラーにしない。
     if ((err as Error)?.name !== "NotAllowedError") toast.show(t("keyboard.pasteFailed"), "error");
+    return;
+  }
+  if (image) {
+    await uploadImageToTerminal({
+      file: image,
+      apiFetch: auth.apiFetch.bind(auth),
+      ws: terminalStore.activeTab?.ws,
+      notify: (message: string, type: string) => toast.show(message, type),
+    });
     return;
   }
   if (text) draft.value = text;
