@@ -1,5 +1,7 @@
 import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
+import { useTerminalStore } from "../stores/terminal.ts";
+import { baseWorkspaceName } from "../utils/worktree.ts";
 import { useRecentlyActiveWorkspaces } from "./useActiveWorkspaces.ts";
 import { useBusListener } from "./useBusListener.ts";
 import { newlyActiveNames } from "../utils/workspace-activity.ts";
@@ -8,16 +10,22 @@ import { SIDEBAR_ACTIVITY_ICON_DURATION_MS } from "../utils/constants.ts";
 export type SidebarActivityIconKind = "active" | "added";
 type SidebarActivityIconItem = { name: string; kind: SidebarActivityIconKind };
 
-/** サイドバーが閉じている間に動いたワークスペースを、1つずつ順に、一定時間だけ返す（ハンバーガーのアイコンと入れ替えて出す用）。 */
+/** サイドバーが閉じている間に動いた、タブの無い（非活性の）ワークスペースを、1つずつ順に、一定時間だけ返す（ハンバーガーのアイコンと入れ替えて出す用）。 */
 export function useSidebarActivityIcon(isSidebarOpen: Ref<boolean>) {
   const workspaceStore = useWorkspaceStore();
+  const terminalStore = useTerminalStore();
   const recentlyActive = useRecentlyActiveWorkspaces();
   const queue: SidebarActivityIconItem[] = [];
   const current = ref<SidebarActivityIconItem | null>(null);
   let timer: ReturnType<typeof setTimeout> | null = null;
 
+  // ワークツリーのタブも、作成元のタブとして数える（サイドバーの非活性の行と同じ）。
+  function hasOpenTab(name: string): boolean {
+    return terminalStore.openTabs.some((tab) => tab.workspace && baseWorkspaceName(tab.workspace) === name);
+  }
+
   const activityIcon = computed(() => {
-    if (current.value === null) return null;
+    if (current.value === null || hasOpenTab(current.value.name)) return null;
     const workspace = workspaceStore.allWorkspaces.find((w) => w.name === current.value!.name);
     return workspace ? { workspace, kind: current.value.kind } : null;
   });
@@ -44,7 +52,7 @@ export function useSidebarActivityIcon(isSidebarOpen: Ref<boolean>) {
 
   function enqueue(items: SidebarActivityIconItem[]) {
     if (isSidebarOpen.value) return;
-    for (const item of items) {
+    for (const item of items.filter((i) => !hasOpenTab(i.name))) {
       const merged = mergeInto(current.value ?? undefined, item);
       if (merged) { current.value = merged; continue; }
       const queuedIndex = queue.findIndex((q) => mergeInto(q, item));

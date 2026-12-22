@@ -10,6 +10,7 @@ vi.mock("../../ui/composables/useActiveWorkspaces.ts", () => ({
 }));
 
 import { useWorkspaceStore } from "../../ui/stores/workspace.ts";
+import { useTerminalStore } from "../../ui/stores/terminal.ts";
 import { useSidebarActivityIcon } from "../../ui/composables/useSidebarActivityIcon.ts";
 import { SIDEBAR_ACTIVITY_ICON_DURATION_MS } from "../../ui/utils/constants.ts";
 
@@ -58,6 +59,25 @@ describe("useSidebarActivityIcon", () => {
     await setActive(["a"]);
     vi.advanceTimersByTime(SIDEBAR_ACTIVITY_ICON_DURATION_MS);
     await setActive(["a"]);
+    expect(icon.activityIcon.value).toBeNull();
+  });
+
+  it("タブが開いているワークスペースは、出さない", async () => {
+    useTerminalStore().openTabs = [{ id: 1, workspace: "a" }];
+    await setActive(["a", "b"]);
+    expect(icon.activityIcon.value?.workspace.name).toBe("b");
+  });
+
+  it("ワークツリーのタブが開いている作成元も、出さない", async () => {
+    useTerminalStore().openTabs = [{ id: 1, workspace: "a:feature" }];
+    await setActive(["a"]);
+    expect(icon.activityIcon.value).toBeNull();
+  });
+
+  it("表示中にそのワークスペースのタブが開いたら、ハンバーガーに戻す", async () => {
+    await setActive(["a"]);
+    useTerminalStore().openTabs = [{ id: 1, workspace: "a" }];
+    await nextTick();
     expect(icon.activityIcon.value).toBeNull();
   });
 
