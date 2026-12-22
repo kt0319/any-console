@@ -133,7 +133,7 @@ describe("useTerminalPaneGestures: 2本目の指での Shift 層", () => {
       state: { visible: false },
       open: vi.fn(function open() { this.state.visible = true; }),
       update: vi.fn(),
-      setShiftLayer: vi.fn(),
+      toggleShiftLayer: vi.fn(),
       commitAndClose: vi.fn(function commit() { this.state.visible = false; }),
       cancel: vi.fn(),
     };
@@ -153,16 +153,19 @@ describe("useTerminalPaneGestures: 2本目の指での Shift 層", () => {
     gestures.onTouchMove({ touches: [finger(1, 100, 150)], target: target() });
   }
 
-  it("キーパッドが出ている間に2本目の指を置くと Shift 層にし、その指を離すと通常に戻す", () => {
+  it("キーパッドが出ている間に2本目の指を置くたびに切り替え、離しても戻さない", () => {
     const { gestures, circleKeypad } = makeKeypadGestures();
     openKeypad(gestures);
 
     gestures.onTouchStart({ touches: [finger(1, 100, 150), finger(2, 200, 200)], target: target() });
-    expect(circleKeypad.setShiftLayer).toHaveBeenLastCalledWith(true);
+    expect(circleKeypad.toggleShiftLayer).toHaveBeenCalledTimes(1);
 
     gestures.onTouchEnd({ touches: [finger(1, 100, 150)], changedTouches: [finger(2, 200, 200)] });
-    expect(circleKeypad.setShiftLayer).toHaveBeenLastCalledWith(false);
+    expect(circleKeypad.toggleShiftLayer).toHaveBeenCalledTimes(1);
     expect(circleKeypad.commitAndClose).not.toHaveBeenCalled();
+
+    gestures.onTouchStart({ touches: [finger(1, 100, 150), finger(3, 220, 220)], target: target() });
+    expect(circleKeypad.toggleShiftLayer).toHaveBeenCalledTimes(2);
   });
 
   it("2本目の指を置いても、1本目の動きが起点やキーパッドの位置を変えない", () => {

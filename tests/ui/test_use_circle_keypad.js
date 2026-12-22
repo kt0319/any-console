@@ -129,9 +129,9 @@ describe("useCircleKeypad: Shift 層", () => {
     const pad = useCircleKeypad();
     pad.open(0, 0);
     expect(pad.keys.value[0].label).toBe("a");
-    pad.setShiftLayer(true);
+    pad.toggleShiftLayer();
     expect(pad.keys.value[0].label).toBe("b");
-    pad.setShiftLayer(false);
+    pad.toggleShiftLayer();
     expect(pad.keys.value[0].label).toBe("a");
   });
 
@@ -144,7 +144,7 @@ describe("useCircleKeypad: Shift 層", () => {
 
     const pad = useCircleKeypad();
     pad.open(0, 0);
-    pad.setShiftLayer(true);
+    pad.toggleShiftLayer();
     pad.state.activeId = "key:0";
     pad.commitAndClose(tab);
 
@@ -153,24 +153,24 @@ describe("useCircleKeypad: Shift 層", () => {
 
   it("キーパッドが出ていなければ Shift 層にしない", () => {
     const pad = useCircleKeypad();
-    pad.setShiftLayer(true);
+    pad.toggleShiftLayer();
     expect(pad.state.shiftLayer).toBe(false);
   });
 
   it("確定・キャンセル・開き直しで通常に戻る", () => {
     const pad = useCircleKeypad();
     pad.open(0, 0);
-    pad.setShiftLayer(true);
+    pad.toggleShiftLayer();
     pad.commitAndClose(null);
     expect(pad.state.shiftLayer).toBe(false);
 
     pad.open(0, 0);
-    pad.setShiftLayer(true);
+    pad.toggleShiftLayer();
     pad.cancel();
     expect(pad.state.shiftLayer).toBe(false);
 
     pad.open(0, 0);
-    pad.setShiftLayer(true);
+    pad.toggleShiftLayer();
     pad.open(0, 0);
     expect(pad.state.shiftLayer).toBe(false);
   });

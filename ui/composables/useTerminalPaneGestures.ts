@@ -14,7 +14,7 @@ interface CircleKeypadLike {
   state: { visible: boolean };
   open: (x: number, y: number) => void;
   update: (x: number, y: number) => void;
-  setShiftLayer: (on: boolean) => void;
+  toggleShiftLayer: () => void;
   commitAndClose: (tab: TerminalTab | null | undefined) => void;
   cancel: () => void;
 }
@@ -54,7 +54,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
   let startX = 0;
   let startY = 0;
   let touchMoved = false;
-  // サークルキーパッドを動かす 1 本目の指。2 本目の指は、Shift 層への切り替えにだけ使う。
+  // サークルキーパッドを動かす 1 本目の指。2 本目の指は、置くたびに Shift 層を切り替えるのにだけ使う。
   let primaryTouchId: number | null = null;
   // 1 本目の指が先に離れた後は、残った指でキーパッドを開き直さない。
   let primaryGone = false;
@@ -80,7 +80,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
   function onTouchStart(e: TouchEvent) {
     if (isOnPill(e.target)) return;
     if (e.touches.length > 1) {
-      circleKeypad?.setShiftLayer(true);
+      if (e.touches.length === 2) circleKeypad?.toggleShiftLayer();
       return;
     }
     paneTouch.start(e);
@@ -128,10 +128,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
 
   function onTouchEnd(e: TouchEvent) {
     const primaryLifted = primaryTouchId === null || Array.from(e.changedTouches ?? []).some((touch) => touch.identifier === primaryTouchId);
-    if (!primaryLifted && e.touches.length > 0) {
-      if (e.touches.length < 2) circleKeypad?.setShiftLayer(false);
-      return;
-    }
+    if (!primaryLifted && e.touches.length > 0) return;
     cancelLongPressTimer();
     primaryGone = e.touches.length > 0;
     if (circleKeypad?.state.visible) {

@@ -710,7 +710,7 @@ const ja: Record<MessageKey, string> = {
   "circleKeypad.previewNote": "ボタンをタップすると、その設定が見つかります。",
   "circleKeypad.layerNormal": "通常",
   "circleKeypad.layerShift": "Shift",
-  "circleKeypad.shiftLayerNote": "キーパッドを出したまま、2本目の指を置いている間だけ、この組のキーに切り替わります。方向を未割り当てにすると、その方向は出ません。",
+  "circleKeypad.shiftLayerNote": "キーパッドを出したまま、2本目の指でタップするたびに、通常の組とこの組が切り替わります。方向を未割り当てにすると、その方向は出ません。",
   "circleKeypad.reset": "デフォルトに戻す",
   "processes.devServerNone": "開発サーバは、まだ検出されていません。ターミナルで、開発サーバ（例: <code>npm run dev</code>）を起動すると、ここに自動で出ます。",
   "processes.killConfirm": "プロセス {pid} を終了しますか？ SIGTERM を送ります。",

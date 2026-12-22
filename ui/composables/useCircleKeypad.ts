@@ -26,7 +26,7 @@ export function useCircleKeypad() {
   const layoutStore = useLayoutStore();
   const config = useCircleKeypadConfigStore();
 
-  // Shift 層は、2 本目の指を置いている間だけ、方向のキーを入れ替える。
+  // Shift 層は、2 本目の指を置くたびに、方向のキーを通常と入れ替える。
   const keys = computed(() => (state.shiftLayer ? config.shiftKeys : config.keys).map((k, i) => ({
     id: `key:${i}`,
     angle: CIRCLE_KEYPAD_ANGLES[i],
@@ -59,8 +59,8 @@ export function useCircleKeypad() {
     state.visible = true;
   }
 
-  function setShiftLayer(on: boolean) {
-    if (state.visible) state.shiftLayer = on;
+  function toggleShiftLayer() {
+    if (state.visible) state.shiftLayer = !state.shiftLayer;
   }
 
   function update(x: number, y: number) {
@@ -185,5 +185,5 @@ export function useCircleKeypad() {
 
   const enabled = computed(() => config.enabled);
 
-  return { state, open, update, setShiftLayer, commitAndClose, cancel, keys, specials, enabled };
+  return { state, open, update, toggleShiftLayer, commitAndClose, cancel, keys, specials, enabled };
 }
