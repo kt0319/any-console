@@ -116,3 +116,59 @@ describe("useKeyboardBarState: openSnippetPanel/openHistoryPanel の直接選択
     wrapper.unmount();
   });
 });
+
+describe("useKeyboardBarState: OS のキーボードを閉じたとき", () => {
+  let viewport;
+
+  beforeEach(() => {
+    viewport = Object.assign(new EventTarget(), { height: 800 });
+    Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
+  });
+
+  function mountState(blur) {
+    let state;
+    const wrapper = mount(defineComponent({
+      setup() {
+        state = useKeyboardBarState({ keyboardInput: ref({ blur }), clearModifiers: () => {} });
+        return () => null;
+      },
+    }));
+    return { wrapper, state: () => state };
+  }
+
+  function resizeTo(height) {
+    viewport.height = height;
+    viewport.dispatchEvent(new Event("resize"));
+  }
+
+  it("入力欄にフォーカスがある間に visual viewport が大きく高くなったら、フォーカスも外す", () => {
+    const blur = vi.fn();
+    const { wrapper, state } = mountState(blur);
+    state().onInputFocused(true);
+    resizeTo(500);
+    expect(blur).not.toHaveBeenCalled();
+
+    resizeTo(800);
+    expect(blur).toHaveBeenCalledOnce();
+    expect(state().inputFocused.value).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("入力欄にフォーカスがなければ、何もしない", () => {
+    const blur = vi.fn();
+    const { wrapper } = mountState(blur);
+    resizeTo(500);
+    resizeTo(800);
+    expect(blur).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it("小さな高さの変化では、フォーカスを外さない", () => {
+    const blur = vi.fn();
+    const { wrapper, state } = mountState(blur);
+    state().onInputFocused(true);
+    resizeTo(850);
+    expect(blur).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+});

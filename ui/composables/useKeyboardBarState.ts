@@ -1,6 +1,8 @@
-import { ref, computed, nextTick, watch, type Ref } from "vue";
+import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount, type Ref } from "vue";
 import { emit } from "../app-bridge.ts";
 import { useBusListener } from "./useBusListener.ts";
+import { debugLog } from "./useClientLogs.ts";
+import { OS_KEYBOARD_CLOSE_MIN_GROWTH_PX } from "../utils/constants.ts";
 
 export function useKeyboardBarState({ keyboardInput, clearModifiers }: {
   keyboardInput: Ref<any>,
@@ -60,6 +62,25 @@ export function useKeyboardBarState({ keyboardInput, clearModifiers }: {
   function onSubmitted() {
     hideInput();
   }
+
+  // OS 側のキーボードを閉じると、入力欄にフォーカスが残り、タブバーが隠れたまま × を押すだけの状態になる。閉じたら、フォーカスも外す。
+  // innerHeight は OS のバージョンによってキーボードで縮むため、visual viewport の高さが増えたことだけで判定する。
+  let lastViewportHeight = 0;
+  function onViewportResize() {
+    const height = window.visualViewport?.height ?? 0;
+    const grew = height - lastViewportHeight;
+    lastViewportHeight = height;
+    if (!inputFocused.value || grew < OS_KEYBOARD_CLOSE_MIN_GROWTH_PX) return;
+    debugLog("[Keyboard]", `OS keyboard closed (viewport +${Math.round(grew)}px), blur input`);
+    keyboardInput.value?.blur?.();
+    inputFocused.value = false;
+    clearModifiers();
+  }
+  onMounted(() => {
+    lastViewportHeight = window.visualViewport?.height ?? 0;
+    window.visualViewport?.addEventListener("resize", onViewportResize);
+  });
+  onBeforeUnmount(() => window.visualViewport?.removeEventListener("resize", onViewportResize));
 
   useBusListener("keyboard:deactivate", hideInput);
   useBusListener("keyboard:setDraft", ({ command }) => {

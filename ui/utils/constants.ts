@@ -16,6 +16,8 @@ export const SCROLL_FADE_WIDTH_PX = 24;
 export const LAYOUT_FIT_DELAY_MS = 500;
 export const DEEPLINK_REFIT_DELAY_MS = 200;
 export const POST_WRITE_REFRESH_MS = 300;
+// 入力欄にフォーカスがある間に visual viewport がこれ以上高くなったら、OS のキーボードが閉じたとみなす。
+export const OS_KEYBOARD_CLOSE_MIN_GROWTH_PX = 100;
 export const KEYBOARD_CLOSE_DELAY_MS = 500;
 export const KEYBOARD_OPEN_DELAY_MS = 300;
 export const ORIENTATION_CHANGE_DELAY_MS = 300;
