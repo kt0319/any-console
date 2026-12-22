@@ -73,14 +73,14 @@ export function reduceWorkspaceActivity(
 export function diffWorktreeNames(
   previous: Map<string, Set<string>>,
   current: Map<string, Set<string>>,
-): { base: string; added: number; removed: number }[] {
-  const changes: { base: string; added: number; removed: number }[] = [];
+): { base: string; added: number; removed: number; addedNames: string[] }[] {
+  const changes: { base: string; added: number; removed: number; addedNames: string[] }[] = [];
   for (const [base, names] of current) {
     const before = previous.get(base);
     if (!before) continue;
-    const added = [...names].filter((name) => !before.has(name)).length;
+    const addedNames = [...names].filter((name) => !before.has(name));
     const removed = [...before].filter((name) => !names.has(name)).length;
-    if (added || removed) changes.push({ base, added, removed });
+    if (addedNames.length || removed) changes.push({ base, added: addedNames.length, removed, addedNames });
   }
   return changes;
 }

@@ -116,10 +116,10 @@ describe("dismissWorkspaceActivity", () => {
 describe("diffWorktreeNames", () => {
   const names = (entries) => new Map(entries.map(([base, list]) => [base, new Set(list)]));
 
-  it("増えた数と減った数を、作成元ごとに返す", () => {
+  it("増えた数・増えた名前・減った数を、作成元ごとに返す", () => {
     const previous = names([["app", ["app:a", "app:b"]], ["api", []]]);
     const current = names([["app", ["app:b", "app:c", "app:d"]], ["api", []]]);
-    expect(diffWorktreeNames(previous, current)).toEqual([{ base: "app", added: 2, removed: 1 }]);
+    expect(diffWorktreeNames(previous, current)).toEqual([{ base: "app", added: 2, removed: 1, addedNames: ["app:c", "app:d"] }]);
   });
 
   it("前回の一覧が無い作成元は、基準にするだけで、変化とはしない", () => {

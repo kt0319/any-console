@@ -66,7 +66,7 @@ export function observeActiveWorkspaces() {
     const changes = diffWorktreeNames(previous, current);
     if (changes.length === 0) return;
     now.value = Date.now();
-    updateState(markWorkspaceActive(state.value, changes.map((c) => c.base), now.value, layoutPrefs.value.sidebarActiveMinutes * 60_000));
+    updateState(markWorkspaceActive(state.value, changes.flatMap((c) => [c.base, ...c.addedNames]), now.value, layoutPrefs.value.sidebarActiveMinutes * 60_000));
     // 行が描画されて、ピークの受け口が付いてから知らせる。
     await nextTick();
     for (const { base, added, removed } of changes) {
