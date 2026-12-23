@@ -54,8 +54,10 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
   let startX = 0;
   let startY = 0;
   let touchMoved = false;
-  // サークルキーパッドを動かす 1 本目の指。2 本目の指は、置くたびに Shift 層を切り替えるのにだけ使う。
+  // サークルキーパッドを動かす指。開いた後のもう 1 本は、置くたびに Shift 層を切り替えるのにだけ使う。
   let primaryTouchId: number | null = null;
+  // 開く前の 2 本目の指。こちらが先に動いたら、キーパッドを動かす指にする。
+  let secondFinger: { id: number, x: number, y: number } | null = null;
   // 1 本目の指が先に離れた後は、残った指でキーパッドを開き直さない。
   let primaryGone = false;
   let longPressTimer: ReturnType<typeof setTimeout> | null = null;
@@ -77,24 +79,47 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
     return Array.from(e.touches ?? []).find((touch) => touch.identifier === primaryTouchId);
   }
 
+  function rememberSecondFinger(touch: Touch | undefined) {
+    if (!touch || circleKeypad?.state.visible) return;
+    secondFinger = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
+  }
+
+  function promoteSecondFingerIfSwiped(e: TouchEvent) {
+    if (!secondFinger || circleKeypad?.state.visible) return;
+    const { id, x, y } = secondFinger;
+    const touch = Array.from(e.touches ?? []).find((t) => t.identifier === id);
+    if (!touch || Math.hypot(touch.clientX - x, touch.clientY - y) <= CIRCLE_KEYPAD_TRIGGER_PX) return;
+    primaryTouchId = id;
+    startX = x;
+    startY = y;
+    secondFinger = null;
+  }
+
   function onTouchStart(e: TouchEvent) {
     if (isOnPill(e.target)) return;
     // 2本が同時に触れた場合は指の追加ではないので、1本目の開始として扱う。
     const addedFinger = e.touches.length > 1 && e.changedTouches?.length !== e.touches.length;
     if (addedFinger) {
       cancelLongPressTimer();
-      if (e.touches.length === 2) circleKeypad?.toggleShiftLayer();
+      if (e.touches.length === 2) {
+        rememberSecondFinger(e.changedTouches?.[0]);
+        circleKeypad?.toggleShiftLayer();
+      }
       return;
     }
     paneTouch.start(e);
     const t = e.touches?.[0];
     primaryTouchId = t?.identifier ?? null;
     primaryGone = false;
+    secondFinger = null;
     startX = t?.clientX || 0;
     startY = t?.clientY || 0;
     touchMoved = false;
     cancelLongPressTimer();
-    if (e.touches.length > 1) return;
+    if (e.touches.length > 1) {
+      rememberSecondFinger(e.touches[1]);
+      return;
+    }
     longPressTimer = setTimeout(() => {
       longPressTimer = null;
       if (touchMoved || circleKeypad?.state.visible) return;
@@ -110,6 +135,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
 
   function onTouchMove(e: TouchEvent) {
     if (isOnPill(e.target)) return;
+    if (!primaryGone) promoteSecondFingerIfSwiped(e);
     const t = primaryTouch(e);
     if (!t) return;
     const dx = t.clientX - startX;
@@ -132,6 +158,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
   }
 
   function onTouchEnd(e: TouchEvent) {
+    if (Array.from(e.changedTouches ?? []).some((touch) => touch.identifier === secondFinger?.id)) secondFinger = null;
     const primaryLifted = primaryTouchId === null || Array.from(e.changedTouches ?? []).some((touch) => touch.identifier === primaryTouchId);
     if (!primaryLifted && e.touches.length > 0) return;
     cancelLongPressTimer();

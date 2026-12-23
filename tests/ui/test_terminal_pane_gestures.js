@@ -225,4 +225,21 @@ describe("useTerminalPaneGestures: 2本目の指での Shift 層", () => {
     expect(circleKeypad.open).toHaveBeenCalledWith(100, 100);
     expect(circleKeypad.toggleShiftLayer).toHaveBeenCalledTimes(1);
   });
+
+  it("1本目を押さえたまま2本目をスワイプしたら、2本目の位置を起点に Shift 層で開いて操作する", () => {
+    const { gestures, circleKeypad } = makeKeypadGestures();
+    gestures.onTouchStart({ touches: [finger(1, 100, 100)], changedTouches: [finger(1, 100, 100)], target: target() });
+    gestures.onTouchStart({ touches: [finger(1, 100, 100), finger(2, 200, 200)], changedTouches: [finger(2, 200, 200)], target: target() });
+    circleKeypad.toggleShiftLayer.mockClear();
+
+    gestures.onTouchMove({ touches: [finger(1, 101, 101), finger(2, 200, 260)], target: target() });
+    expect(circleKeypad.open).toHaveBeenCalledWith(200, 200);
+    expect(circleKeypad.toggleShiftLayer).toHaveBeenCalledTimes(1);
+    expect(circleKeypad.update).toHaveBeenLastCalledWith(200, 260, expect.anything());
+
+    gestures.onTouchEnd({ touches: [finger(1, 101, 101)], changedTouches: [finger(2, 200, 260)] });
+    expect(circleKeypad.commitAndClose).toHaveBeenCalledTimes(1);
+    gestures.onTouchEnd({ touches: [], changedTouches: [finger(1, 101, 101)] });
+    expect(circleKeypad.commitAndClose).toHaveBeenCalledTimes(1);
+  });
 });
