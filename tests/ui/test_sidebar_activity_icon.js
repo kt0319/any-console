@@ -12,6 +12,7 @@ vi.mock("../../ui/composables/useActiveWorkspaces.ts", () => ({
 import { useWorkspaceStore } from "../../ui/stores/workspace.ts";
 import { useTerminalStore } from "../../ui/stores/terminal.ts";
 import { useSidebarActivityIcon } from "../../ui/composables/useSidebarActivityIcon.ts";
+import { useLayoutPrefs } from "../../ui/composables/useLayoutPrefs.ts";
 import { SIDEBAR_ACTIVITY_ICON_DURATION_MS } from "../../ui/utils/constants.ts";
 
 describe("useSidebarActivityIcon", () => {
@@ -79,6 +80,16 @@ describe("useSidebarActivityIcon", () => {
     useTerminalStore().openTabs = [{ id: 1, workspace: "a" }];
     await nextTick();
     expect(icon.activityIcon.value).toBeNull();
+  });
+
+  it("表示時間が 0 なら、新しく出た名前も、ワークツリーの追加も出さない", async () => {
+    const prefs = useLayoutPrefs();
+    const before = prefs.value.sidebarActiveMinutes;
+    prefs.value.sidebarActiveMinutes = 0;
+    await setActive(["a"]);
+    busEmit("worktree:changed", { wsName: "b", added: 1, removed: 0 });
+    expect(icon.activityIcon.value).toBeNull();
+    prefs.value.sidebarActiveMinutes = before;
   });
 
   it("サイドバーが開いている間は出さない", async () => {

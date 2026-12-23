@@ -627,7 +627,7 @@ const ja: Record<MessageKey, string> = {
   "display.agentBlocked": "エージェントの停止",
   "display.bottom": "下",
   "display.sidebarActiveMinutes": "動いたワークスペースをサイドバーに表示する時間（分）",
-  "display.sidebarActiveMinutesNote": "ワークスペースに変化があってから、タブを開いていなくても、サイドバーに非活性で残しておく時間です。この端末の設定です。",
+  "display.sidebarActiveMinutesNote": "ワークスペースに変化があってから、タブを開いていなくても、サイドバーに非活性で残しておく時間です。0 にすると表示しません。この端末の設定です。",
   "display.general": "一般",
   "display.debug": "デバッグ",
   "display.debugMode": "デバッグモード",

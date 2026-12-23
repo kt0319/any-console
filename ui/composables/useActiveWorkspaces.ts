@@ -98,5 +98,7 @@ export function dismissActiveWorkspace(base: string, worktreeNames: string[]) {
 }
 
 export function useRecentlyActiveWorkspaces() {
-  return computed(() => recentlyActiveWorkspaceNames(state.value, now.value));
+  const layoutPrefs = useLayoutPrefs();
+  // 0 に変えた時点で、保存済みの残り時間がある行も消す。
+  return computed(() => (layoutPrefs.value.sidebarActiveMinutes === 0 ? new Set<string>() : recentlyActiveWorkspaceNames(state.value, now.value)));
 }

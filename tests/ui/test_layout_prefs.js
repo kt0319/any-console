@@ -125,9 +125,10 @@ describe("isInfoPillBarMode", () => {
 });
 
 describe("normalizeSidebarActiveMinutes", () => {
-  it("範囲（1〜1440）に収め、整数にし、数値でなければ既定値にする", () => {
+  it("範囲（0〜1440）に収め、整数にし、数値でなければ既定値にする", () => {
     expect(normalizeSidebarActiveMinutes(30, 5)).toBe(30);
-    expect(normalizeSidebarActiveMinutes(0, 5)).toBe(1);
+    expect(normalizeSidebarActiveMinutes(0, 5)).toBe(0);
+    expect(normalizeSidebarActiveMinutes(-1, 5)).toBe(0);
     expect(normalizeSidebarActiveMinutes(99999, 5)).toBe(SIDEBAR_ACTIVE_MINUTES_MAX);
     expect(normalizeSidebarActiveMinutes(2.6, 5)).toBe(3);
     expect(normalizeSidebarActiveMinutes(Number.NaN, 5)).toBe(5);

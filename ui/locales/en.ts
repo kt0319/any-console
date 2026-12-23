@@ -624,7 +624,7 @@ const en = {
   "display.agentBlocked": "Agent blocked",
   "display.bottom": "Bottom",
   "display.sidebarActiveMinutes": "Time to show changed workspaces in the sidebar (minutes)",
-  "display.sidebarActiveMinutesNote": "How long a workspace stays in the sidebar as inactive after it changes, even with no tab open. Set on this device.",
+  "display.sidebarActiveMinutesNote": "How long a workspace stays in the sidebar as inactive after it changes, even with no tab open. 0 hides it. Set on this device.",
   "display.general": "General",
   "display.debug": "Debug",
   "display.debugMode": "Debug mode",

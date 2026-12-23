@@ -17,11 +17,11 @@ export interface LayoutPrefs {
   wideTitleBarPosition: TitleBarPosition;
   narrowInfoPillMode: InfoPillDisplayMode;
   wideInfoPillMode: InfoPillDisplayMode;
-  /** 動きのあったワークスペースを、サイドバーに非活性で出しておく時間（分）。 */
+  /** 動きのあったワークスペースを、サイドバーに非活性で出しておく時間（分）。0 は出さない。 */
   sidebarActiveMinutes: number;
 }
 
-export const SIDEBAR_ACTIVE_MINUTES_MIN = 1;
+export const SIDEBAR_ACTIVE_MINUTES_MIN = 0;
 export const SIDEBAR_ACTIVE_MINUTES_MAX = 1440;
 
 // 設定未変更のユーザーの見た目が変わらないよう、従来の幅による自動判定（MOBILE_BREAKPOINT_PX 境）と一致させる。

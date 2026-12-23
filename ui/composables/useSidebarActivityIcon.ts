@@ -3,6 +3,7 @@ import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { baseWorkspaceName } from "../utils/worktree.ts";
 import { useRecentlyActiveWorkspaces } from "./useActiveWorkspaces.ts";
+import { useLayoutPrefs } from "./useLayoutPrefs.ts";
 import { useBusListener } from "./useBusListener.ts";
 import { newlyActiveNames } from "../utils/workspace-activity.ts";
 import { SIDEBAR_ACTIVITY_ICON_DURATION_MS } from "../utils/constants.ts";
@@ -15,6 +16,7 @@ export function useSidebarActivityIcon(isSidebarOpen: Ref<boolean>) {
   const workspaceStore = useWorkspaceStore();
   const terminalStore = useTerminalStore();
   const recentlyActive = useRecentlyActiveWorkspaces();
+  const layoutPrefs = useLayoutPrefs();
   const queue: SidebarActivityIconItem[] = [];
   const current = ref<SidebarActivityIconItem | null>(null);
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -51,7 +53,7 @@ export function useSidebarActivityIcon(isSidebarOpen: Ref<boolean>) {
   }
 
   function enqueue(items: SidebarActivityIconItem[]) {
-    if (isSidebarOpen.value) return;
+    if (isSidebarOpen.value || layoutPrefs.value.sidebarActiveMinutes === 0) return;
     for (const item of items.filter((i) => !hasOpenTab(i.name))) {
       const merged = mergeInto(current.value ?? undefined, item);
       if (merged) { current.value = merged; continue; }
