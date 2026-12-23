@@ -79,7 +79,10 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
 
   function onTouchStart(e: TouchEvent) {
     if (isOnPill(e.target)) return;
-    if (e.touches.length > 1) {
+    // 2本が同時に触れた場合は指の追加ではないので、1本目の開始として扱う。
+    const addedFinger = e.touches.length > 1 && e.changedTouches?.length !== e.touches.length;
+    if (addedFinger) {
+      cancelLongPressTimer();
       if (e.touches.length === 2) circleKeypad?.toggleShiftLayer();
       return;
     }
@@ -91,6 +94,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
     startY = t?.clientY || 0;
     touchMoved = false;
     cancelLongPressTimer();
+    if (e.touches.length > 1) return;
     longPressTimer = setTimeout(() => {
       longPressTimer = null;
       if (touchMoved || circleKeypad?.state.visible) return;
@@ -120,6 +124,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
         // 操作対象がどのペインか分かるようそのペインをアクティブにする。
         if (layoutStore.isSplitMode && !isActive?.value) onSelectPane?.(paneIndex?.value);
         circleKeypad.open(startX, startY);
+        if (e.touches.length > 1) circleKeypad.toggleShiftLayer();
         if (navigator.vibrate) navigator.vibrate(15);
       }
       if (circleKeypad.state.visible) circleKeypad.update(t.clientX, t.clientY, tab.value);
