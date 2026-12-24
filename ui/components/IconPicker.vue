@@ -1,5 +1,5 @@
 <template>
-  <div class="modal-scroll-body">
+  <div class="modal-scroll-body icon-picker-body">
     <div v-if="mode !== 'text'" class="icon-picker-mode-row">
       <label class="icon-picker-mode-option">
         <input type="radio" name="icon-picker-mode" value="mdi" v-model="mode" @change="onModeChange" />
@@ -279,6 +279,11 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 先頭がラジオボタンなので、安全領域の無い端末で画面の上端に張り付かないようにする。 */
+.modal-scroll-body.icon-picker-body {
+  padding-top: 16px;
+}
+
 .icon-picker-item {
   display: flex;
   align-items: center;
