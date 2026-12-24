@@ -709,7 +709,7 @@ const en = {
   "circleKeypad.previewNote": "Tap a button to find its setting.",
   "circleKeypad.layerNormal": "Normal",
   "circleKeypad.layerShift": "Shift",
-  "circleKeypad.shiftLayerNote": "While the keypad is open, each tap of a second finger switches between the normal keys and these. Directions left unassigned are hidden.",
+  "circleKeypad.shiftLayerNote": "While the keypad is open, these keys apply only as long as a second finger is touching. Directions left unassigned are hidden.",
   "circleKeypad.repeat": "Repeat",
   "circleKeypad.directionRepeat": "Repeat {direction}",
   "circleKeypad.reset": "Reset to defaults",

@@ -712,7 +712,7 @@ const ja: Record<MessageKey, string> = {
   "circleKeypad.previewNote": "ボタンをタップすると、その設定が見つかります。",
   "circleKeypad.layerNormal": "通常",
   "circleKeypad.layerShift": "Shift",
-  "circleKeypad.shiftLayerNote": "キーパッドを出したまま、2本目の指でタップするたびに、通常の組とこの組が切り替わります。方向を未割り当てにすると、その方向は出ません。",
+  "circleKeypad.shiftLayerNote": "キーパッドを出している間、2本目の指で触れているあいだだけ、この組になります。方向を未割り当てにすると、その方向は出ません。",
   "circleKeypad.repeat": "リピート",
   "circleKeypad.directionRepeat": "{direction} のリピート",
   "circleKeypad.reset": "デフォルトに戻す",

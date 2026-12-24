@@ -87,10 +87,11 @@ export function useCircleKeypad() {
     stopRepeat();
   }
 
-  function toggleShiftLayer() {
+  function setShiftLayer(on: boolean) {
     if (!state.visible) return;
-    const hasShiftKey = config.shiftKeys.some((k) => k.key);
-    if (hasShiftKey || state.shiftLayer) state.shiftLayer = !state.shiftLayer;
+    const next = on && config.shiftKeys.some((k) => k.key);
+    if (next === state.shiftLayer) return;
+    state.shiftLayer = next;
     restartRepeat();
   }
 
@@ -225,5 +226,5 @@ export function useCircleKeypad() {
 
   const enabled = computed(() => config.enabled);
 
-  return { state, open, update, toggleShiftLayer, commitAndClose, cancel, keys, specials, enabled };
+  return { state, open, update, setShiftLayer, commitAndClose, cancel, keys, specials, enabled };
 }

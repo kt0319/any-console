@@ -133,7 +133,7 @@ describe("useTerminalPaneGestures: 2本目の指での Shift 層", () => {
       state: { visible: false },
       open: vi.fn(function open() { this.state.visible = true; }),
       update: vi.fn(),
-      toggleShiftLayer: vi.fn(),
+      setShiftLayer: vi.fn(),
       commitAndClose: vi.fn(function commit() { this.state.visible = false; }),
       cancel: vi.fn(),
     };
@@ -153,19 +153,16 @@ describe("useTerminalPaneGestures: 2本目の指での Shift 層", () => {
     gestures.onTouchMove({ touches: [finger(1, 100, 150)], target: target() });
   }
 
-  it("キーパッドが出ている間に2本目の指を置くたびに切り替え、離しても戻さない", () => {
+  it("2本目の指が触れている間だけ Shift 層にする", () => {
     const { gestures, circleKeypad } = makeKeypadGestures();
     openKeypad(gestures);
 
     gestures.onTouchStart({ touches: [finger(1, 100, 150), finger(2, 200, 200)], target: target() });
-    expect(circleKeypad.toggleShiftLayer).toHaveBeenCalledTimes(1);
+    expect(circleKeypad.setShiftLayer).toHaveBeenLastCalledWith(true);
 
     gestures.onTouchEnd({ touches: [finger(1, 100, 150)], changedTouches: [finger(2, 200, 200)] });
-    expect(circleKeypad.toggleShiftLayer).toHaveBeenCalledTimes(1);
+    expect(circleKeypad.setShiftLayer).toHaveBeenLastCalledWith(false);
     expect(circleKeypad.commitAndClose).not.toHaveBeenCalled();
-
-    gestures.onTouchStart({ touches: [finger(1, 100, 150), finger(3, 220, 220)], target: target() });
-    expect(circleKeypad.toggleShiftLayer).toHaveBeenCalledTimes(2);
   });
 
   it("2本目の指を置いても、1本目の動きが起点やキーパッドの位置を変えない", () => {
@@ -193,16 +190,16 @@ describe("useTerminalPaneGestures: 2本目の指での Shift 層", () => {
     expect(circleKeypad.open).not.toHaveBeenCalled();
   });
 
-  it("2本指を置いたまま出したら、開くと同時に Shift 層へ切り替える", () => {
+  it("2本指を置いたまま出したら、開くと同時に Shift 層にする", () => {
     const { gestures, circleKeypad } = makeKeypadGestures();
     gestures.onTouchStart({ touches: [finger(1, 100, 100)], changedTouches: [finger(1, 100, 100)], target: target() });
     gestures.onTouchStart({ touches: [finger(1, 100, 100), finger(2, 200, 200)], changedTouches: [finger(2, 200, 200)], target: target() });
-    circleKeypad.toggleShiftLayer.mockClear();
+    circleKeypad.setShiftLayer.mockClear();
 
     gestures.onTouchMove({ touches: [finger(1, 100, 150), finger(2, 200, 200)], target: target() });
     gestures.onTouchMove({ touches: [finger(1, 100, 160), finger(2, 200, 200)], target: target() });
     expect(circleKeypad.open).toHaveBeenCalledWith(100, 100);
-    expect(circleKeypad.toggleShiftLayer).toHaveBeenCalledTimes(1);
+    expect(circleKeypad.setShiftLayer).toHaveBeenCalledWith(true);
   });
 
   it("2本目を離してから動かしたら、通常の層で開く", () => {
@@ -210,11 +207,11 @@ describe("useTerminalPaneGestures: 2本目の指での Shift 層", () => {
     gestures.onTouchStart({ touches: [finger(1, 100, 100)], changedTouches: [finger(1, 100, 100)], target: target() });
     gestures.onTouchStart({ touches: [finger(1, 100, 100), finger(2, 200, 200)], changedTouches: [finger(2, 200, 200)], target: target() });
     gestures.onTouchEnd({ touches: [finger(1, 100, 100)], changedTouches: [finger(2, 200, 200)] });
-    circleKeypad.toggleShiftLayer.mockClear();
+    circleKeypad.setShiftLayer.mockClear();
 
     gestures.onTouchMove({ touches: [finger(1, 100, 150)], target: target() });
     expect(circleKeypad.open).toHaveBeenCalledWith(100, 100);
-    expect(circleKeypad.toggleShiftLayer).not.toHaveBeenCalled();
+    expect(circleKeypad.setShiftLayer).not.toHaveBeenCalled();
   });
 
   it("2本が同時に触れても、1本目の位置を起点にして Shift 層で開く", () => {
@@ -223,18 +220,18 @@ describe("useTerminalPaneGestures: 2本目の指での Shift 層", () => {
     gestures.onTouchStart({ touches: both, changedTouches: both, target: target() });
     gestures.onTouchMove({ touches: [finger(1, 100, 150), finger(2, 200, 200)], target: target() });
     expect(circleKeypad.open).toHaveBeenCalledWith(100, 100);
-    expect(circleKeypad.toggleShiftLayer).toHaveBeenCalledTimes(1);
+    expect(circleKeypad.setShiftLayer).toHaveBeenCalledWith(true);
   });
 
   it("1本目を押さえたまま2本目をスワイプしたら、2本目の位置を起点に Shift 層で開いて操作する", () => {
     const { gestures, circleKeypad } = makeKeypadGestures();
     gestures.onTouchStart({ touches: [finger(1, 100, 100)], changedTouches: [finger(1, 100, 100)], target: target() });
     gestures.onTouchStart({ touches: [finger(1, 100, 100), finger(2, 200, 200)], changedTouches: [finger(2, 200, 200)], target: target() });
-    circleKeypad.toggleShiftLayer.mockClear();
+    circleKeypad.setShiftLayer.mockClear();
 
     gestures.onTouchMove({ touches: [finger(1, 101, 101), finger(2, 200, 260)], target: target() });
     expect(circleKeypad.open).toHaveBeenCalledWith(200, 200);
-    expect(circleKeypad.toggleShiftLayer).toHaveBeenCalledTimes(1);
+    expect(circleKeypad.setShiftLayer).toHaveBeenCalledWith(true);
     expect(circleKeypad.update).toHaveBeenLastCalledWith(200, 260, expect.anything());
 
     gestures.onTouchEnd({ touches: [finger(1, 101, 101)], changedTouches: [finger(2, 200, 260)] });

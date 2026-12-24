@@ -130,9 +130,9 @@ describe("useCircleKeypad: Shift 層", () => {
     const pad = useCircleKeypad();
     pad.open(0, 0);
     expect(pad.keys.value[0].label).toBe("a");
-    pad.toggleShiftLayer();
+    pad.setShiftLayer(true);
     expect(pad.keys.value[0].label).toBe("b");
-    pad.toggleShiftLayer();
+    pad.setShiftLayer(false);
     expect(pad.keys.value[0].label).toBe("a");
   });
 
@@ -145,43 +145,43 @@ describe("useCircleKeypad: Shift 層", () => {
 
     const pad = useCircleKeypad();
     pad.open(0, 0);
-    pad.toggleShiftLayer();
+    pad.setShiftLayer(true);
     pad.state.activeId = "key:0";
     pad.commitAndClose(tab);
 
     expect(sent).toEqual(["b"]);
   });
 
-  it("Shift 層に割り当てがひとつもなければ、切り替えない", () => {
+  it("Shift 層に割り当てがひとつもなければ、Shift 層にしない", () => {
     const config = useCircleKeypadConfigStore();
     config.shiftKeys = Array(8).fill(blank);
     const pad = useCircleKeypad();
     pad.open(0, 0);
-    pad.toggleShiftLayer();
+    pad.setShiftLayer(true);
     expect(pad.state.shiftLayer).toBe(false);
     expect(pad.keys.value[0].label).toBe("a");
   });
 
   it("キーパッドが出ていなければ Shift 層にしない", () => {
     const pad = useCircleKeypad();
-    pad.toggleShiftLayer();
+    pad.setShiftLayer(true);
     expect(pad.state.shiftLayer).toBe(false);
   });
 
   it("確定・キャンセル・開き直しで通常に戻る", () => {
     const pad = useCircleKeypad();
     pad.open(0, 0);
-    pad.toggleShiftLayer();
+    pad.setShiftLayer(true);
     pad.commitAndClose(null);
     expect(pad.state.shiftLayer).toBe(false);
 
     pad.open(0, 0);
-    pad.toggleShiftLayer();
+    pad.setShiftLayer(true);
     pad.cancel();
     expect(pad.state.shiftLayer).toBe(false);
 
     pad.open(0, 0);
-    pad.toggleShiftLayer();
+    pad.setShiftLayer(true);
     pad.open(0, 0);
     expect(pad.state.shiftLayer).toBe(false);
   });
@@ -297,7 +297,7 @@ describe("useCircleKeypad: キーのリピート", () => {
     pad.open(0, 0);
     pad.update(...north, tab);
     vi.advanceTimersByTime(REPEAT_DELAY - 1);
-    pad.toggleShiftLayer();
+    pad.setShiftLayer(true);
     vi.advanceTimersByTime(REPEAT_DELAY - 1);
     expect(sent).toEqual([]);
     vi.advanceTimersByTime(1);

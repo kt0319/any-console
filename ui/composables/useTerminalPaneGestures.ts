@@ -14,7 +14,7 @@ interface CircleKeypadLike {
   state: { visible: boolean };
   open: (x: number, y: number) => void;
   update: (x: number, y: number, tab?: TerminalTab | null) => void;
-  toggleShiftLayer: () => void;
+  setShiftLayer: (on: boolean) => void;
   commitAndClose: (tab: TerminalTab | null | undefined) => void;
   cancel: () => void;
 }
@@ -54,7 +54,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
   let startX = 0;
   let startY = 0;
   let touchMoved = false;
-  // サークルキーパッドを動かす指。開いた後のもう 1 本は、置くたびに Shift 層を切り替えるのにだけ使う。
+  // サークルキーパッドを動かす指。もう 1 本が触れている間は Shift 層にする。
   let primaryTouchId: number | null = null;
   // 開く前の 2 本目の指。こちらが先に動いたら、キーパッドを動かす指にする。
   let secondFinger: { id: number, x: number, y: number } | null = null;
@@ -103,7 +103,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
       cancelLongPressTimer();
       if (e.touches.length === 2) {
         rememberSecondFinger(e.changedTouches?.[0]);
-        circleKeypad?.toggleShiftLayer();
+        circleKeypad?.setShiftLayer(true);
       }
       return;
     }
@@ -150,7 +150,7 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
         // 操作対象がどのペインか分かるようそのペインをアクティブにする。
         if (layoutStore.isSplitMode && !isActive?.value) onSelectPane?.(paneIndex?.value);
         circleKeypad.open(startX, startY);
-        if (e.touches.length > 1) circleKeypad.toggleShiftLayer();
+        if (e.touches.length > 1) circleKeypad.setShiftLayer(true);
         if (navigator.vibrate) navigator.vibrate(15);
       }
       if (circleKeypad.state.visible) circleKeypad.update(t.clientX, t.clientY, tab.value);
@@ -160,7 +160,10 @@ export function useTerminalPaneGestures({ tab, pillEl, circleKeypad, isActive, p
   function onTouchEnd(e: TouchEvent) {
     if (Array.from(e.changedTouches ?? []).some((touch) => touch.identifier === secondFinger?.id)) secondFinger = null;
     const primaryLifted = primaryTouchId === null || Array.from(e.changedTouches ?? []).some((touch) => touch.identifier === primaryTouchId);
-    if (!primaryLifted && e.touches.length > 0) return;
+    if (!primaryLifted && e.touches.length > 0) {
+      if (e.touches.length === 1) circleKeypad?.setShiftLayer(false);
+      return;
+    }
     cancelLongPressTimer();
     primaryGone = e.touches.length > 0;
     if (circleKeypad?.state.visible) {
