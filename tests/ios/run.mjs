@@ -14,6 +14,7 @@ const TOKEN = "ios-ephemeral-token";
 const WORKSPACE = "sample-app";
 const WAIT_MS = 30_000;
 const SESSION_ATTEMPTS = 3;
+const SAFARI_WARMUP_MS = 20_000;
 // CI の初回起動は、safaridriver が応答するまで時間がかかる。
 const DRIVER_WAIT_MS = 180_000;
 // ステータスバーの直下に操作部品が張り付かないことを確認する余白。
@@ -187,6 +188,9 @@ try {
   const startedAt = Date.now();
   await waitFor("safaridriver", () => request(`${driver}/status`, { timeout: 5000 }), DRIVER_WAIT_MS);
   console.log(`safaridriver ready: ${Date.now() - startedAt}ms`);
+  // 一度も Safari を開いていないシミュレータは、safaridriver の接続が時間切れになる。
+  execFileSync("xcrun", ["simctl", "openurl", device.udid, `${app}/`]);
+  await sleep(SAFARI_WARMUP_MS);
   session = await createSession(driver, device.udid);
   page = browser(session, device.udid);
   await run(page, app);
