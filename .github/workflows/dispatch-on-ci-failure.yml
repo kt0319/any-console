@@ -11,7 +11,7 @@ name: Dispatch on CI failure
 #   - Tailscale OAuth クライアントを発行し、Secrets に TS_OAUTH_CLIENT_ID / TS_OAUTH_SECRET を登録
 #   - any-console の Settings > Tokens で「Ask me before running」（scope=dispatch）のトークンを発行し、
 #     Secrets に ANY_CONSOLE_DISPATCH_TOKEN として登録（メイントークンは絶対に使わないこと）
-#   - any-console の any-console ワークスペースに、コマンドが `claude` のジョブを用意し、
+#   - any-console の any-console ワークスペースで使える、コマンドが `codex` のジョブ（共通ジョブ可）を用意し、
 #     そのジョブのキー（job_xxxx）を下の AGENT_JOB に合わせる
 on:
   workflow_run:
@@ -45,7 +45,7 @@ jobs:
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           WORKSPACE: any-console
-          AGENT_JOB: job_6ca0640b0ea2
+          AGENT_JOB: job_930d84bd5a21
           ANY_CONSOLE_DISPATCH_TOKEN: ${{ secrets.ANY_CONSOLE_DISPATCH_TOKEN }}
         run: |
           set -euo pipefail
