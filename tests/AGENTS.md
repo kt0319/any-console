@@ -1,6 +1,6 @@
 # tests/AGENTS.md
 
-テスト（`tests/ui`・`tests/e2e`・`tests/stress`）の規約。ルートの `AGENTS.md` を前提とし、ここにはテスト固有のルールだけを書く。
+テスト（`tests/ui`・`tests/e2e`・`tests/ios`・`tests/stress`）の規約。ルートの `AGENTS.md` を前提とし、ここにはテスト固有のルールだけを書く。
 Rust のテストは `server/` 内（`#[cfg(test)] mod tests` と `server/tests/test_*.rs`）に置く。
 
 ## コマンド
@@ -10,6 +10,7 @@ npm test               # フロントエンド（Vitest）
 npm run test:coverage  # フロントエンド + coverage（CI はこちら）
 npm run test:e2e       # E2E 全スペック
 npm run test:e2e:smoke # E2E スモークサブセット
+npm run test:ios       # iOS シミュレータの Safari で表示を確認（macOS のみ）
 npm run test:stress    # ローカル専用ストレステスト（CI では実行しない）
 ```
 
@@ -55,6 +56,14 @@ ANY_CONSOLE_URL=http://localhost:8888 npm run test:e2e   # 起動済みサーバ
 - セッション等を作るテストは、自分が作った分だけを必ず後始末する（`helpers.js` の `cleanupNewSessions` を使う。既存セッションには触れない）
 - 使い捨てサーバモードでは tmux セッション名もランごとのユニークプレフィックス（`ANY_CONSOLE_TMUX_PREFIX`）で分離され、中断時の残りは global-teardown が自ラン分のみ一掃する。ただしこれは保険であり、各テストの後始末は省略しない
 - 永続ファイルのパスは `server/src/paths.rs` 経由に限る（`server/AGENTS.md`）。直接組み立てると隔離が効かなくなる
+
+## iOS シミュレータ（`tests/ios`）
+
+`tests/ios/run.mjs` は、使い捨てサーバを起動し、iOS シミュレータの Mobile Safari を `safaridriver` で操作する。Playwright（Chromium）では分からない、本物の iOS Safari での表示崩れを見るためのもので、機能の挙動は E2E で担保する。
+
+- 前提: macOS と Xcode、tmux、`npm run build`、`cargo build --release`、`sudo safaridriver --enable`
+- スクリーンショットとサーバログは `ios-results/` に出る
+- CI は `.github/workflows/ios-simulator.yml` で、`ui/` か `tests/ios/` を変えた main への push と workflow_dispatch のときだけ実行する（マージは止めない）
 
 ## ストレステスト（ローカル専用）
 

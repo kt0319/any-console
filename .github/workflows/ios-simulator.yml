@@ -1,0 +1,61 @@
+name: iOS simulator
+
+# iOS シミュレータの本物の Mobile Safari で、主要画面の表示を確認する（tests/ios/run.mjs）。
+# シミュレータは起動に失敗することがあるので、PR のマージ条件にはしない。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ui/**"
+      - "tests/ios/**"
+      - ".github/workflows/ios-simulator.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server
+
+      - name: Install tmux
+        run: brew install tmux
+
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+          (cd server && cargo build --release)
+
+      - name: Enable safaridriver
+        run: sudo safaridriver --enable
+
+      - name: Check on iOS simulator
+        run: npm run test:ios
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-results
+          path: ios-results/
+          if-no-files-found: ignore
+          retention-days: 14

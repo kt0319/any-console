@@ -13,6 +13,7 @@ coverage/
 # Playwright E2E artifacts
 playwright-report/
 test-results/
+ios-results/
 
 # Logs
 logs/
