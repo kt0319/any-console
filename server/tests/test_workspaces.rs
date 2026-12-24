@@ -121,7 +121,7 @@ async fn list_workspaces_returns_summary() {
     // アイコン未設定でも空文字ではなくデフォルト値で埋まる（未設定のままだと
     // タブバー等でjob側アイコンだけが表示され、あたかもjobアイコンが
     // ワークスペースを代表しているように見えてしまうため）。
-    assert_eq!(ws["icon"], "mdi-console");
+    assert_eq!(ws["icon"], format!("auto:{}", ws["name"].as_str().unwrap()));
     assert_eq!(ws["icon_color"], "");
     assert_eq!(ws["group_id"], Value::Null);
     assert_eq!(ws["sidebar_hidden"], false, "既定は、サイドバーに出す");
@@ -661,4 +661,33 @@ async fn workspaces_routes_require_auth() {
         let body: Value = res.json().await.unwrap();
         assert_eq!(body["detail"], "Invalid token");
     }
+}
+
+#[tokio::test]
+async fn icon_and_letters_are_both_kept_while_switching() {
+    let front = spawn_front().await;
+    let put = |body: Value| {
+        let front = &front;
+        async move {
+            let res = send_json(
+                front,
+                reqwest::Method::PUT,
+                "/workspaces/repo/config",
+                &body,
+            )
+            .await;
+            assert!(res.status().is_success(), "{}", res.status());
+        }
+    };
+
+    put(json!({"icon": "mdi-api", "icon_text": "Zz", "icon_letters": true})).await;
+    let ws = get_json(&front, "/workspaces").await[0].clone();
+    assert_eq!(ws["icon"], "text:Zz:repo");
+    assert_eq!(ws["icon_image"], "mdi-api");
+
+    // 表示用の値がそのまま送られてきても、保存済みのアイコンは残る。
+    put(json!({"icon": "text:Zz:repo", "icon_letters": false})).await;
+    let ws = get_json(&front, "/workspaces").await[0].clone();
+    assert_eq!(ws["icon"], "mdi-api");
+    assert_eq!(ws["icon_text"], "Zz");
 }

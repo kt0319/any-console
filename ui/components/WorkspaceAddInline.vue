@@ -31,12 +31,15 @@
     </div>
     <div class="ws-settings-row">
       <span class="ws-settings-label">{{ t("workspaceAdd.icon") }}</span>
-      <button type="button" class="icon-select-btn" @click="openIconPicker">
-        <span class="icon-select-preview">
-          <span v-html="renderIconStr(addIcon || 'mdi-console', addIconColor, 18)"></span>
-          <span class="icon-select-label">{{ addIcon || t("workspaceAdd.defaultIcon") }}</span>
-        </span>
-      </button>
+      <WorkspaceIconField
+        :icon="addIcon"
+        :text="addIconText"
+        :letters="addIconLetters"
+        :color="addIconColor"
+        :name="addName"
+        @pick="openIconPicker"
+        @change="onIconModeChange"
+      />
     </div>
     <WorkspaceGroupField v-model="addGroupId" />
     <div v-if="addError" class="form-message error">{{ addError }}</div>
@@ -56,14 +59,15 @@
 <script setup lang="ts">
 import { extractApiError } from "../utils/api-error.ts";
 import { t } from "../utils/i18n.ts";
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useApi } from "../composables/useApi.ts";
 import { useToast } from "../composables/useToast.ts";
 import { useDirectorySuggest } from "../composables/useDirectorySuggest.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import WorkspaceGroupField from "./WorkspaceGroupField.vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
-import { renderIconStr } from "../utils/render-icon.ts";
+import WorkspaceIconField from "./WorkspaceIconField.vue";
+import { TEXT_ICON_PREFIX, type WorkspaceIconKind } from "../utils/letter-icon.ts";
 import { EP_WORKSPACES } from "../utils/endpoints.ts";
 import { runUnlessComposing } from "../utils/keyboard-event.ts";
 
@@ -81,7 +85,10 @@ const workspaceStore = useWorkspaceStore();
 const addPath = ref(props.initialPath || "");
 const addIcon = ref("");
 const addIconColor = ref("");
+const addIconText = ref("");
+const addIconLetters = ref(false);
 const addGroupId = ref<string | null>(null);
+const addName = computed(() => addPath.value.trim().replace(/\/+$/, "").split("/").pop() || "");
 const adding = ref(false);
 const addError = ref("");
 const addSuccess = ref("");
@@ -96,17 +103,30 @@ const {
   onSuggestClick,
 } = useDirectorySuggest(addPath);
 
-function openIconPicker() {
+function onIconModeChange(letters: boolean) {
+  addIconLetters.value = letters;
+}
+
+function openIconPicker(kind: WorkspaceIconKind) {
+  const letters = addIconText.value ? `${TEXT_ICON_PREFIX}${addIconText.value}` : "";
+  // ピッカーから戻るとこの画面は作り直されるので、入力中の内容を預ける。
+  const draft = {
+    path: addPath.value, icon: addIcon.value, text: addIconText.value,
+    letters: addIconLetters.value, color: addIconColor.value, groupId: addGroupId.value,
+  };
   pushView!("IconPicker", {
-    currentIcon: addIcon.value,
+    currentIcon: kind === "letters" ? letters : addIcon.value,
     currentColor: addIconColor.value,
+    letterName: kind === "letters" ? addName.value : null,
     onReturn: (result: { icon: string, color: string }, parentEntry?: { state: Record<string, any> }) => {
-      if (parentEntry) {
-        parentEntry.state.pendingIcon = result.icon;
-        parentEntry.state.pendingColor = result.color;
-      }
+      if (parentEntry) parentEntry.state.addDraft = applyPick(draft, kind, result);
     },
   });
+}
+
+function applyPick(draft: Record<string, any>, kind: WorkspaceIconKind, { icon, color }: { icon: string, color: string }) {
+  if (kind === "letters") return { ...draft, text: icon.slice(TEXT_ICON_PREFIX.length), letters: true, color };
+  return { ...draft, icon, letters: !icon, color: icon.startsWith("mdi-") ? color : draft.color };
 }
 
 async function doAddExisting() {
@@ -118,6 +138,8 @@ async function doAddExisting() {
     const { ok, data } = await apiPost(EP_WORKSPACES, {
       path: addPath.value.trim(),
       icon: addIcon.value || null,
+      icon_text: addIconText.value || null,
+      icon_letters: addIconLetters.value,
       icon_color: addIconColor.value || null,
       group_id: addGroupId.value || null,
       create_directory: true,
@@ -143,11 +165,15 @@ async function doAddExisting() {
 }
 
 onMounted(() => {
-  if (viewState!.value && "pendingIcon" in viewState!.value) {
-    addIcon.value = viewState!.value.pendingIcon;
-    addIconColor.value = viewState!.value.pendingColor ?? "";
-    delete viewState!.value.pendingIcon;
-    delete viewState!.value.pendingColor;
+  const draft = viewState!.value?.addDraft;
+  if (draft) {
+    addPath.value = draft.path;
+    addIcon.value = draft.icon;
+    addIconText.value = draft.text;
+    addIconLetters.value = draft.letters;
+    addIconColor.value = draft.color;
+    addGroupId.value = draft.groupId;
+    delete viewState!.value!.addDraft;
   }
   loadSuggest();
 });

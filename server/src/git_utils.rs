@@ -18,15 +18,40 @@ pub const GIT_SHORT_TIMEOUT_SEC: f64 = 10.0;
 pub const GIT_STANDARD_TIMEOUT_SEC: f64 = 30.0;
 pub const GIT_LONG_TIMEOUT_SEC: f64 = 60.0;
 pub const BACKGROUND_FETCH_TIMEOUT_SEC: f64 = 15.0;
-/// ワークスペースにアイコンが未設定の時のデフォルト値。未設定のままだとjobアイコンがワークスペースを
-/// 代表しているように見えるため、読み出し時に必ず埋める（`WorkspaceEditPane.vue` の `DEFAULT_WS_ICON` と同じ値）。
-pub const DEFAULT_WORKSPACE_ICON: &str = "mdi-console";
+const WORKSPACE_ICON_TEXT_MAX_CHARS: usize = 2;
 
-/// エントリの `icon` 値（未設定・空文字なら `DEFAULT_WORKSPACE_ICON`）。
-pub fn workspace_icon_or_default(icon: Option<&Value>) -> &str {
-    icon.and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .unwrap_or(DEFAULT_WORKSPACE_ICON)
+/// UI が描く表示用の値は、名前の頭文字の `auto:<name>` と指定の文字の `text:<文字>:<name>`。どちらも config には保存しない。
+pub fn is_display_only_icon(icon: &str) -> bool {
+    icon.starts_with("auto:") || icon.starts_with("text:")
+}
+
+pub fn sanitize_workspace_icon_text(text: &str) -> String {
+    text.chars()
+        .filter(|c| c.is_alphanumeric())
+        .take(WORKSPACE_ICON_TEXT_MAX_CHARS)
+        .collect()
+}
+
+/// 一覧のエントリに、表示する `icon` と、保存されている両方の値を足す。
+/// 「文字」を選んでいるか、アイコンが未設定なら文字で表示する。
+pub fn insert_workspace_icon_fields(info: &mut Value, config: &Value, name: &str) {
+    let s = |key: &str| config.get(key).and_then(Value::as_str).unwrap_or("");
+    let image = s("icon");
+    let text = sanitize_workspace_icon_text(s("icon_text"));
+    let letters = image.is_empty()
+        || config
+            .get("icon_letters")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+    info["icon"] = Value::String(match (letters, text.is_empty()) {
+        (false, _) => image.to_string(),
+        (true, true) => format!("auto:{name}"),
+        (true, false) => format!("text:{text}:{name}"),
+    });
+    info["icon_image"] = Value::String(image.to_string());
+    info["icon_text"] = Value::String(text);
+    info["icon_letters"] = Value::Bool(letters);
+    info["icon_color"] = Value::String(s("icon_color").to_string());
 }
 
 /// バックグラウンドの `git fetch --quiet` を実行し、実行できたかを返す
@@ -576,13 +601,12 @@ async fn worktree_entries_for_workspace(
             "path": wt_path_str,
             "is_git_repo": true,
             "branch": branch,
-            "icon": workspace_icon_or_default(entry.get("icon")),
-            "icon_color": entry.get("icon_color").and_then(Value::as_str).unwrap_or(""),
             "exists": true,
             "worktree": true,
             "worktree_base": base_name,
             "worktree_branch": branch,
         });
+        insert_workspace_icon_fields(&mut wt_entry, &entry, &base_name);
         if include_github_url {
             // worktree は main リポジトリと git ディレクトリ（remote 設定含む）を
             // 共有するため、worktree 自身のパスからでも解決できる。

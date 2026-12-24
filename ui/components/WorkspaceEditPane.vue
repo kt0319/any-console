@@ -6,12 +6,15 @@
       </div>
       <div class="ws-settings-row">
         <span class="ws-settings-label">{{ t("workspaceEdit.icon") }}</span>
-        <button type="button" class="icon-select-btn" @click="openIconPicker">
-          <span class="icon-select-preview">
-            <span v-html="renderIconStr(editIcon || 'mdi-console', editIconColor, 18)"></span>
-            <span class="icon-select-label">{{ editIcon || t('workspaceEdit.default') }}</span>
-          </span>
-        </button>
+        <WorkspaceIconField
+          :icon="editIcon"
+          :text="editIconText"
+          :letters="editIconLetters"
+          :color="editIconColor"
+          :name="editName.trim()"
+          @pick="openIconPicker"
+          @change="onIconModeChange"
+        />
       </div>
       <div class="ws-settings-row">
         <span class="ws-settings-label">{{ t("workspaceEdit.name") }}</span>
@@ -57,19 +60,23 @@ import { useToast } from "../composables/useToast.ts";
 import { useConfirm } from "../composables/useConfirm.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
-import { renderIconStr } from "../utils/render-icon.ts";
+import WorkspaceIconField from "./WorkspaceIconField.vue";
+import { TEXT_ICON_PREFIX, type WorkspaceIconKind } from "../utils/letter-icon.ts";
+import { useTerminalStore } from "../stores/terminal.ts";
 import { EP_WORKSPACES } from "../utils/endpoints.ts";
-
-
-const DEFAULT_WS_ICON = "mdi-console";
 
 const { modalTitle, viewState, pushView, popView } = useModalView();
 const workspaceStore = useWorkspaceStore();
+const terminalStore = useTerminalStore();
 
 // useModalView() の各値は provide 側（モーダルシェル）が常に提供する
 // （null は部分 provide のユニットテスト向けのデフォルト）ため、non-null で扱う。
-const editWs = ref(viewState!.value?.workspace || null);
-const editIcon = ref(editWs.value?.icon || "");
+// 画面の切り替えで作り直されると viewState の値は古いことがあるので、store の最新を優先する。
+const opened = viewState!.value?.workspace || null;
+const editWs = ref(workspaceStore.allWorkspaces?.find((w) => opened?.id && w.id === opened.id) || opened);
+const editIcon = ref<string>(editWs.value?.icon_image || "");
+const editIconText = ref<string>(editWs.value?.icon_text || "");
+const editIconLetters = ref(Boolean(editWs.value?.icon_letters));
 const editIconColor = ref(editWs.value?.icon_color || "");
 const editName = ref(editWs.value?.name || "");
 const editPath = ref(editWs.value?.path || "");
@@ -117,7 +124,9 @@ async function saveWsConfig(extra: Record<string, any> = {}) {
   try {
     const identifier = editWs.value.id || editWs.value.name;
     const { ok, data } = await apiPut(wsEndpoint(identifier, "config"), {
-      icon: editIcon.value.trim() || DEFAULT_WS_ICON,
+      icon: editIcon.value,
+      icon_text: editIconText.value,
+      icon_letters: editIconLetters.value,
       icon_color: editIconColor.value.trim(),
       group_id: editGroupId.value || null,
       ...extra,
@@ -126,8 +135,6 @@ async function saveWsConfig(extra: Record<string, any> = {}) {
       saveError.value = extractApiError(data, t("common.saveFailed"));
       return false;
     }
-    editWs.value.icon = editIcon.value.trim() || DEFAULT_WS_ICON;
-    editWs.value.icon_color = editIconColor.value.trim();
     await workspaceStore.fetchWorkspaces();
     const next = (workspaceStore.allWorkspaces || []).find((w) =>
       (editWs.value.id && w.id === editWs.value.id) || w.name === (extra.name || editWs.value.name),
@@ -137,6 +144,7 @@ async function saveWsConfig(extra: Record<string, any> = {}) {
       editName.value = next.name || "";
       editPath.value = next.path || "";
       modalTitle!.value = next.name || modalTitle!.value;
+      refreshTabIcons(next);
     }
     return true;
   } catch (e) {
@@ -176,25 +184,49 @@ async function saveDetails() {
   }
 }
 
-function openIconPicker() {
+// 開いているタブは開いた時点のアイコンを持つので、保存に合わせて差し替える。
+function refreshTabIcons(saved: Record<string, any>) {
+  for (const tab of terminalStore.openTabs) {
+    const ws = workspaceStore.allWorkspaces.find((w) => w.name === tab.workspace);
+    if (!ws || (ws.name !== saved.name && ws.worktree_base !== saved.name)) continue;
+    terminalStore.setTabWorkspace(tab.id, ws.name, { icon: ws.icon, iconColor: ws.icon_color });
+  }
+}
+
+function onIconModeChange(letters: boolean) {
+  editIconLetters.value = letters;
+  saveWsConfig();
+}
+
+function openIconPicker(kind: WorkspaceIconKind) {
+  const letters = editIconText.value ? `${TEXT_ICON_PREFIX}${editIconText.value}` : "";
   pushView!("IconPicker", {
-    currentIcon: editIcon.value,
+    currentIcon: kind === "letters" ? letters : editIcon.value,
     currentColor: editIconColor.value,
+    letterName: kind === "letters" ? editName.value.trim() : null,
     onReturn: (result: { icon: string, color: string }, parentEntry?: { state: Record<string, any> }) => {
-      if (parentEntry) {
-        parentEntry.state.pendingIcon = result.icon;
-        parentEntry.state.pendingColor = result.color;
-      }
+      if (parentEntry) parentEntry.state.pendingPick = { kind, ...result };
     },
   });
 }
 
+function applyPick({ kind, icon, color }: { kind: WorkspaceIconKind, icon: string, color: string }) {
+  if (kind === "letters") {
+    editIconText.value = icon.slice(TEXT_ICON_PREFIX.length);
+    editIconLetters.value = true;
+    editIconColor.value = color;
+    return;
+  }
+  editIcon.value = icon;
+  editIconLetters.value = !icon;
+  // 色は文字と共通。色を持たない画像・favicon では、今の色を残す。
+  if (icon.startsWith("mdi-")) editIconColor.value = color;
+}
+
 onMounted(() => {
-  if (viewState!.value && "pendingIcon" in viewState!.value) {
-    editIcon.value = viewState!.value.pendingIcon;
-    editIconColor.value = viewState!.value.pendingColor ?? "";
-    delete viewState!.value.pendingIcon;
-    delete viewState!.value.pendingColor;
+  if (viewState!.value && "pendingPick" in viewState!.value) {
+    applyPick(viewState!.value.pendingPick);
+    delete viewState!.value.pendingPick;
     saveWsConfig();
   }
 });
@@ -202,17 +234,4 @@ onMounted(() => {
 
 <style>
 @import "../styles/settings-list.css";
-</style>
-
-<style scoped>
-.icon-select-preview .mdi {
-  font-size: 18px;
-  vertical-align: middle;
-}
-
-.icon-select-preview :deep(.favicon-icon) {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
 </style>

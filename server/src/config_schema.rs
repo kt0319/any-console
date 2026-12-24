@@ -206,6 +206,11 @@ fn workspace_specs() -> Vec<FieldSpec> {
         s("path"),
         s("icon"),
         s("icon_color"),
+        s("icon_text"),
+        FieldSpec {
+            key: "icon_letters",
+            kind: FieldKind::Bool,
+        },
         FieldSpec {
             key: "hidden",
             kind: FieldKind::Bool,

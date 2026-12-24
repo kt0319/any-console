@@ -23,6 +23,7 @@ const en = {
   "iconPicker.modeFavicon": "Favicon URL",
   "iconPicker.modeImage": "Image",
   "iconPicker.modeMdi": "MDI Icon",
+  "iconPicker.modeText": "Letters",
   "iconPicker.more": "and {count} more... use search to filter",
   "iconPicker.noMatch": "No matching icons",
   "iconPicker.searchPlaceholder": "Search icons...",
@@ -46,7 +47,6 @@ const en = {
   "workspaceAdd.addedFallbackName": "directory",
   "workspaceAdd.adding": "Adding...",
   "workspaceAdd.createdDirectory": "Created directory {path}",
-  "workspaceAdd.defaultIcon": "Default",
   "workspaceAdd.hint": "— pick from suggestions or type a path (a missing directory under your home is created)",
   "workspaceAdd.icon": "Icon",
   "workspaceAdd.pathRequired": "Please enter a path",
@@ -908,7 +908,6 @@ const en = {
   "uploadImage.failed": "Image upload failed: {message}",
   "uploadImage.uploadFailed": "Upload failed",
   "workspaceEdit.add": "Add workspace",
-  "workspaceEdit.default": "Default",
   "workspaceEdit.delete": "Delete Workspace",
   "workspaceEdit.deleteConfirm": "Delete \"{name}\"?\nThe directory will remain.",
   "workspaceEdit.deleted": "Deleted \"{name}\"",
@@ -965,6 +964,11 @@ const en = {
   "error.workspace.directoryNotFound": "Directory does not exist: {path}",
   "error.workspace.nameTaken": "'{name}' is already registered",
   "error.workspace.pathRequired": "Path is required",
+  "workspaceIcon.label": "Icon",
+  "workspaceIcon.letters": "Letters",
+  "workspaceIcon.icon": "Icon",
+  "workspaceIcon.editLetters": "Edit letters and color",
+  "workspaceIcon.editIcon": "Change icon",
 } satisfies Record<string, string>;
 
 export default en;

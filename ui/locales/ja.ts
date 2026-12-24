@@ -26,6 +26,7 @@ const ja: Record<MessageKey, string> = {
   "iconPicker.modeFavicon": "Favicon の URL",
   "iconPicker.modeImage": "画像",
   "iconPicker.modeMdi": "MDI アイコン",
+  "iconPicker.modeText": "文字",
   "iconPicker.more": "ほか {count} 件... 検索で絞り込んでください",
   "iconPicker.noMatch": "一致するアイコンがありません",
   "iconPicker.searchPlaceholder": "アイコンを検索...",
@@ -49,7 +50,6 @@ const ja: Record<MessageKey, string> = {
   "workspaceAdd.addedFallbackName": "ディレクトリ",
   "workspaceAdd.adding": "追加しています...",
   "workspaceAdd.createdDirectory": "ディレクトリを作成しました: {path}",
-  "workspaceAdd.defaultIcon": "デフォルト",
   "workspaceAdd.hint": "— 候補から選ぶか、パスを入力します（ホーム配下の存在しないディレクトリは、作成されます）",
   "workspaceAdd.icon": "アイコン",
   "workspaceAdd.pathRequired": "パスを入力してください",
@@ -911,7 +911,6 @@ const ja: Record<MessageKey, string> = {
   "uploadImage.failed": "画像をアップロードできませんでした: {message}",
   "uploadImage.uploadFailed": "アップロードに失敗しました",
   "workspaceEdit.add": "ワークスペースを追加",
-  "workspaceEdit.default": "デフォルト",
   "workspaceEdit.delete": "ワークスペースを削除",
   "workspaceEdit.deleteConfirm": "「{name}」を削除しますか？\nディレクトリは残ります。",
   "workspaceEdit.deleted": "「{name}」を削除しました",
@@ -968,6 +967,11 @@ const ja: Record<MessageKey, string> = {
   "error.workspace.directoryNotFound": "ディレクトリが存在しません: {path}",
   "error.workspace.nameTaken": "「{name}」は登録済みです",
   "error.workspace.pathRequired": "パスを入力してください",
+  "workspaceIcon.label": "アイコン",
+  "workspaceIcon.letters": "文字",
+  "workspaceIcon.icon": "アイコン",
+  "workspaceIcon.editLetters": "文字と色を変える",
+  "workspaceIcon.editIcon": "アイコンを変える",
 };
 
 export default ja;

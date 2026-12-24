@@ -1,6 +1,6 @@
 <template>
   <div class="modal-scroll-body">
-    <div class="icon-picker-mode-row">
+    <div v-if="mode !== 'text'" class="icon-picker-mode-row">
       <label class="icon-picker-mode-option">
         <input type="radio" name="icon-picker-mode" value="mdi" v-model="mode" @change="onModeChange" />
         {{ t("iconPicker.modeMdi") }}
@@ -40,20 +40,6 @@
         <div v-if="gridModel.items.length === 0" class="icon-picker-more">{{ t("iconPicker.noMatch") }}</div>
       </div>
 
-      <div class="icon-picker-section-label">{{ t("iconPicker.sectionColor") }}</div>
-      <div class="color-palette">
-        <button
-          v-for="preset in ICON_PRESET_COLORS"
-          :key="preset.label"
-          type="button"
-          class="color-palette-item"
-          :class="{ selected: selectedColor === preset.value }"
-          :data-tooltip="preset.label"
-          :aria-label="preset.label"
-          :style="{ background: preset.value || 'var(--text-primary)' }"
-          @click="selectColor(preset.value)"
-        />
-      </div>
     </template>
 
     <template v-else-if="mode === 'favicon'">
@@ -68,7 +54,7 @@
       />
     </template>
 
-    <template v-else>
+    <template v-else-if="mode === 'image'">
       <div class="icon-picker-section-label">{{ t("iconPicker.modeImage") }}</div>
       <button type="button" class="icon-picker-upload-btn" @click="triggerUpload">
         <span class="mdi mdi-image-plus"></span> {{ t("iconPicker.chooseImage") }}
@@ -80,6 +66,36 @@
         style="display:none"
         @change="handleUpload"
       />
+    </template>
+
+    <template v-else>
+      <div class="icon-picker-section-label">{{ t("iconPicker.modeText") }}</div>
+      <input
+        v-model="letters"
+        type="text"
+        class="form-input"
+        :maxlength="LETTER_ICON_MAX_CHARS"
+        :aria-label="t('iconPicker.modeText')"
+        autocomplete="off"
+        @input="updatePreview"
+      />
+    </template>
+
+    <template v-if="mode === 'mdi' || mode === 'text'">
+      <div class="icon-picker-section-label">{{ t("iconPicker.sectionColor") }}</div>
+      <div class="color-palette">
+        <button
+          v-for="preset in ICON_PRESET_COLORS"
+          :key="preset.label"
+          type="button"
+          class="color-palette-item"
+          :class="{ selected: selectedColor === preset.value }"
+          :data-tooltip="preset.label"
+          :aria-label="preset.label"
+          :style="{ background: preset.value || 'var(--text-primary)' }"
+          @click="selectColor(preset.value)"
+        />
+      </div>
     </template>
 
     <div class="icon-picker-footer">
@@ -106,6 +122,10 @@ import { buildIconGridModel } from "../utils/icon-grid.ts";
 import { ICON_GRID_MAX_DISPLAY } from "../utils/constants.ts";
 import MDI_ICONS from "../data/mdi-icons.ts";
 import { ICON_PRESET_COLORS } from "../data/icon-preset-colors.ts";
+import {
+  TEXT_ICON_PREFIX, LETTER_ICON_MAX_CHARS, initialsForName, sanitizeLetters,
+  displayIcon,
+} from "../utils/letter-icon.ts";
 
 const { modalTitle, viewState, popView } = useModalView();
 modalTitle!.value = t("iconPicker.title");
@@ -114,7 +134,10 @@ const { readIconFile } = useIconUpload();
 
 const searchRef = ref<HTMLInputElement | null>(null);
 const uploadRef = ref<HTMLInputElement | null>(null);
-const mode = ref<"mdi" | "favicon" | "image">("mdi");
+const mode = ref<"mdi" | "favicon" | "image" | "text">("mdi");
+// ワークスペースの「文字」を編集するときだけ渡される。
+const letterName = ref<string | null>(null);
+const letters = ref("");
 const searchQuery = ref("");
 const faviconUrl = ref("");
 // mdi-xxx（グリッド選択）とdata:image/...（アップロード）はモードで排他なので別状態にする。
@@ -147,6 +170,13 @@ function updatePreview() {
       previewHtml.value = "";
       canSubmit.value = false;
     }
+    return;
+  }
+  if (mode.value === "text") {
+    const text = sanitizeLetters(letters.value);
+    previewHtml.value = text
+      ? renderIconStr(displayIcon(text, letterName.value || ""), selectedColor.value, 24) : "";
+    canSubmit.value = !!text;
     return;
   }
   if (uploadedIcon.value) {
@@ -209,6 +239,15 @@ function submit() {
     if (looksLikeUrl(raw)) popView!({ icon: `favicon:${extractDomain(raw)}`, color: "" });
     return;
   }
+  if (mode.value === "text") {
+    const text = sanitizeLetters(letters.value);
+    if (!text) return;
+    // 頭文字のままなら指定なしに戻す（名前の変更に追従させる）。
+    const isInitials = text === initialsForName(letterName.value || "");
+    const icon = isInitials ? "" : `${TEXT_ICON_PREFIX}${text}`;
+    popView!({ icon, color: selectedColor.value });
+    return;
+  }
   if (uploadedIcon.value) popView!({ icon: uploadedIcon.value, color: "" });
 }
 
@@ -218,8 +257,13 @@ onMounted(() => {
   selectedColor.value = currentColor;
   searchQuery.value = "";
   faviconUrl.value = "";
+  letterName.value = viewState!.value?.letterName ?? null;
+  letters.value = initialsForName(letterName.value || "");
 
-  if (currentIcon && currentIcon.startsWith("favicon:")) {
+  if (letterName.value !== null) {
+    mode.value = "text";
+    if (currentIcon?.startsWith(TEXT_ICON_PREFIX)) letters.value = currentIcon.slice(TEXT_ICON_PREFIX.length);
+  } else if (currentIcon && currentIcon.startsWith("favicon:")) {
     // favicon:domain から編集を再開できるようURL欄へ復元し、Favicon URLモードを選ぶ。
     mode.value = "favicon";
     faviconUrl.value = `https://${currentIcon.slice("favicon:".length)}`;

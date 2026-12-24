@@ -105,19 +105,19 @@ async fn workspace_summary(ws_id: &str, config: &Value) -> Value {
     } else {
         raw_path.to_string()
     };
+    let name = crate::config::workspace_display_name(config.get("name"), ws_id);
     let mut info = json!({
         "id": ws_id,
-        "name": crate::config::workspace_display_name(config.get("name"), ws_id),
+        "name": name,
         "path": path_str,
         "is_git_repo": is_git,
         "has_compose_file": has_compose_file,
         "branch": branch,
-        "icon": crate::git_utils::workspace_icon_or_default(config.get("icon")),
-        "icon_color": config.get("icon_color").and_then(Value::as_str).unwrap_or(""),
         "sidebar_hidden": config.get("sidebar_hidden").and_then(Value::as_bool).unwrap_or(false),
         "group_id": config.get("group_id").and_then(Value::as_str).filter(|s| !s.is_empty()),
         "exists": is_dir,
     });
+    crate::git_utils::insert_workspace_icon_fields(&mut info, config, name);
     if let Some(url) = github_url {
         info["github_url"] = json!(url);
     }
@@ -234,6 +234,10 @@ pub struct UpdateConfigRequest {
     #[serde(default)]
     icon: String,
     #[serde(default)]
+    icon_text: Option<String>,
+    #[serde(default)]
+    icon_letters: Option<bool>,
+    #[serde(default)]
     icon_color: String,
     #[serde(default)]
     group_id: Option<String>,
@@ -335,8 +339,18 @@ pub async fn update_workspace_config(
             .cloned()
             .ok_or_else(|| bad_request(format!("Workspace '{name}' not found")))?;
 
-        config.insert("icon".to_string(), json!(icon));
+        // 表示用の値がそのまま送られてきても、保存済みのアイコンは変えない。
+        if !crate::git_utils::is_display_only_icon(&icon) {
+            config.insert("icon".to_string(), json!(icon));
+        }
         config.insert("icon_color".to_string(), json!(icon_color));
+        if let Some(icon_text) = body.icon_text.as_deref() {
+            let icon_text = crate::git_utils::sanitize_workspace_icon_text(icon_text);
+            config.insert("icon_text".to_string(), json!(icon_text));
+        }
+        if let Some(icon_letters) = body.icon_letters {
+            config.insert("icon_letters".to_string(), json!(icon_letters));
+        }
         config.insert("group_id".to_string(), group_id);
         if let Some(sidebar_hidden) = body.sidebar_hidden {
             config.insert("sidebar_hidden".to_string(), json!(sidebar_hidden));
@@ -364,6 +378,10 @@ pub struct AddWorkspaceRequest {
     icon: Option<String>,
     #[serde(default)]
     icon_color: Option<String>,
+    #[serde(default)]
+    icon_text: Option<String>,
+    #[serde(default)]
+    icon_letters: bool,
     #[serde(default)]
     group_id: Option<String>,
     /// 存在しないディレクトリを作ってから登録する。ホームディレクトリの配下に限る。
@@ -457,6 +475,15 @@ pub async fn create_workspace(
     }
     if let Some(icon_color) = body.icon_color.as_deref().filter(|s| !s.is_empty()) {
         config.insert("icon_color".to_string(), json!(icon_color));
+    }
+    if let Some(icon_text) = body.icon_text.as_deref() {
+        let icon_text = crate::git_utils::sanitize_workspace_icon_text(icon_text);
+        if !icon_text.is_empty() {
+            config.insert("icon_text".to_string(), json!(icon_text));
+        }
+    }
+    if body.icon_letters {
+        config.insert("icon_letters".to_string(), json!(true));
     }
     if let Some(group_id) = body.group_id.as_deref().filter(|s| !s.is_empty()) {
         config.insert("group_id".to_string(), json!(group_id));
