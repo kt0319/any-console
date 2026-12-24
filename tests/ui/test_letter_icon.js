@@ -45,7 +45,9 @@ describe("文字のアイコン", () => {
     const html = renderIconStr("job-auto:claude", "", 18);
     expect(html).toContain(">CL</span>");
     expect(html).toContain("letter-icon-job");
-    expect(html).toContain("border:1.5px solid currentColor");
+    const paint = `color-mix(in srgb, ${letterBackground("claude")} 65%, var(--text-primary))`;
+    expect(html).toContain(`border:1.5px solid ${paint}`);
+    expect(html).toContain(`color:${paint}`);
     expect(html).not.toContain("background:");
     expect(renderIconStr("job-text:Zz:claude", "#1e88e5", 18)).toContain("color:#1e88e5");
   });

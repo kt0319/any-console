@@ -36,10 +36,11 @@ function renderLetterIcon(letters: string, seed: string, color: string | null | 
   return `<span class="favicon-icon letter-icon" style="${styles.join(";")}">${letters}</span>`;
 }
 
-// ジョブは塗らない丸。色の指定が無ければ、周りの文字色に合わせる。
-function renderJobLetterIcon(letters: string, color: string | null | undefined, size: number): string {
+// ジョブは塗らない丸。自動の色は、背景に直接描いても読めるように文字色へ寄せる。
+function renderJobLetterIcon(letters: string, seed: string, color: string | null | undefined, size: number): string {
   if (!letters) return "";
-  const paint = color && HEX_COLOR_RE.test(color) ? color : "currentColor";
+  const paint = color && HEX_COLOR_RE.test(color)
+    ? color : `color-mix(in srgb, ${letterBackground(seed)} 65%, var(--text-primary))`;
   const styles = [
     `width:${size}px`, `height:${size}px`, `font-size:${Math.round(size * 0.45)}px`,
     `border:1.5px solid ${paint}`, `color:${paint}`,
@@ -60,7 +61,7 @@ export function renderIconStr(icon: string | null | undefined, color?: string | 
   if (lettered) {
     const { isJob, isText, text, name } = lettered;
     const letters = isText ? sanitizeLetters(text) : initialsForName(name);
-    if (isJob) return renderJobLetterIcon(letters, color, safeSize);
+    if (isJob) return renderJobLetterIcon(letters, name || letters, color, safeSize);
     return renderLetterIcon(letters, name || letters, color, safeSize);
   }
   if (icon.startsWith("data:image/")) {
