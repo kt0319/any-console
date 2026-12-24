@@ -192,13 +192,18 @@ pub fn job_entry_to_dict(name: &str, entry: &Value, is_common: Option<bool>) -> 
     let mut out = json!({
         "label": s("label", name),
         "command": s("command", ""),
-        "icon": s("icon", ""),
-        "icon_color": s("icon_color", ""),
         "confirm": b("confirm", true),
         "detached": b("detached", false),
         "default": b("default", false),
         "notify_phrase": s("notify_phrase", ""),
     });
+    let label = s("label", name);
+    crate::git_utils::insert_icon_fields(
+        &mut out,
+        entry,
+        &label,
+        crate::git_utils::JOB_ICON_KIND_PREFIX,
+    );
     if let Some(c) = is_common {
         out["common"] = json!(c);
     }
@@ -249,6 +254,10 @@ pub struct JobRequest {
     pub icon: String,
     #[serde(default)]
     pub icon_color: String,
+    #[serde(default)]
+    pub icon_text: String,
+    #[serde(default)]
+    pub icon_letters: bool,
     #[serde(default = "default_true")]
     pub confirm: bool,
     #[serde(default)]
@@ -335,6 +344,13 @@ async fn build_job_entry(
     }
     if !icon_color.is_empty() {
         entry.insert("icon_color".to_string(), json!(icon_color));
+    }
+    let icon_text = crate::git_utils::sanitize_workspace_icon_text(&body.icon_text);
+    if !icon_text.is_empty() {
+        entry.insert("icon_text".to_string(), json!(icon_text));
+    }
+    if body.icon_letters {
+        entry.insert("icon_letters".to_string(), json!(true));
     }
     if !body.confirm {
         entry.insert("confirm".to_string(), json!(false));

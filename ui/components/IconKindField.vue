@@ -1,15 +1,15 @@
 <template>
-  <div class="ws-icon-field">
-    <div class="ws-icon-field-modes" role="radiogroup" :aria-label="t('workspaceIcon.label')">
-      <label v-for="option in MODES" :key="option" class="ws-icon-field-mode">
+  <div class="icon-kind-field">
+    <div class="icon-kind-field-modes" role="radiogroup" :aria-label="t('iconKind.label')">
+      <label v-for="option in MODES" :key="option" class="icon-kind-field-mode">
         <input type="radio" :name="groupName" :value="option" :checked="mode === option" @change="onModeChange(option)" />
-        {{ t(option === "letters" ? "workspaceIcon.letters" : "workspaceIcon.icon") }}
+        {{ t(option === "letters" ? "iconKind.letters" : "iconKind.icon") }}
       </label>
     </div>
     <button type="button" class="icon-select-btn" @click="emit('pick', mode)">
       <span class="icon-select-preview">
         <span v-html="renderIconStr(preview, color, 18)"></span>
-        <span class="icon-select-label">{{ t(mode === "letters" ? "workspaceIcon.editLetters" : "workspaceIcon.editIcon") }}</span>
+        <span class="icon-select-label">{{ t(mode === "letters" ? "iconKind.editLetters" : "iconKind.editIcon") }}</span>
       </span>
     </button>
   </div>
@@ -29,6 +29,7 @@ const props = defineProps({
   letters: { type: Boolean, default: false },
   color: { type: String, default: "" },
   name: { type: String, default: "" },
+  job: { type: Boolean, default: false },
 });
 
 const emit = defineEmits<{
@@ -48,7 +49,7 @@ function onModeChange(next: WorkspaceIconKind) {
 </script>
 
 <style scoped>
-.ws-icon-field {
+.icon-kind-field {
   display: flex;
   flex: 1;
   min-width: 0;
@@ -56,12 +57,12 @@ function onModeChange(next: WorkspaceIconKind) {
   gap: 8px;
 }
 
-.ws-icon-field-modes {
+.icon-kind-field-modes {
   display: flex;
   gap: 16px;
 }
 
-.ws-icon-field-mode {
+.icon-kind-field-mode {
   display: flex;
   align-items: center;
   gap: 6px;

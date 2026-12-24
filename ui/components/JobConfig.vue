@@ -14,12 +14,16 @@
       </div>
       <div class="ws-settings-row">
         <span class="ws-settings-label">{{ t("jobConfig.icon") }}</span>
-        <button type="button" class="icon-select-btn" @click="openIconPicker">
-          <span class="icon-select-preview">
-            <span v-html="renderIconStr(form.icon || 'mdi-play', form.icon_color, 18)"></span>
-            <span class="icon-select-label">{{ form.icon || t('jobConfig.default') }}</span>
-          </span>
-        </button>
+        <IconKindField
+          job
+          :icon="form.icon"
+          :text="form.icon_text"
+          :letters="form.icon_letters"
+          :color="form.icon_color"
+          :name="form.label.trim()"
+          @pick="openIconPicker"
+          @change="form.icon_letters = $event"
+        />
       </div>
       <div class="ws-settings-row ws-settings-row-stack">
         <span class="ws-settings-label">{{ t("jobConfig.command") }}</span>
@@ -69,7 +73,8 @@ import { useConfirm } from "../composables/useConfirm.ts";
 import { useToast } from "../composables/useToast.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { confirmIrreversible } from "../utils/confirm-irreversible.ts";
-import { renderIconStr } from "../utils/render-icon.ts";
+import IconKindField from "./IconKindField.vue";
+import { TEXT_ICON_PREFIX, type WorkspaceIconKind } from "../utils/letter-icon.ts";
 import { EP_COMMON_JOBS, workspaceApiPath } from "../utils/endpoints.ts";
 
 // useModalView の各値は inject（default null はテスト用）。実行時は常に
@@ -99,8 +104,6 @@ const scopeSelection = computed({
 });
 const initialForm = viewState.value.initialForm;
 
-const DEFAULT_JOB_ICON = "mdi-play-circle-outline";
-
 const NOTIFY_EXAMPLES = ["Do you want to proceed?", "esc to interrupt", "Press Enter", "1. Yes"];
 
 const isNew = !jobEntry;
@@ -112,7 +115,9 @@ const form = ref(
       ? {
           label: jobEntry.job.label || "",
           command: jobEntry.job.command || "",
-          icon: jobEntry.job.icon || DEFAULT_JOB_ICON,
+          icon: jobEntry.job.icon_image || "",
+          icon_text: jobEntry.job.icon_text || "",
+          icon_letters: !!jobEntry.job.icon_letters,
           icon_color: jobEntry.job.icon_color || "",
           confirm: jobEntry.job.confirm !== false,
           detached: !!jobEntry.job.detached,
@@ -122,7 +127,9 @@ const form = ref(
       : {
           label: "",
           command: "",
-          icon: DEFAULT_JOB_ICON,
+          icon: "",
+          icon_text: "",
+          icon_letters: true,
           icon_color: "",
           confirm: false,
           detached: false,
@@ -134,20 +141,26 @@ const form = ref(
 const saving = ref(false);
 const formError = ref("");
 
-function openIconPicker() {
+function openIconPicker(kind: WorkspaceIconKind) {
+  const current = form.value;
+  const letters = current.icon_text ? `${TEXT_ICON_PREFIX}${current.icon_text}` : "";
   pushView("IconPicker", {
-    currentIcon: form.value.icon,
-    currentColor: form.value.icon_color,
+    currentIcon: kind === "letters" ? letters : current.icon,
+    currentColor: current.icon_color,
+    letterName: kind === "letters" ? current.label.trim() : null,
+    job: true,
     onReturn: (result: { icon: string, color: string }, parentEntry?: { state: Record<string, any> }) => {
-      if (parentEntry) {
-        parentEntry.state.initialForm = {
-          ...form.value,
-          icon: result.icon,
-          icon_color: result.color,
-        };
-      }
+      if (parentEntry) parentEntry.state.initialForm = applyPick(current, kind, result);
     },
   });
+}
+
+function applyPick(current: Record<string, any>, kind: WorkspaceIconKind, { icon, color }: { icon: string, color: string }) {
+  if (kind === "letters") {
+    return { ...current, icon_text: icon.slice(TEXT_ICON_PREFIX.length), icon_letters: true, icon_color: color };
+  }
+  // 色は文字と共通。色を持たない画像・favicon では、今の色を残す。
+  return { ...current, icon, icon_letters: !icon, icon_color: icon.startsWith("mdi-") ? color : current.icon_color };
 }
 
 onMounted(() => {
@@ -165,7 +178,9 @@ async function saveJob() {
     const body = {
       label: f.label.trim(),
       command: f.command.trim(),
-      icon: f.icon.trim() || DEFAULT_JOB_ICON,
+      icon: f.icon.trim(),
+      icon_text: f.icon_text,
+      icon_letters: f.icon_letters,
       icon_color: f.icon_color.trim(),
       confirm: f.confirm,
       detached: f.detached,

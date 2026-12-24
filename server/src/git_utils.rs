@@ -20,10 +20,14 @@ pub const GIT_LONG_TIMEOUT_SEC: f64 = 60.0;
 pub const BACKGROUND_FETCH_TIMEOUT_SEC: f64 = 15.0;
 const WORKSPACE_ICON_TEXT_MAX_CHARS: usize = 2;
 
-/// UI が描く表示用の値は、名前の頭文字の `auto:<name>` と指定の文字の `text:<文字>:<name>`。どちらも config には保存しない。
+/// UI が描く表示用の値は、名前の頭文字の `auto:<name>` と指定の文字の `text:<文字>:<name>`。
+/// ジョブは描き方が違うので `job-` を付ける。どれも config には保存しない。
 pub fn is_display_only_icon(icon: &str) -> bool {
+    let icon = icon.strip_prefix(JOB_ICON_KIND_PREFIX).unwrap_or(icon);
     icon.starts_with("auto:") || icon.starts_with("text:")
 }
+
+pub const JOB_ICON_KIND_PREFIX: &str = "job-";
 
 pub fn sanitize_workspace_icon_text(text: &str) -> String {
     text.chars()
@@ -35,6 +39,10 @@ pub fn sanitize_workspace_icon_text(text: &str) -> String {
 /// 一覧のエントリに、表示する `icon` と、保存されている両方の値を足す。
 /// 「文字」を選んでいるか、アイコンが未設定なら文字で表示する。
 pub fn insert_workspace_icon_fields(info: &mut Value, config: &Value, name: &str) {
+    insert_icon_fields(info, config, name, "");
+}
+
+pub fn insert_icon_fields(info: &mut Value, config: &Value, name: &str, kind_prefix: &str) {
     let s = |key: &str| config.get(key).and_then(Value::as_str).unwrap_or("");
     let image = s("icon");
     let text = sanitize_workspace_icon_text(s("icon_text"));
@@ -45,8 +53,8 @@ pub fn insert_workspace_icon_fields(info: &mut Value, config: &Value, name: &str
             .unwrap_or(false);
     info["icon"] = Value::String(match (letters, text.is_empty()) {
         (false, _) => image.to_string(),
-        (true, true) => format!("auto:{name}"),
-        (true, false) => format!("text:{text}:{name}"),
+        (true, true) => format!("{kind_prefix}auto:{name}"),
+        (true, false) => format!("{kind_prefix}text:{text}:{name}"),
     });
     info["icon_image"] = Value::String(image.to_string());
     info["icon_text"] = Value::String(text);

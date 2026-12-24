@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
-import WorkspaceIconField from "../../../ui/components/WorkspaceIconField.vue";
+import IconKindField from "../../../ui/components/IconKindField.vue";
 
-const mountField = (props) => mount(WorkspaceIconField, { props: { name: "any-console", ...props } });
+const mountField = (props) => mount(IconKindField, { props: { name: "any-console", ...props } });
 const radio = (wrapper, value) => wrapper.find(`input[value="${value}"]`);
 
-describe("WorkspaceIconField", () => {
+describe("IconKindField", () => {
   it("「文字」を選んでいるか未設定なら文字、ほかは「アイコン」を選んだ状態にする", () => {
     expect(radio(mountField({ icon: "" }), "letters").element.checked).toBe(true);
     expect(radio(mountField({ icon: "mdi-api", letters: true }), "letters").element.checked).toBe(true);

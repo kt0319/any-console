@@ -41,6 +41,15 @@ describe("文字のアイコン", () => {
     expect(html).toContain("background:#1e88e5");
   });
 
+  it("ジョブは塗らない丸で描き、色の指定が無ければ文字色に合わせる", () => {
+    const html = renderIconStr("job-auto:claude", "", 18);
+    expect(html).toContain(">CL</span>");
+    expect(html).toContain("letter-icon-job");
+    expect(html).toContain("border:1.5px solid currentColor");
+    expect(html).not.toContain("background:");
+    expect(renderIconStr("job-text:Zz:claude", "#1e88e5", 18)).toContain("color:#1e88e5");
+  });
+
   it("タグは出力に混ざらず、描ける文字が無ければ空", () => {
     expect(renderIconStr('text:"><img', "")).toContain(">im</span>");
     expect(renderIconStr("auto:<>", "")).toBe("");

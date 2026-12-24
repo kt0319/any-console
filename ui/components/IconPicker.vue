@@ -75,6 +75,7 @@
         type="text"
         class="form-input"
         :maxlength="LETTER_ICON_MAX_CHARS"
+        :placeholder="initials"
         :aria-label="t('iconPicker.modeText')"
         autocomplete="off"
         @input="updatePreview"
@@ -100,7 +101,7 @@
 
     <div class="icon-picker-footer">
       <span class="icon-picker-footer-preview" v-html="previewHtml"></span>
-      <button type="button" class="icon-picker-clear-btn" @click="clearAndClose">{{ t("iconPicker.clear") }}</button>
+      <button v-if="mode !== 'text'" type="button" class="icon-picker-clear-btn" @click="clearAndClose">{{ t("iconPicker.clear") }}</button>
       <button
         type="button"
         class="primary icon-picker-select-btn"
@@ -135,9 +136,13 @@ const { readIconFile } = useIconUpload();
 const searchRef = ref<HTMLInputElement | null>(null);
 const uploadRef = ref<HTMLInputElement | null>(null);
 const mode = ref<"mdi" | "favicon" | "image" | "text">("mdi");
-// ワークスペースの「文字」を編集するときだけ渡される。
+// 「文字」を編集するときだけ渡される。
+const isJob = ref(false);
 const letterName = ref<string | null>(null);
 const letters = ref("");
+const initials = computed(() => initialsForName(letterName.value || ""));
+// 空欄は指定なし（頭文字）。記号だけの入力は、描ける文字が無いので選べない。
+const chosenLetters = computed(() => (letters.value.trim() ? sanitizeLetters(letters.value) : initials.value));
 const searchQuery = ref("");
 const faviconUrl = ref("");
 // mdi-xxx（グリッド選択）とdata:image/...（アップロード）はモードで排他なので別状態にする。
@@ -173,9 +178,9 @@ function updatePreview() {
     return;
   }
   if (mode.value === "text") {
-    const text = sanitizeLetters(letters.value);
+    const text = chosenLetters.value;
     previewHtml.value = text
-      ? renderIconStr(displayIcon(text, letterName.value || ""), selectedColor.value, 24) : "";
+      ? renderIconStr(displayIcon(text, letterName.value || "", isJob.value), selectedColor.value, 24) : "";
     canSubmit.value = !!text;
     return;
   }
@@ -240,11 +245,10 @@ function submit() {
     return;
   }
   if (mode.value === "text") {
-    const text = sanitizeLetters(letters.value);
+    const text = chosenLetters.value;
     if (!text) return;
     // 頭文字のままなら指定なしに戻す（名前の変更に追従させる）。
-    const isInitials = text === initialsForName(letterName.value || "");
-    const icon = isInitials ? "" : `${TEXT_ICON_PREFIX}${text}`;
+    const icon = text === initials.value ? "" : `${TEXT_ICON_PREFIX}${text}`;
     popView!({ icon, color: selectedColor.value });
     return;
   }
@@ -258,7 +262,8 @@ onMounted(() => {
   searchQuery.value = "";
   faviconUrl.value = "";
   letterName.value = viewState!.value?.letterName ?? null;
-  letters.value = initialsForName(letterName.value || "");
+  isJob.value = !!viewState!.value?.job;
+  letters.value = "";
 
   if (letterName.value !== null) {
     mode.value = "text";

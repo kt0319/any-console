@@ -476,7 +476,6 @@ const ja: Record<MessageKey, string> = {
   "jobConfig.commandRequired": "コマンドを入力してください",
   "jobConfig.commonJob": "（共通のジョブ）",
   "jobConfig.confirmDialog": "確認ダイアログを出す",
-  "jobConfig.default": "デフォルト",
   "jobConfig.defaultJob": "デフォルトジョブ",
   "jobConfig.defaultJobHint": "Open Session でワークスペースをタップすると、そこで、このジョブが実行されます。デフォルトにできるジョブは、1つだけです。",
   "jobConfig.delete": "ジョブを削除",
@@ -967,11 +966,11 @@ const ja: Record<MessageKey, string> = {
   "error.workspace.directoryNotFound": "ディレクトリが存在しません: {path}",
   "error.workspace.nameTaken": "「{name}」は登録済みです",
   "error.workspace.pathRequired": "パスを入力してください",
-  "workspaceIcon.label": "アイコン",
-  "workspaceIcon.letters": "文字",
-  "workspaceIcon.icon": "アイコン",
-  "workspaceIcon.editLetters": "文字と色を変える",
-  "workspaceIcon.editIcon": "アイコンを変える",
+  "iconKind.label": "アイコン",
+  "iconKind.letters": "文字",
+  "iconKind.icon": "アイコン",
+  "iconKind.editLetters": "文字と色を変える",
+  "iconKind.editIcon": "アイコンを変える",
 };
 
 export default ja;

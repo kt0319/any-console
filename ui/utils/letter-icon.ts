@@ -1,27 +1,30 @@
-// `auto:<名前>` と `text:<文字>:<名前>` は表示用の値で、保存しない。
+// `auto:<名前>` と `text:<文字>:<名前>` は表示用の値で、保存しない。ジョブは `job-` を付け、丸い枠だけで描く。
 export const TEXT_ICON_PREFIX = "text:";
 export const LETTER_ICON_MAX_CHARS = 2;
 
 export type WorkspaceIconKind = "letters" | "icon";
 
-const DISPLAY_ICON_RE = /^(auto|text):(.*)$/s;
+const DISPLAY_ICON_RE = /^(job-)?(auto|text):(.*)$/s;
 
-export function displayIcon(text: string, name: string): string {
-  return text ? `text:${text}:${name}` : `auto:${name}`;
+export function displayIcon(text: string, name: string, job = false): string {
+  const prefix = job ? "job-" : "";
+  return text ? `${prefix}text:${text}:${name}` : `${prefix}auto:${name}`;
 }
 
 export function parseDisplayIcon(icon: string) {
   const match = DISPLAY_ICON_RE.exec(icon);
   if (!match) return null;
-  const [, kind, rest] = match;
+  const [, job, kind, rest] = match;
   const [text, ...name] = kind === "text" ? rest.split(":") : ["", rest];
-  return { isText: kind === "text", text, name: name.join(":") };
+  return { isJob: !!job, isText: kind === "text", text, name: name.join(":") };
 }
 
 export function effectiveWorkspaceIcon(
-  { icon, text, letters, name }: { icon: string, text: string, letters: boolean, name: string },
+  { icon, text, letters, name, job = false }: {
+    icon: string, text: string, letters: boolean, name: string, job?: boolean,
+  },
 ): string {
-  return !letters && icon ? icon : displayIcon(text, name);
+  return !letters && icon ? icon : displayIcon(text, name, job);
 }
 
 const AUTO_BACKGROUNDS = [

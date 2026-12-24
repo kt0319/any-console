@@ -31,4 +31,17 @@ describe("IconPicker の文字", () => {
     await select();
     expect(popView).toHaveBeenCalledWith({ icon: "text:Zz", color: "#1e88e5" });
   });
+
+  it("欄を空にして選ぶと頭文字に戻り、色は指定したまま残る", async () => {
+    const { wrapper, popView, select } = await mountPicker("text:Zz", "#1e88e5");
+    await wrapper.find("input.form-input").setValue("");
+    await select();
+    expect(popView).toHaveBeenCalledWith({ icon: "", color: "#1e88e5" });
+  });
+
+  it("頭文字は薄い文字で示し、クリアは出さない", async () => {
+    const { wrapper } = await mountPicker();
+    expect(wrapper.find("input.form-input").attributes("placeholder")).toBe("AC");
+    expect(wrapper.find(".icon-picker-clear-btn").exists()).toBe(false);
+  });
 });

@@ -6,7 +6,7 @@
       </div>
       <div class="ws-settings-row">
         <span class="ws-settings-label">{{ t("workspaceEdit.icon") }}</span>
-        <WorkspaceIconField
+        <IconKindField
           :icon="editIcon"
           :text="editIconText"
           :letters="editIconLetters"
@@ -60,7 +60,7 @@ import { useToast } from "../composables/useToast.ts";
 import { useConfirm } from "../composables/useConfirm.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
-import WorkspaceIconField from "./WorkspaceIconField.vue";
+import IconKindField from "./IconKindField.vue";
 import { TEXT_ICON_PREFIX, type WorkspaceIconKind } from "../utils/letter-icon.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { EP_WORKSPACES } from "../utils/endpoints.ts";

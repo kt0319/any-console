@@ -172,6 +172,11 @@ fn validate_job_config(data: &Value) -> Result<Value, String> {
         s("label"),
         s("icon"),
         s("icon_color"),
+        s("icon_text"),
+        FieldSpec {
+            key: "icon_letters",
+            kind: FieldKind::Bool,
+        },
         FieldSpec {
             key: "confirm",
             kind: FieldKind::Bool,

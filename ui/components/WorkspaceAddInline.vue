@@ -31,7 +31,7 @@
     </div>
     <div class="ws-settings-row">
       <span class="ws-settings-label">{{ t("workspaceAdd.icon") }}</span>
-      <WorkspaceIconField
+      <IconKindField
         :icon="addIcon"
         :text="addIconText"
         :letters="addIconLetters"
@@ -66,7 +66,7 @@ import { useDirectorySuggest } from "../composables/useDirectorySuggest.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import WorkspaceGroupField from "./WorkspaceGroupField.vue";
 import { useWorkspaceStore } from "../stores/workspace.ts";
-import WorkspaceIconField from "./WorkspaceIconField.vue";
+import IconKindField from "./IconKindField.vue";
 import { TEXT_ICON_PREFIX, type WorkspaceIconKind } from "../utils/letter-icon.ts";
 import { EP_WORKSPACES } from "../utils/endpoints.ts";
 import { runUnlessComposing } from "../utils/keyboard-event.ts";

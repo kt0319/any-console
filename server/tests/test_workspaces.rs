@@ -691,3 +691,29 @@ async fn icon_and_letters_are_both_kept_while_switching() {
     assert_eq!(ws["icon"], "mdi-api");
     assert_eq!(ws["icon_text"], "Zz");
 }
+
+#[tokio::test]
+async fn job_icon_and_letters_are_both_kept() {
+    let front = spawn_front().await;
+    let body = json!({"label": "claude", "command": "claude", "icon": "mdi-api", "icon_text": "Zz", "icon_letters": true});
+    let res = send_json(
+        &front,
+        reqwest::Method::POST,
+        "/workspaces/repo/jobs",
+        &body,
+    )
+    .await;
+    assert!(res.status().is_success(), "{}", res.status());
+
+    let jobs = get_json(&front, "/workspaces/repo/jobs").await;
+    let job = jobs
+        .as_object()
+        .unwrap()
+        .values()
+        .find(|j| j["label"] == "claude")
+        .unwrap()
+        .clone();
+    assert_eq!(job["icon"], "job-text:Zz:claude");
+    assert_eq!(job["icon_image"], "mdi-api");
+    assert_eq!(job["icon_letters"], true);
+}

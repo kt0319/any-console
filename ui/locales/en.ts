@@ -473,7 +473,6 @@ const en = {
   "jobConfig.commandRequired": "Please enter a command",
   "jobConfig.commonJob": "(Common job)",
   "jobConfig.confirmDialog": "Confirm dialog",
-  "jobConfig.default": "Default",
   "jobConfig.defaultJob": "Default job",
   "jobConfig.defaultJobHint": "Tapping a workspace in Open Session runs this job there. Only one job can be the default.",
   "jobConfig.delete": "Delete Job",
@@ -964,11 +963,11 @@ const en = {
   "error.workspace.directoryNotFound": "Directory does not exist: {path}",
   "error.workspace.nameTaken": "'{name}' is already registered",
   "error.workspace.pathRequired": "Path is required",
-  "workspaceIcon.label": "Icon",
-  "workspaceIcon.letters": "Letters",
-  "workspaceIcon.icon": "Icon",
-  "workspaceIcon.editLetters": "Edit letters and color",
-  "workspaceIcon.editIcon": "Change icon",
+  "iconKind.label": "Icon",
+  "iconKind.letters": "Letters",
+  "iconKind.icon": "Icon",
+  "iconKind.editLetters": "Edit letters and color",
+  "iconKind.editIcon": "Change icon",
 } satisfies Record<string, string>;
 
 export default en;

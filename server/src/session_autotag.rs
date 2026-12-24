@@ -78,7 +78,9 @@ async fn apply_job_tag(
         .filter(|s| !s.is_empty())
         .unwrap_or(&pattern.name)
         .to_string();
-    let icon = entry
+    let shown = entry.map(|e| crate::jobs_common::job_entry_to_dict(&pattern.name, e, None));
+    let icon = shown
+        .as_ref()
         .and_then(|e| e.get("icon"))
         .and_then(Value::as_str)
         .unwrap_or("");
