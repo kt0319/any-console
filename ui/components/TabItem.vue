@@ -329,9 +329,10 @@ function onLabelExpanded(e: TransitionEvent) {
   transition: grid-template-columns 0.25s ease, opacity 0.2s ease, margin-left 0.25s ease;
 }
 
-/* ×のボタン内の空きの分、右へ寄せて左右の見た目の余白をそろえる */
+/* ×のボタン内の空きの分、右へ寄せて左右の見た目の余白をそろえる。
+   上下は、タブバーが44pxより高くならないようにする（タブを隠すサイドバー表示中と高さがずれる） */
 .tab-btn.tab-narrow .tab-close {
-  margin-right: -4px;
+  margin: -4px -4px -4px 0;
 }
 
 .tab-btn.tab-narrow .tab-label {
