@@ -5,6 +5,154 @@ All notable changes to this project will be documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.0](https://github.com/kt0319/any-console/compare/v0.25.0...v0.26.0) (2026-12-24)
+
+
+### Features
+
+* .env に司令塔のトークンを持つワークスペースに、Manager バッジを表示する ([1609cb8](https://github.com/kt0319/any-console/commit/1609cb897f71f9f32abc7c96249fb625305b7a64))
+* Add Workspace で存在しないディレクトリを作って登録し、作成したことをトーストで知らせる ([a310545](https://github.com/kt0319/any-console/commit/a3105456384aa60bd1aa9f91b0562d47f7c6bf4b))
+* Dispatch の実行・一覧とジョブの編集を多言語に対応させ、日本語の翻訳を追加する ([07a9d77](https://github.com/kt0319/any-console/commit/07a9d77199fd6d8759817504cb76407fb4063a59))
+* Open Session・タブ・Git・ログイン・認証とトークンの設定を多言語に対応させ、日本語の翻訳を追加する ([09ac323](https://github.com/kt0319/any-console/commit/09ac323420dd9ae45027d0b08a58316fc442fbd8))
+* orchestrator トークンの回数制限と期限をなくし、Tokens の発行フォームを Scope 先頭の構成にする ([dba7ce0](https://github.com/kt0319/any-console/commit/dba7ce0056350c4684d2ea89f76023d6a1ac5909))
+* orchestrator トークンの範囲内のワークスペースを、セッションが無くてもサイドバーに薄い行で出す ([40081e5](https://github.com/kt0319/any-console/commit/40081e5d14731a15860e68395609b61191ab56ad))
+* remote スコープを orchestrator スコープに置き換え、起動・状態取得・キー送信をワークスペース範囲つきにする ([7a52824](https://github.com/kt0319/any-console/commit/7a5282485aeed8e09956f465ec92fd63ee8cabb0))
+* Shift の下フリックを再読み込みに戻し、サークルキーパッドの四隅の名前を翻訳する ([155ef9e](https://github.com/kt0319/any-console/commit/155ef9e89db71a9ceb1a763c99671e85c9ebb5ff))
+* Tokens の発行フォームを用途のラジオ選択にし、ワークスペースを複数選択ダイアログで指定できるようにする ([cde1714](https://github.com/kt0319/any-console/commit/cde1714b86b7e3352c2bd165de47e8be322aca9d))
+* Tokens 画面の Manage workspaces を Set up にし、トークンを作業ディレクトリの .env へ保存する ([b9381bf](https://github.com/kt0319/any-console/commit/b9381bf1c3a59203a24259a58cbf160c16475c07))
+* working のアニメーションの帯を、タブとサイドバーで同じ形のなだらかな帯にそろえる ([b0ca2cf](https://github.com/kt0319/any-console/commit/b0ca2cff80d9e78ccbb6a05835839bdbae84c8a7))
+* エージェントが作った worktree でも作成元に Worktree created のピークを出す ([8f677c2](https://github.com/kt0319/any-console/commit/8f677c20d632c06f94baa560f9bf695a82ca2960))
+* キーボードバーの Esc と Shift を入れ替え、Shift の上を Caps Lock、Esc の上を Alt にする ([116de7c](https://github.com/kt0319/any-console/commit/116de7c8bf34d2f4bebc1cb96a99cb8882e58022))
+* キーボードバーの入力欄に貼り付け / クリアボタンを追加する ([67a85b7](https://github.com/kt0319/any-console/commit/67a85b79980a10970babee2d4d2ddf380e700a35))
+* キーボードバーの貼り付けボタンで、クリップボードの画像もターミナルへ送れるようにする ([94c9ac2](https://github.com/kt0319/any-console/commit/94c9ac218915f383381bad43fc4bcb4e66034048))
+* サークルキーパッドに、2本目の指を置いている間だけ切り替わる Shift 層を足す ([7c0f374](https://github.com/kt0319/any-console/commit/7c0f3744c707db52dc5bac588e0a75d27d0aa43f))
+* サークルキーパッドの Shift 層に割り当てがなければ、切り替えない ([f72b6c0](https://github.com/kt0319/any-console/commit/f72b6c08357e44c5430efa3ff3023fd5f7156461))
+* サークルキーパッドの Shift 層の既定値を、B C Del 3 2 1 BS A にする ([a533198](https://github.com/kt0319/any-console/commit/a53319842f1dc891fd5bafbe5e66438444f61b53))
+* サークルキーパッドの Shift 層を、2本目の指のタップで切り替える方式に変える ([9d98c75](https://github.com/kt0319/any-console/commit/9d98c7540c521649702c8b81c064385114742bd2))
+* サークルキーパッドの方向キーごとに、加速するキーリピートを設定できるようにする ([5f9856f](https://github.com/kt0319/any-console/commit/5f9856fae3189733c642814d1c86366dd73ee308))
+* サークルキーパッドを2本指で出したら、Shift 層で開く ([c7d73b0](https://github.com/kt0319/any-console/commit/c7d73b07d2630d0e207cde62ec56c5c2e221e4eb))
+* サイドバーに出すかをワークスペースの編集画面で選び、サーバーに保存する ([fc2030b](https://github.com/kt0319/any-console/commit/fc2030bee9c3f4e008894514dafc76ef34af8d73))
+* サイドバーの「セッションを開く」を、非活性ワークスペースの下に移す ([74a2544](https://github.com/kt0319/any-console/commit/74a2544bfdf3c7280c91b27f70e8cea26e5f11a3))
+* サイドバーの承認待ち dispatch 専用の行と、ブランチの dispatch アイコンを廃止する ([918737b](https://github.com/kt0319/any-console/commit/918737bdc2752265bf309fd403b603b2506a4bc6))
+* サイドバーの行に、未コミットの追加・削除の行数を表示する ([82f4546](https://github.com/kt0319/any-console/commit/82f4546d09e6c931844fccd00b0efe4f480b147d))
+* サイドバーの行にも Manager バッジを表示する ([5b81d14](https://github.com/kt0319/any-console/commit/5b81d1431e3785ad4c727b31ce9d7e9ae6c96d0b))
+* サイドバーの非活性ワークスペースに、次に動くまで隠すマイナスボタンを付ける ([77c0f76](https://github.com/kt0319/any-console/commit/77c0f7699ff1e6a06557b4398320c23bf6bb49e2))
+* サイドバーの非活性ワークスペースの出す時間を端末に保存し、動いたワークツリーだけを並べて作成・削除をピークで知らせる ([5f7c864](https://github.com/kt0319/any-console/commit/5f7c8647fd516896149fda7516d5e29e569fdd72))
+* サイドバーを閉じている間に動いたワークスペースのアイコンを、ハンバーガーと入れ替えて出す ([f35eb74](https://github.com/kt0319/any-console/commit/f35eb74f4342ffb79282bea8368aaf3b7651f046))
+* システム情報・ワークスペースの編集・URL から開く確認などを多言語に対応させ、日本語の翻訳を追加する ([64ce135](https://github.com/kt0319/any-console/commit/64ce135c91d88f0a757224c6a00def8d82e0cce5))
+* セットアップ済みと設定メニューの状態を、青い四角いチェックで表示する ([e2e83fb](https://github.com/kt0319/any-console/commit/e2e83fb0005708733708117ad16ebed4383fadcc))
+* ターミナル・キーボードバー・送信・分割を多言語に対応させ、日本語の翻訳を追加する ([adc6bd3](https://github.com/kt0319/any-console/commit/adc6bd31b3d5820cc4901c9c12e40202a785bcb1))
+* タブの無い行の変化をピークで見せ、開いていない worktree のボタンを出し、worktree 作成のピークをアイコンにする ([3681586](https://github.com/kt0319/any-console/commit/368158600811d39bd297c7d82177f101da1ddf47))
+* タブバーとサイドバーの blocked を、中央が濃い帯の点滅にそろえる ([23ea414](https://github.com/kt0319/any-console/commit/23ea4146caf254a4e58de94e335a8a10676e657e))
+* タブバーとサイドバーの working・blocked を、青いバーの位置のアニメーションで表す ([7470982](https://github.com/kt0319/any-console/commit/747098232716f7cef53cb0357300fa67fc617010))
+* ディレクトリのプレビューにドラッグ&ドロップでアップロードできるようにする ([3332c6c](https://github.com/kt0319/any-console/commit/3332c6c3087244c43a486bf4fbd2b6a3b5f68846))
+* トークンで管理されているワークスペースに、一覧で鍵を表示する ([f71a353](https://github.com/kt0319/any-console/commit/f71a353d62ab31870bbeee675ba09758eb595380))
+* ハンバーガーの重ねアイコンを、タブの無い非活性ワークスペースだけに出す ([db14e3d](https://github.com/kt0319/any-console/commit/db14e3df00049d6a0cccbb591fddccb0c13c829c))
+* ファイルブラウザとファイル操作を多言語に対応させ、日本語の翻訳を追加する ([717ce0b](https://github.com/kt0319/any-console/commit/717ce0b48d9bad823ec5b71d2a7c8458cde99792))
+* プレビューのプロキシを、選んだポートと自動の対象のプロセスにだけ立て、オフでも検出は続ける ([522c4f3](https://github.com/kt0319/any-console/commit/522c4f3b21403f10a1a54f1465ecdb34e181ed29))
+* プレビューのプロキシを選んで立てる操作と、自動で開くプロセスの設定を追加し、ピルの名前を Server にする ([726e77e](https://github.com/kt0319/any-console/commit/726e77ed31ebff0ae59270748e69b58a58e4b00c))
+* プレビューの対象プロセスを、検出中のものと1つの一覧にまとめ、削除を赤いゴミ箱にする ([273c371](https://github.com/kt0319/any-console/commit/273c37125b402f0d310c2ea3f5462b78dcdd9aae))
+* プロセス一覧の開発サーバーの行の終了ボタンを、ゴミ箱のアイコンにする ([38b574f](https://github.com/kt0319/any-console/commit/38b574fbe100f640e398ff07c3f5f24d0ca85b2e))
+* プロセス一覧の開発サーバーの開くボタンを、プレビューがオフならサーバーを直接開く形にし、ボタンの色を整える ([bb0db02](https://github.com/kt0319/any-console/commit/bb0db02d6285d18527c05fc7f83c93d58411c7fd))
+* ペーストボタンで画像を送ったら、キーボードバーを閉じる ([78bec07](https://github.com/kt0319/any-console/commit/78bec072febbd57fe3cb0e222903a6332d850030))
+* ワークスペース編集画面の、サイドバー表示の説明文を短くしてチェックの下に置く ([cc5a3ca](https://github.com/kt0319/any-console/commit/cc5a3ca96d3e08b006a8e730670304b0e65672fa))
+* ワークツリーの増減を知らせるピークのアイコンを、ワークツリーのアイコンにする ([242d960](https://github.com/kt0319/any-console/commit/242d960364cd4559e271ad6184e5d31cd62d8461))
+* 共通の部品と設定メニューを多言語に対応させ、日本語の翻訳を追加する ([fa165ea](https://github.com/kt0319/any-console/commit/fa165ea5b4f1c62f184c94ab4d76a57148241e02))
+* 動いたワークスペースの表示時間を0にすると、サイドバーに出さないようにする ([a57a4ae](https://github.com/kt0319/any-console/commit/a57a4aef6fbfb4beed8d3a2b138d89dbd7945f34))
+* 多言語対応の基盤を追加し、サーバのエラーに翻訳用のコードを付けられるようにする ([cae5b1b](https://github.com/kt0319/any-console/commit/cae5b1b900c43828fce9b4671b066ecb7aaf9943))
+* 存在しないジョブを指定した dispatch は、デフォルトジョブに置き換えて承認待ちに積む ([dd25458](https://github.com/kt0319/any-console/commit/dd25458878d3ea3a5f86f7cd66d4cb2651c71103))
+* 情報ピル・コマンドパレット・ワークスペース詳細を多言語に対応させ、日本語の翻訳を追加する ([8dd1c69](https://github.com/kt0319/any-console/commit/8dd1c69d7bc415c4b36ee91d8ebb9e858a441cf6))
+* 狭い画面のタブは、アクティブなタブだけ名前と閉じるボタンを開いて表示する ([d50efba](https://github.com/kt0319/any-console/commit/d50efba9f5b14b674e2157a0fc2d14868cecbe6f))
+* 発行済みトークンのワークスペースを Tokens 画面から差し替えられるようにする ([0c13078](https://github.com/kt0319/any-console/commit/0c13078c59b32c3bf0dea404c0fa56ca3a5379dd))
+* 管理トークンの /dispatch を direct 指定なしで実行し、AGENTS.md に環境のパスを入れる ([c169dd4](https://github.com/kt0319/any-console/commit/c169dd4bae650d88b0083bf07745244a6e5f708a))
+* 管理トークンの範囲のワークスペースを、変化があったときだけサイドバーに出す ([cd18513](https://github.com/kt0319/any-console/commit/cd18513c1086e3f8d8494ac878dbf5eb27971b98))
+* 管理トークンを廃止し、サイドバーに出すワークスペースを設定画面で選べるようにする ([e6b639d](https://github.com/kt0319/any-console/commit/e6b639d018aeb99ec135fcf6aa250b378c32df65))
+* 管理の worktree を編集したときも、作成元の行を出して、動いた worktree を開く ([cf85699](https://github.com/kt0319/any-console/commit/cf85699560602f7ef0022a8ddf5a2f4515245a28))
+* 管理ワークスペースの追加で作る AGENTS.md を英語にし、説明文に追記する ([48da435](https://github.com/kt0319/any-console/commit/48da435c912b0c1372b5b48faed8be32358c8b94))
+* 範囲が空の管理トークンは全ワークスペースを対象にし、追加時の範囲の必須をやめる ([dec1e70](https://github.com/kt0319/any-console/commit/dec1e70fe8d40365f4c4933a35a22a21dd19c87a))
+* 表示・通知・エディタ・Preview・サークルキーパッド・サーバのプロセスの設定を多言語に対応させ、日本語の翻訳を追加する ([7e9a245](https://github.com/kt0319/any-console/commit/7e9a2458a7ec1b94b9236a3199817d7e6e284d89))
+* 表示のピルの「浮かせる」を「フロート表示」にする ([c0a2541](https://github.com/kt0319/any-console/commit/c0a254166c1493a790ea1252b2367c1c90c40d1f))
+* 表示の設定に言語の選択を追加する ([5eb2071](https://github.com/kt0319/any-console/commit/5eb20713aed4516b8806ee0ba1422d24224040e6))
+* 表示設定にプレビューと節の見出しを足し、押しやすくして、サイドバーの表示時間の既定を30分にする ([db6d170](https://github.com/kt0319/any-console/commit/db6d1706adc253351f77279a7beed704106d4566))
+* 表示設定の、サイドバーに出しておく時間のラベルを分かりやすくする ([5c18bd5](https://github.com/kt0319/any-console/commit/5c18bd5a485cbdb5c32227f5184c1738f0d78449))
+* 設定メニューの On / Off の表示を、文字から塗りと空の点に変える ([58b5bd3](https://github.com/kt0319/any-console/commit/58b5bd302f57117a5d8ec194a227b1ab173c4c09))
+* 設定メニューの「Server Processes」を「Processes」にする ([e76e541](https://github.com/kt0319/any-console/commit/e76e5413ab071b08f5ee5d045ad703dab42e19d7))
+* 認証の設定状態・システム情報の真偽値・Dispatch の結果を、文字から印で示す ([242cbd8](https://github.com/kt0319/any-console/commit/242cbd8ab81793885c75102f6f1c2a34b46ce4c2))
+
+
+### Bug Fixes
+
+* 2本指でサークルキーパッドを出すとき、先に動いた指で操作できるようにする ([13c91cd](https://github.com/kt0319/any-console/commit/13c91cdfe90d48b9f5e221fb1915cc2861bd1948))
+* OS のキーボードを OS 側で閉じたら、入力欄のフォーカスも外してタブバーを戻す ([2d84a1c](https://github.com/kt0319/any-console/commit/2d84a1ccf5667f6eeb76527f650744ebbd25ba1c))
+* Shift の下フリックに「再読込」の表示を戻す ([2e8a843](https://github.com/kt0319/any-console/commit/2e8a843724325891a89829451e95b0811f2869a2))
+* xterm のテキストエリアに inputmode=none を付けて、物理キーボード使用時の iOS 入力補助バーを出さない ([d853649](https://github.com/kt0319/any-console/commit/d853649e4e927fd67231e02a1d4f5f789c45644d))
+* アクティブなペインでも、blocked のピルの点滅を解消するまで続ける ([79f19e8](https://github.com/kt0319/any-console/commit/79f19e86e1b7a66f6556af675f6739c6a0a2aab9))
+* サークルキーパッドの Shift 層を、2本目の指が触れている間だけにする ([adc5f09](https://github.com/kt0319/any-console/commit/adc5f09d898a9a0fa7ef1e74e253a4b258220556))
+* ターミナルの再接続の理由を翻訳して表示する ([12f481b](https://github.com/kt0319/any-console/commit/12f481bf7f5169606cb271ec57bdc12730fd3e7b))
+* タブの返信待ち・通知の点滅を青から無彩色にする ([65e536a](https://github.com/kt0319/any-console/commit/65e536a0627a9770fdbc2b82d283fa0f6f534268))
+* パスプレビューで見つからないパスを開いたときのトーストを出さない ([c6e1035](https://github.com/kt0319/any-console/commit/c6e103584d97e4c994fbe4bb34c79cf77cf9018f))
+* ハンバーガーのアイコン入れ替えの灰色の背景を、正方形に固定する ([62d736b](https://github.com/kt0319/any-console/commit/62d736b256907c60bd82ad978e0c0da24b28ee7c))
+* ワークスペース詳細などの全面オーバーレイを閉じたとき、フォーカスをターミナルに戻す ([3571e04](https://github.com/kt0319/any-console/commit/3571e043081375fef984bd8e75660d7dbb0934ed))
+* 作ったワークツリーを、サイドバーの作成元の行の開閉ボタンで認識する ([459f4cf](https://github.com/kt0319/any-console/commit/459f4cf896de4ef453bd42b2f91adee2c7bfd6e7))
+* 削除したワークスペースの項目を最近のジョブから消す ([bdcf0bf](https://github.com/kt0319/any-console/commit/bdcf0bf2a4fb58b3c836e5d644877038e1d3c174))
+* 名前が長いとき設定画面の一覧行が横にはみ出すのを修正 ([4c19a66](https://github.com/kt0319/any-console/commit/4c19a667d58543e8312a82704b199b432d7c0b54))
+* 常時表示のサイドバーを開いている間も、物理キーボードの入力がターミナルへ届くようにする ([a7e5d50](https://github.com/kt0319/any-console/commit/a7e5d509ad438766283506f9561c689f6887c0cb))
+* 日本語の「司令塔」を「管理」に統一する ([48f48d4](https://github.com/kt0319/any-console/commit/48f48d4058733a84e6ea19e9df191d5152e05708))
+* 日本語の「既定」を「デフォルト」に統一する ([2f1e83f](https://github.com/kt0319/any-console/commit/2f1e83f4a47d36e1c11021b61de4a23434006e86))
+* 物理キーボードで打つ間は、タッチ端末でも xterm にフォーカスを持たせて日本語入力を使えるようにする ([08fe02a](https://github.com/kt0319/any-console/commit/08fe02accc515f7ae1e3f1fc4aeba1a727799c2c))
+* 物理キーボードの入力が、ダイアログ中にターミナルへ流れるのと、変換中フラグの残りで止まるのを直す ([aabae00](https://github.com/kt0319/any-console/commit/aabae0013db8b936c4929f82000f735672daf467))
+* 狭い画面でサイドバーを開くと、タブバーの高さが変わってずれるのを直す ([510a130](https://github.com/kt0319/any-console/commit/510a13082e17a4f6d6174aa240264968cf2bd1a3))
+* 管理ワークスペースのトークン作成ボタンの文言を「追加」に改める ([efeb217](https://github.com/kt0319/any-console/commit/efeb217a73ee809a90c45a1d7702322d4133ab2f))
+
+
+### Refactor
+
+* blocked のピルの点滅をやめ、タブの下線だけで示す ([bce1ce3](https://github.com/kt0319/any-console/commit/bce1ce3bab7f09897149cd195671d5b75bdfb7b1))
+* Settings の API Tokens を Auth から独立した画面に分ける ([8e8643c](https://github.com/kt0319/any-console/commit/8e8643c88dd51b3b02e9227528c6511d2f7b583e))
+* Settings の項目名を API Tokens から Tokens に変える ([26ea4fe](https://github.com/kt0319/any-console/commit/26ea4fe31299eb15919f1d054b497232270a9eeb))
+* Setup チェックリストから Enable notifications を削除する ([123427d](https://github.com/kt0319/any-console/commit/123427d9f41d408ff4765e5c149b5120d4db1a34))
+* パスプレビューのフォルダ作成を useFileActions に寄せる ([9157917](https://github.com/kt0319/any-console/commit/915791771b173bebd0f063470978e08bb93f6859))
+* ハンバーガーのアイコン入れ替えの名前から、バッジを外す ([2ba3e2f](https://github.com/kt0319/any-console/commit/2ba3e2f181c00523d2633cb513ac21a2a1b95380))
+* プロセス一覧のプレビューを止めるボタンを削除する ([a82173b](https://github.com/kt0319/any-console/commit/a82173b98e4e8adc0b9b4be03a639817f747902f))
+* ペーストボタンで画像を送ったあとに、キーボードバーを閉じる処理を外す ([355361d](https://github.com/kt0319/any-console/commit/355361dcc803b4a86ebb0830ab501b975094c795))
+* 内部名の orchestrator を manager に改め、管理ワークスペースの追加では範囲の指定を必須にする ([7d71fa2](https://github.com/kt0319/any-console/commit/7d71fa29ddd209e78b218d2eba6695a596fc6322))
+
+
+### Documentation
+
+* サイトを日本語ブラウザで開いたとき日本語版へ自動で移動する ([1f40866](https://github.com/kt0319/any-console/commit/1f408666524b63fd02832fb316f9cf43bf583c97))
+* 公式サイトの日本語版を追加する ([5c74929](https://github.com/kt0319/any-console/commit/5c749295d8f680a57d1bcd81297ded78c4f5ee1c))
+
+
+### Tests
+
+* Discard の E2E で、ファイルの置き換え中に読んで落ちないようにする ([a8d6020](https://github.com/kt0319/any-console/commit/a8d60205f92b4abee7d91df283f79a487ae1d712))
+* E2E の後始末で一時 data ディレクトリの削除を再試行する ([2db6a60](https://github.com/kt0319/any-console/commit/2db6a60cde07eb330d4e44392709cf4ac43c47cc))
+* Tokens 画面の分離に合わせて API トークンの E2E を直す ([22539e6](https://github.com/kt0319/any-console/commit/22539e6ed72578badaa964400c71d7db0f7b3e64))
+* サイドバーのワークスペース検出のテストで、「出ていない」ことの確認の前に、保存した値を消して開き直す ([64dd578](https://github.com/kt0319/any-console/commit/64dd5783cd873523653b14c8e5214848f78936ef))
+* サイドバーのワークツリー検出のテストで、後片付けの削除が一覧に反映されるまで待つ ([9111539](https://github.com/kt0319/any-console/commit/911153994460a72d40f8965b5817566be2cbbe5b))
+* パスプレビューのトーストのテストで、条件が満たされるまで待つ ([1cc48f7](https://github.com/kt0319/any-console/commit/1cc48f74f079b3f751c78397ab253f3592b0afe4))
+* プレビューのプロキシのテストで、ポートの衝突時に別のポートで取り直す ([213fb78](https://github.com/kt0319/any-console/commit/213fb78e4c730fa032b627a3caf6997b40a0818c))
+* ワークツリー作成のピークを待つ時間を、先に出るブランチのピークの分だけ延ばす ([3b04fed](https://github.com/kt0319/any-console/commit/3b04fed3b62450fe0dab146d33702d104296bf93))
+* 自動の対象のプロキシのテストで、ポートの衝突時に別のポートで取り直す ([4b760fc](https://github.com/kt0319/any-console/commit/4b760fc522d18d58d4e64d1f16713bb178b869df))
+
+
+### Build
+
+* 開発ビルドのデバッグ情報を行番号だけにして、target/debug の容量を減らす ([2fda640](https://github.com/kt0319/any-console/commit/2fda640db7fa7ac535c87652b0e7e76d4c352a5c))
+
+
+### CI
+
+* CI 失敗時の dispatch を、全ブランチで承認キューに積む形にする ([f8c8820](https://github.com/kt0319/any-console/commit/f8c882085ef9a0fc588e92b871d852452d08a720))
+* CI 失敗時の依頼先のジョブを codex にする ([54712ca](https://github.com/kt0319/any-console/commit/54712ca9c3dfd80a3e3ff24fa1bdd3af8c69cc62))
+
+
+### Dependencies
+
+* js-beautify が使う glob を、脆弱性を直した 14 系に固定する ([6e9b6a0](https://github.com/kt0319/any-console/commit/6e9b6a09242ca06e11382128f2ec9f3668b415d9))
+* minimatch を脆弱性を直した 11 系に固定する ([01ff76d](https://github.com/kt0319/any-console/commit/01ff76d3a3af5910c44b715610b2ba6cad8e515c))
+
 ## [0.25.0](https://github.com/kt0319/any-console/compare/v0.24.0...v0.25.0) (2026-12-18)
 
 
