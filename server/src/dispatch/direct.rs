@@ -215,7 +215,8 @@ pub(super) async fn dispatch_direct(
     body.match_mode = "none".to_string();
     let dispatch_id = crate::util::token_urlsafe(8);
     let effective_ws = body.effective_workspace();
-    let started = dispatch_notification_body(&effective_ws, &body, &JobDef::label_only(&body.job));
+    let started =
+        dispatch_notification_body(&effective_ws, &body, &JobDef::label_only(&body.job), None);
     let mut source = Map::new();
     source.insert("auth".to_string(), json!(auth_label));
     source.insert("token_id".to_string(), json!(token_id));

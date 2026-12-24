@@ -37,6 +37,8 @@
         </select>
       </div>
 
+      <div v-if="substitutedJobNotice" class="job-config-error">{{ substitutedJobNotice }}</div>
+
       <template v-if="hasBranchField">
         <div class="ws-settings-row" style="gap:8px">
           <label class="form-check-label"><input type="radio" v-model="createMode" value="" /> {{ t("dispatch.changeBranch") }}</label>
@@ -131,7 +133,7 @@ import { useDispatchRunOptions } from "../composables/useDispatchRunOptions.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { EP_TERMINAL_SESSIONS } from "../utils/endpoints.ts";
-import { dispatchWorkspaceLabel } from "../utils/dispatch-request.ts";
+import { dispatchWorkspaceLabel, substitutedJobMessage } from "../utils/dispatch-request.ts";
 import { buildDispatchOverrides } from "../utils/dispatch-run.ts";
 import { useBusListener } from "../composables/useBusListener.ts";
 import { type AsyncState, asyncError, asyncIdle, asyncLoading, asyncReady, asyncValueOr, isAsyncPending } from "../utils/async-state.ts";
@@ -162,6 +164,7 @@ const recentItem = computed(() => queueItem.value ? null : (recent.value.find((r
 const item = computed(() => queueItem.value || recentItem.value);
 const request = computed(() => item.value?.request || null);
 const isRerun = computed(() => !queueItem.value && !!recentItem.value);
+const substitutedJobNotice = computed(() => substitutedJobMessage(request.value));
 
 const branch = ref("");
 // Change branchのbranchとは別refにする（共用すると戻った時に自由入力が切替先として誤読される）。

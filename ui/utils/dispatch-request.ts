@@ -1,6 +1,7 @@
 // Dispatch リクエストの表示用ラベル。Queue 一覧とターミナルの Dispatch ピルで同じ解決規則を使う。
 
 import { TERMINAL_JOB_KEY } from "./constants.ts";
+import { t } from "./i18n.ts";
 import { baseWorkspaceName } from "./worktree.ts";
 
 /** 表示・照合に使うワークスペース名。worktree 実行時はサーバが解決した effective_workspace を優先する。 */
@@ -14,6 +15,13 @@ export function dispatchWorkspaceLabel(request: { effective_workspace?: string, 
  */
 export function dispatchBaseWorkspaceLabel(request: { effective_workspace?: string, workspace?: string } | null | undefined): string {
   return baseWorkspaceName(dispatchWorkspaceLabel(request));
+}
+
+/** 指定のジョブが無くサーバが置き換えた依頼の説明。置き換えていなければ空文字。 */
+export function substitutedJobMessage(request: { job?: string, requested_job?: string } | null | undefined): string {
+  if (!request?.requested_job) return "";
+  const key = request.job === TERMINAL_JOB_KEY ? "dispatch.jobSubstitutedTerminal" : "dispatch.jobSubstituted";
+  return t(key, { job: request.requested_job });
 }
 
 /** 一覧に出すジョブ名（ジョブ定義のキー）。既定ジョブ（terminal）は空文字。表示用labelは resolveDispatchJobLabel を使う。 */

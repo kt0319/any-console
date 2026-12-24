@@ -10,13 +10,14 @@
       <span class="mdi mdi-clock-outline"></span>{{ timeLabel }}
     </span>
   </span>
+  <span v-if="substitutedJobNotice" class="dispatch-queue-substituted">{{ substitutedJobNotice }}</span>
   <span v-if="request.text" class="dispatch-queue-text">{{ request.text }}</span>
 </template>
 
 <script setup lang="ts">
 import { t, type MessageKey } from "../utils/i18n.ts";
 import { computed } from "vue";
-import { isDirectRun } from "../utils/dispatch-request.ts";
+import { isDirectRun, substitutedJobMessage } from "../utils/dispatch-request.ts";
 import { formatClockDateTime, formatMinutesAgo } from "../utils/format.ts";
 
 // Dispatch Queue 一覧の1行分の本文。ワークスペースは親タブで絞られているため、ワークスペース名・ジョブ名は出さない。
@@ -41,6 +42,8 @@ const relevantAt = computed(() => {
   if (props.outcome && decidedAt != null) return decidedAt;
   return props.request.received_at;
 });
+
+const substitutedJobNotice = computed(() => substitutedJobMessage(props.request));
 
 const timeLabel = computed(() => formatMinutesAgo(relevantAt.value));
 
@@ -75,6 +78,11 @@ const timeTooltip = computed(() => {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+}
+
+.dispatch-queue-substituted {
+  font-size: 12px;
+  color: var(--warning);
 }
 
 .dispatch-queue-ws {

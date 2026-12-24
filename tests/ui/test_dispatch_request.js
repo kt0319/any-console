@@ -6,6 +6,7 @@ import {
   dispatchBranchLabel,
   resolveDispatchJobLabel,
   isDirectRun,
+  substitutedJobMessage,
 } from "../../ui/utils/dispatch-request.ts";
 
 describe("dispatchWorkspaceLabel", () => {
@@ -90,5 +91,21 @@ describe("isDirectRun", () => {
     expect(isDirectRun({ auth: "main" })).toBe(false);
     expect(isDirectRun({})).toBe(false);
     expect(isDirectRun(null)).toBe(false);
+  });
+});
+
+describe("substitutedJobMessage", () => {
+  it("置き換えていない依頼は空文字", () => {
+    expect(substitutedJobMessage({ job: "job_a" })).toBe("");
+    expect(substitutedJobMessage(null)).toBe("");
+  });
+
+  it("元のジョブ名を含め、Terminal への置き換えは Enter を押さないことも伝える", () => {
+    const byDefault = substitutedJobMessage({ job: "job_b", requested_job: "job_gone" });
+    const byTerminal = substitutedJobMessage({ job: "terminal", requested_job: "job_gone" });
+    expect(byDefault).toContain("job_gone");
+    expect(byTerminal).toContain("job_gone");
+    expect(byTerminal).toContain("Enter");
+    expect(byDefault).not.toContain("Enter");
   });
 });

@@ -439,6 +439,8 @@ const ja: Record<MessageKey, string> = {
   "dispatch.imageHint": "画像は、バイナリではなく、ファイルのパスとして、テキストの末尾に付けて送られます。",
   "dispatch.imageUploadFailed": "画像をアップロードできませんでした",
   "dispatch.input": "入力",
+  "dispatch.jobSubstituted": "指定のジョブ {job} がないため、デフォルトジョブに置き換えました。",
+  "dispatch.jobSubstitutedTerminal": "指定のジョブ {job} がないため、Terminal に置き換えました。依頼文は入力するだけで、Enter は押しません。",
   "dispatch.job": "ジョブ",
   "dispatch.loadBranchesFailed": "Branch を読み込めませんでした",
   "dispatch.loadJobsFailed": "ジョブを読み込めませんでした",

@@ -436,6 +436,8 @@ const en = {
   "dispatch.imageHint": "Images are sent as file path references appended to the text, not as binary data.",
   "dispatch.imageUploadFailed": "Image upload failed",
   "dispatch.input": "Input",
+  "dispatch.jobSubstituted": "Job {job} does not exist, so the default job replaces it.",
+  "dispatch.jobSubstitutedTerminal": "Job {job} does not exist, so Terminal replaces it. The text is typed without pressing Enter.",
   "dispatch.job": "Job",
   "dispatch.loadBranchesFailed": "Failed to load branches",
   "dispatch.loadJobsFailed": "Failed to load jobs",

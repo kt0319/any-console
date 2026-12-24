@@ -356,6 +356,35 @@ impl JobDef {
     }
 }
 
+/// 指定のジョブが無ければ、デフォルトジョブ（未指定なら Terminal）に置き換えて、元の指定を返す。
+/// 承認を経る依頼だけに使う（確認なしの実行では、指定と違うコマンドを走らせない）。
+fn substitute_unknown_job(
+    state: &AppState,
+    workspace: &str,
+    body: &mut DispatchRequest,
+) -> Option<String> {
+    if body.job == TERMINAL_JOB_KEY {
+        return None;
+    }
+    let jobs = serialize_workspace_jobs(state, workspace);
+    if jobs.contains_key(&body.job) {
+        return None;
+    }
+    let default_key = jobs
+        .iter()
+        .find(|(_, job)| job.get("default").and_then(Value::as_bool) == Some(true))
+        .map(|(key, _)| key.clone());
+    let replacement = match default_key {
+        Some(key) => key,
+        None => {
+            // 素のシェルに AI 向けの依頼文が実行されないよう、入力だけにする。
+            body.enter = false;
+            TERMINAL_JOB_KEY.to_string()
+        }
+    };
+    Some(std::mem::replace(&mut body.job, replacement))
+}
+
 fn resolve_job_def(state: &AppState, workspace: &str, job: &str) -> Result<JobDef, ApiError> {
     if job == TERMINAL_JOB_KEY {
         return Ok(JobDef {
@@ -677,6 +706,7 @@ fn dispatch_notification_body(
     effective_ws: &str,
     body: &DispatchRequest,
     job_def: &JobDef,
+    requested_job: Option<&str>,
 ) -> String {
     let mut detail_parts: Vec<String> = Vec::new();
     if body.job != TERMINAL_JOB_KEY {
@@ -690,6 +720,12 @@ fn dispatch_notification_body(
         detail_parts.push(format!("{n} image{}", if n == 1 { "" } else { "s" }));
     }
     let mut notif_body = effective_ws.to_string();
+    if let Some(requested) = requested_job {
+        notif_body.push_str(&format!(
+            "\nUnknown job {requested}, using {}",
+            job_def.label
+        ));
+    }
     if !detail_parts.is_empty() {
         notif_body.push('\n');
         notif_body.push_str(&detail_parts.join(" \u{b7} "));
@@ -842,9 +878,13 @@ async fn dispatch_core(
         effective_ws.as_str()
     };
     let ws_path = resolve_workspace_path(&state.config, path_owner).await?;
+    let requested_job = substitute_unknown_job(state, &effective_ws, &mut body);
     let job_def = resolve_job_def(state, &effective_ws, &body.job)?;
 
     let mut payload = body.to_json_map();
+    if let Some(requested) = &requested_job {
+        payload.insert("requested_job".to_string(), json!(requested));
+    }
     payload.insert("effective_workspace".to_string(), json!(effective_ws));
     payload.insert("received_at".to_string(), json!(now_epoch()));
     if let Some(branch) = body.branch.as_deref().filter(|_| body.worktree.is_none()) {
@@ -869,7 +909,7 @@ async fn dispatch_core(
         crate::push::spawn_push_notification(
             state,
             "Dispatch",
-            dispatch_notification_body(&effective_ws, &body, &job_def),
+            dispatch_notification_body(&effective_ws, &body, &job_def, requested_job.as_deref()),
             format!("/?openDispatchQueue=1&dispatchId={dispatch_id}"),
             "dispatch",
             None,
@@ -1065,6 +1105,56 @@ async fn test_state(dir: &tempfile::TempDir) -> Arc<AppState> {
 mod tests {
     use super::*;
 
+    fn request_with_job(job: &str) -> DispatchRequest {
+        serde_json::from_value(json!({"workspace": "ws", "job": job, "text": "fix it"})).unwrap()
+    }
+
+    #[tokio::test]
+    async fn unknown_job_is_replaced_by_the_default_job() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = test_state(&dir).await;
+        state
+            .config
+            .save_global_section(
+                "jobs",
+                json!({
+                    "job_a": {"label": "a", "command": "a"},
+                    "job_b": {"label": "b", "command": "b", "default": true},
+                }),
+            )
+            .unwrap();
+
+        let mut body = request_with_job("job_gone");
+        assert_eq!(
+            substitute_unknown_job(&state, "ws", &mut body).as_deref(),
+            Some("job_gone")
+        );
+        assert_eq!(body.job, "job_b");
+        assert!(body.enter);
+
+        let mut known = request_with_job("job_a");
+        assert_eq!(substitute_unknown_job(&state, "ws", &mut known), None);
+        assert_eq!(known.job, "job_a");
+    }
+
+    #[tokio::test]
+    async fn unknown_job_without_default_becomes_a_terminal_without_enter() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = test_state(&dir).await;
+
+        let mut body = request_with_job("job_gone");
+        assert_eq!(
+            substitute_unknown_job(&state, "ws", &mut body).as_deref(),
+            Some("job_gone")
+        );
+        assert_eq!(body.job, TERMINAL_JOB_KEY);
+        assert!(!body.enter);
+
+        let mut terminal = request_with_job(TERMINAL_JOB_KEY);
+        assert_eq!(substitute_unknown_job(&state, "ws", &mut terminal), None);
+        assert!(terminal.enter);
+    }
+
     #[test]
     fn branch_switch_args_checks_out_existing_branch() {
         assert_eq!(
@@ -1176,7 +1266,7 @@ mod tests {
             icon: String::new(),
             icon_color: String::new(),
         };
-        let body = dispatch_notification_body("proj", &req, &job_def);
+        let body = dispatch_notification_body("proj", &req, &job_def, None);
         assert_eq!(body, "proj\n2 images");
     }
 
@@ -1192,7 +1282,7 @@ mod tests {
             icon: String::new(),
             icon_color: String::new(),
         };
-        let body = dispatch_notification_body("proj:feat/x", &req, &job_def);
+        let body = dispatch_notification_body("proj:feat/x", &req, &job_def, None);
         assert!(body.starts_with("proj:feat/x\nBuild \u{b7} feat/x\n"));
         // テキストは PUSH_TEXT_PREVIEW_LEN 文字までに切り詰められる
         let last_line = body.lines().last().unwrap();
@@ -1208,7 +1298,10 @@ mod tests {
             icon: String::new(),
             icon_color: String::new(),
         };
-        assert_eq!(dispatch_notification_body("proj", &req, &job_def), "proj");
+        assert_eq!(
+            dispatch_notification_body("proj", &req, &job_def, None),
+            "proj"
+        );
     }
 
     #[test]
