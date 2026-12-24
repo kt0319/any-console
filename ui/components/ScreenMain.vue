@@ -344,6 +344,11 @@ defineExpose({
   justify-content: center;
 }
 
+/* 狭い時のタブは左右の余白を詰める（TabItem.vue の .tab-narrow） */
+.main-panel.panel-bottom :deep(.tab-btn.tab-narrow) {
+  padding: 12px 8px;
+}
+
 /* TabBar.vue側の元セレクタ(:has()込み)に詳細度で負けないよう、同じ条件を.main-panel.panel-bottom配下に足す。 */
 .main-panel.panel-bottom :deep(.tab-bar-tabs):has(.tab-btn):not(:has(> .tab-group:last-child > .tab-btn.active:last-child)) + .tab-menu-btn::before {
   left: -4px;

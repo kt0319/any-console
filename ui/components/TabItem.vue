@@ -30,17 +30,19 @@
       <span v-html="iconHtml"></span>
       <span v-if="!showWsIcon && isDirty" class="dirty-badge" :aria-label="t('workspaceRow.uncommittedChanges')"></span>
     </span>
-    <span class="tab-extra">
-      {{ label }}
-      <span
-        class="tab-close hover-bg-text"
-        :aria-label="t('tab.close')"
-        :data-tooltip="t('tab.close')"
-        draggable="false"
-        @mousedown.stop.prevent="onClosePress"
-        @mouseup.stop="onCloseUp"
-        @click.stop.prevent
-      ><span class="mdi mdi-close"></span></span>
+    <span class="tab-extra" @transitionend="onLabelExpanded">
+      <span class="tab-extra-content">
+        <span class="tab-label">{{ label }}</span>
+        <span
+          class="tab-close hover-bg-text"
+          :aria-label="t('tab.close')"
+          :data-tooltip="t('tab.close')"
+          draggable="false"
+          @mousedown.stop.prevent="onClosePress"
+          @mouseup.stop="onCloseUp"
+          @click.stop.prevent
+        ><span class="mdi mdi-close"></span></span>
+      </span>
     </span>
   </button>
 </template>
@@ -189,6 +191,18 @@ function onClosePress() {
   closePending = true;
 }
 
+// 名前が開くと幅が広がり、端のタブは名前が隠れるため、タブ列の中で見える位置へ寄せる。
+function onLabelExpanded(e: TransitionEvent) {
+  if (!props.isNarrow || !isActive.value || e.propertyName !== "grid-template-columns") return;
+  const tabEl = pillEl.value;
+  const bar = tabEl?.closest<HTMLElement>(".tab-bar");
+  if (!tabEl || !bar) return;
+  const tabRect = tabEl.getBoundingClientRect();
+  const barRect = bar.getBoundingClientRect();
+  const overflow = Math.min(tabRect.left - barRect.left, 0) || Math.max(tabRect.right - barRect.right, 0);
+  if (overflow) bar.scrollBy({ left: overflow, behavior: "smooth" });
+}
+
 </script>
 
 <style scoped>
@@ -268,10 +282,15 @@ function onClosePress() {
   line-height: 1;
 }
 
-/* 狭い時はアイコンだけにし、ジョブアイコンの有無で幅が変わらないよう2個分（20px + gap 6px + 18px）と左右の余白を確保する */
+/* 狭い時は、ワークスペース詳細のタブと同じく、アクティブなタブだけ名前を開く */
 .tab-narrow {
   justify-content: center;
-  min-width: 76px;
+  min-width: 52px;
+}
+
+/* 開閉で余白が飛ばないよう、非アクティブも同じ値にする（幅は min-width で保つ） */
+.tab-btn.tab-narrow {
+  padding: 9px 8px;
 }
 
 .tab-icon-slot {
@@ -283,16 +302,46 @@ function onClosePress() {
 }
 
 .tab-extra {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  overflow: hidden;
+  display: inline-grid;
+  grid-template-columns: 1fr;
   white-space: nowrap;
   line-height: 1;
 }
 
+.tab-extra-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* max-width で開閉すると、名前の幅を超える分だけ開く側と閉じる側の速さがずれて、タブ列ががたつく */
 .tab-btn.tab-narrow .tab-extra {
-  display: none;
+  grid-template-columns: 0fr;
+  margin-left: -6px;
+  opacity: 0;
+  transition: grid-template-columns 0.25s ease, opacity 0.2s ease, margin-left 0.25s ease;
+}
+
+/* ×のボタン内の空きの分、右へ寄せて左右の見た目の余白をそろえる */
+.tab-btn.tab-narrow .tab-close {
+  margin-right: -4px;
+}
+
+.tab-btn.tab-narrow .tab-label {
+  max-width: 150px;
+}
+
+.tab-btn.tab-narrow.active .tab-extra {
+  grid-template-columns: 1fr;
+  margin-left: 0;
+  opacity: 1;
 }
 
 .tab-close {
