@@ -1350,11 +1350,16 @@ mod tests {
     #[tokio::test]
     async fn auto_process_gets_a_proxy_without_being_chosen_and_stays_stopped_once_stopped() {
         let (state, _dir) = test_state();
-        insert_detected(&state, 3000, Some(free_port()), false);
         insert_detected(&state, 3001, Some(free_port()), false);
-        set_process(&state, 3000, "Node");
-
-        reconcile_proxies(&state).await;
+        // free_port のポートは並列テストに先に使われることがあるので、立つまで取り直す。
+        for _ in 0..PROXY_BIND_RETRIES {
+            insert_detected(&state, 3000, Some(free_port()), false);
+            set_process(&state, 3000, "Node");
+            reconcile_proxies(&state).await;
+            if state.preview.proxies.lock().unwrap().contains_key(&3000) {
+                break;
+            }
+        }
         {
             let proxies = state.preview.proxies.lock().unwrap();
             assert!(
@@ -1375,7 +1380,13 @@ mod tests {
             "止めたら、次の照合でも立て直さない"
         );
 
-        set_proxy_enabled(&state, 3000, true).await.unwrap();
+        for _ in 0..PROXY_BIND_RETRIES {
+            if set_proxy_enabled(&state, 3000, true).await.is_ok() {
+                break;
+            }
+            insert_detected(&state, 3000, Some(free_port()), false);
+            set_process(&state, 3000, "Node");
+        }
         assert!(state.preview.proxies.lock().unwrap().contains_key(&3000));
     }
 
