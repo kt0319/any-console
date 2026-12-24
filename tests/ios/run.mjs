@@ -14,9 +14,6 @@ const TOKEN = "ios-ephemeral-token";
 const WORKSPACE = "sample-app";
 const WAIT_MS = 30_000;
 const SESSION_ATTEMPTS = 3;
-const SAFARI_WARMUP_MS = 20_000;
-// CI の初回起動は、safaridriver が応答するまで時間がかかる。
-const DRIVER_WAIT_MS = 180_000;
 // ステータスバーの直下に操作部品が張り付かないことを確認する余白。
 const MIN_TOP_GAP_PX = 8;
 
@@ -46,8 +43,8 @@ function request(url, { method = "GET", body, headers = {}, timeout = 240_000 } 
   });
 }
 
-async function waitFor(label, check, timeout = WAIT_MS) {
-  const deadline = Date.now() + timeout;
+async function waitFor(label, check) {
+  const deadline = Date.now() + WAIT_MS;
   let lastError = null;
   while (Date.now() < deadline) {
     try {
@@ -176,7 +173,7 @@ console.log(`device: ${device.name} (${device.runtime})`);
 const port = await freePort();
 const driverPort = await freePort();
 const app = `http://127.0.0.1:${port}`;
-const driver = `http://localhost:${driverPort}`;
+const driver = `http://127.0.0.1:${driverPort}`;
 let server, driverProc, session, page;
 try {
   server = await startServer(dir, port);
@@ -184,13 +181,7 @@ try {
   if (device.state !== "Booted") execFileSync("xcrun", ["simctl", "boot", device.udid]);
   execFileSync("xcrun", ["simctl", "bootstatus", device.udid], { stdio: "inherit", timeout: 600_000 });
   driverProc = spawn("safaridriver", ["-p", String(driverPort)], { stdio: "inherit" });
-  driverProc.on("exit", (code, signal) => console.log(`safaridriver exited: code=${code} signal=${signal}`));
-  const startedAt = Date.now();
-  await waitFor("safaridriver", () => request(`${driver}/status`, { timeout: 5000 }), DRIVER_WAIT_MS);
-  console.log(`safaridriver ready: ${Date.now() - startedAt}ms`);
-  // 一度も Safari を開いていないシミュレータは、safaridriver の接続が時間切れになる。
-  execFileSync("xcrun", ["simctl", "openurl", device.udid, `${app}/`]);
-  await sleep(SAFARI_WARMUP_MS);
+  await waitFor("safaridriver", () => request(`${driver}/status`));
   session = await createSession(driver, device.udid);
   page = browser(session, device.udid);
   await run(page, app);

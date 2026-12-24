@@ -63,7 +63,7 @@ ANY_CONSOLE_URL=http://localhost:8888 npm run test:e2e   # 起動済みサーバ
 
 - 前提: macOS と Xcode、tmux、`npm run build`、`cargo build --release`、`sudo safaridriver --enable`
 - スクリーンショットとサーバログは `ios-results/` に出る
-- CI は `.github/workflows/ios-simulator.yml` で、`ui/` か `tests/ios/` を変えた main への push と workflow_dispatch のときだけ実行する（マージは止めない）
+- CI には含めない。GitHub の macOS ランナー（macos-15 / macos-26）では、シミュレータの Safari の起動や接続が時間切れになる
 
 ## ストレステスト（ローカル専用）
 
