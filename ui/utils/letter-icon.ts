@@ -31,6 +31,8 @@ const AUTO_BACKGROUNDS = [
   "#e53935", "#d81b60", "#8e24aa", "#5e35b1", "#3949ab",
   "#1e88e5", "#00838f", "#00897b", "#388e3c", "#6d4c41", "#e65100",
 ];
+// `myApp` は my / App、`APIServer` は API / Server に分ける。
+const CASE_BOUNDARY_RE = /(?<=[\p{Ll}\p{N}])(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})/u;
 const WIDE_CHAR_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 
 function words(text: string): string[] {
@@ -42,12 +44,12 @@ export function sanitizeLetters(text: string): string {
 }
 
 export function initialsForName(name: string): string {
-  const parts = words(name);
+  const parts = words(name).flatMap((word) => word.split(CASE_BOUNDARY_RE));
   if (!parts.length) return "";
   const first = Array.from(parts[0]);
   if (WIDE_CHAR_RE.test(first[0])) return first[0];
   const letters = parts.length > 1 ? [first[0], Array.from(parts[1])[0]] : first.slice(0, LETTER_ICON_MAX_CHARS);
-  return letters.join("").toUpperCase();
+  return letters.join("");
 }
 
 export function letterBackground(seed: string): string {

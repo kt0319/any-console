@@ -41,7 +41,7 @@ describe("IconPicker の文字", () => {
 
   it("頭文字は薄い文字で示し、クリアは出さない", async () => {
     const { wrapper } = await mountPicker();
-    expect(wrapper.find("input.form-input").attributes("placeholder")).toBe("AC");
+    expect(wrapper.find("input.form-input").attributes("placeholder")).toBe("ac");
     expect(wrapper.find(".icon-picker-clear-btn").exists()).toBe(false);
   });
 });

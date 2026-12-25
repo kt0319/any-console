@@ -4,9 +4,15 @@ import { renderIconStr } from "../../ui/utils/render-icon.ts";
 
 describe("initialsForName", () => {
   it.each([
-    ["any-console", "AC"],
-    ["home_dash", "HD"],
-    ["contexts", "CO"],
+    ["any-console", "ac"],
+    ["home_dash", "hd"],
+    ["contexts", "co"],
+    ["Contexts", "Co"],
+    ["MyApp", "MA"],
+    ["webUI", "wU"],
+    ["APIServer", "AS"],
+    ["home2Dash", "hD"],
+    ["API", "AP"],
     ["メモ帳", "メ"],
     ["--", ""],
   ])("%s は %s", (name, expected) => {
@@ -31,7 +37,7 @@ describe("letterForeground", () => {
 describe("文字のアイコン", () => {
   it("auto は名前の頭文字を、名前で決まる色で描く", () => {
     const html = renderIconStr("auto:any-console", "", 18);
-    expect(html).toContain(">AC</span>");
+    expect(html).toContain(">ac</span>");
     expect(html).toContain(`background:${letterBackground("any-console")}`);
   });
 
@@ -43,7 +49,7 @@ describe("文字のアイコン", () => {
 
   it("ジョブは塗らない丸で描き、色の指定が無ければ文字色に合わせる", () => {
     const html = renderIconStr("job-auto:claude", "", 18);
-    expect(html).toContain(">CL</span>");
+    expect(html).toContain(">cl</span>");
     expect(html).toContain("letter-icon-job");
     const paint = `color-mix(in srgb, ${letterBackground("claude")} 65%, var(--text-primary))`;
     expect(html).toContain(`border:1.5px solid ${paint}`);
