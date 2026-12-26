@@ -176,6 +176,30 @@ test.describe("サイドバーの設定で対象にしたワークスペース�
     await expect(wtRow).toHaveCount(1, { timeout: 20_000 });
   });
 
+  test("最後のタブを閉じると非活性の行も消え、次に動くと、また出る", async ({ page }) => {
+    const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
+    expect(res.ok()).toBeTruthy();
+    await openWithoutSavedActivity(page);
+    await expect(page.locator(".tab-btn", { hasText: tabWorkspace.name })).toBeVisible({ timeout: 15_000 });
+    await openSidebar(page);
+    await page.waitForTimeout(3000);
+    fs.writeFileSync(path.join(managedWorkspace.dir, "README.md"), "# e2e\n" + "close-before\n".repeat(5));
+    const row = page.locator(".session-sidebar-li-tabless:not(.session-compact) >> visible=true", { hasText: managedWorkspace.name });
+    await expect(row).toBeVisible({ timeout: 20_000 });
+
+    await row.locator(".session-sidebar-row1").click();
+    const openRow = page.locator(".session-sidebar-li:not(.session-sidebar-li-tabless) >> visible=true", { hasText: managedWorkspace.name });
+    await expect(openRow).toHaveCount(1, { timeout: 15_000 });
+    await openRow.locator(".pill-tab-close-btn").click();
+    await page.locator(".confirm-dialog .dialog-btn-danger").click();
+    await expect(openRow).toHaveCount(0, { timeout: 15_000 });
+    await page.waitForTimeout(3000);
+    await expect(row).toHaveCount(0);
+
+    fs.writeFileSync(path.join(managedWorkspace.dir, "README.md"), "# e2e\n" + "close-after\n".repeat(11));
+    await expect(row).toBeVisible({ timeout: 20_000 });
+  });
+
   test("マイナスボタンで行を隠し、次に動くと、また出る（ワークスペースは消えない）", async ({ page, request }) => {
     const res = await page.request.post("/run", { data: { job: "terminal", workspace: tabWorkspace.name } });
     expect(res.ok()).toBeTruthy();

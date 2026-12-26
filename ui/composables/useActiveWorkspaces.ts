@@ -17,6 +17,7 @@ import {
   workspaceActivityItems,
   type WorkspaceActivityState,
 } from "../utils/workspace-activity.ts";
+import { baseWorkspaceName } from "../utils/worktree.ts";
 
 const EXPIRY_CHECK_INTERVAL_MS = 15_000;
 
@@ -95,6 +96,17 @@ export function activeWorkspaceChangedAt(name: string): number | undefined {
 /** マイナスボタンで隠す。作成元と、その worktree の出す時間を終わらせ、次に動くまで出さない。 */
 export function dismissActiveWorkspace(base: string, worktreeNames: string[]) {
   updateState(dismissWorkspaceActivity(state.value, [base, ...worktreeNames]));
+}
+
+/** ワークスペース（worktree を含む）の最後のタブが閉じたら、非活性の行も出さない。次に動けば、また出る。 */
+export function dismissClosedWorkspace(
+  closed: string | null | undefined,
+  remainingTabs: { workspace?: string | null }[],
+  workspaces: { name?: string, worktree_base?: string }[],
+) {
+  const base = baseWorkspaceName(closed);
+  if (!base || remainingTabs.some((t) => baseWorkspaceName(t.workspace) === base)) return;
+  dismissActiveWorkspace(base, workspaces.filter((w) => w.worktree_base === base).map((w) => w.name as string));
 }
 
 export function useRecentlyActiveWorkspaces() {

@@ -1,3 +1,4 @@
+import { dismissClosedWorkspace } from "./useActiveWorkspaces.ts";
 import { useConfirm } from "./useConfirm.ts";
 import { useTerminalStore, type TerminalTab } from "../stores/terminal.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
@@ -31,7 +32,10 @@ export function useTabClose() {
     }
     const result = await confirmCloseTab(confirm, tab, !!worktree);
     if (result === true) await onClose(tab);
-    else if (result === "detach") terminalStore.detachTab(tab.id);
+    else if (result === "detach") {
+      terminalStore.detachTab(tab.id);
+      dismissClosedWorkspace(tab.workspace, terminalStore.openTabs, useWorkspaceStore().allWorkspaces);
+    }
     else if (result === "worktree" && worktree) {
       await useWorktreeRemoveConfirm().confirmAndRemoveWorktree(worktree.worktree_base, worktree);
     }

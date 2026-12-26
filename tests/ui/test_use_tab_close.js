@@ -10,7 +10,7 @@ vi.mock("../../ui/app-bridge.ts", () => ({
 
 const detachTabMock = vi.fn();
 vi.mock("../../ui/stores/terminal.ts", () => ({
-  useTerminalStore: () => ({ detachTab: detachTabMock }),
+  useTerminalStore: () => ({ detachTab: detachTabMock, openTabs: [] }),
 }));
 
 const confirmAndRemoveWorktreeMock = vi.fn();

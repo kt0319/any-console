@@ -1,6 +1,7 @@
 import { useAuthStore } from "../stores/auth.ts";
 import { useTerminalStore } from "../stores/terminal.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
+import { dismissClosedWorkspace } from "./useActiveWorkspaces.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useTerminal } from "./useTerminal.ts";
 import { useSplitLayoutPersist } from "./useSplitLayoutPersist.ts";
@@ -147,6 +148,7 @@ export function useSessionSync() {
         if (Date.now() - tab._createdAt < NEW_TAB_SYNC_GRACE_MS) continue;
         disconnectTerminal(tab);
         terminalStore.removeTab(tab.id);
+        dismissClosedWorkspace(tab.workspace, terminalStore.openTabs, useWorkspaceStore().allWorkspaces);
       }
     } catch (e) {
       console.error("syncSessionsFromServer failed:", e);

@@ -6,6 +6,7 @@ import { useTerminalStore } from "../stores/terminal.ts";
 import type { TerminalTab } from "../stores/terminal.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useWorkspaceStore } from "../stores/workspace.ts";
+import { dismissClosedWorkspace } from "./useActiveWorkspaces.ts";
 import { useTerminal } from "./useTerminal.ts";
 import { useToast } from "./useToast.ts";
 import { useRecentJobs } from "./useRecentJobs.ts";
@@ -207,6 +208,7 @@ export function useTerminalLifecycle({ terminalBaseView }: { terminalBaseView: R
     if (sessionId) terminalStore.markPendingClose(sessionId);
     if (tabObj) disconnectTerminal(tabObj);
     terminalStore.removeTab(tabId);
+    dismissClosedWorkspace(tab.workspace, terminalStore.openTabs, workspaceStore.allWorkspaces);
     if (layoutStore.isSplitMode) {
       layoutStore.replaceTabWithEmpty(tabId);
     }
