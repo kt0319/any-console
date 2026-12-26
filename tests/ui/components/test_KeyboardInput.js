@@ -249,6 +249,14 @@ describe("KeyboardInput の貼り付け / クリアボタン", () => {
     wrapper.unmount();
   });
 
+  it("ボタンを押してもフォーカスを奪わない（OS キーボードを閉じない）", () => {
+    const wrapper = mountInput();
+    const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    wrapper.find(".keyboard-input-paste").element.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    wrapper.unmount();
+  });
+
   it("文字があるときは×になり、押すと入力を空にする（送信しない）", async () => {
     const wrapper = mountInput();
     const textarea = wrapper.find("textarea");

@@ -31,7 +31,8 @@
         class="keyboard-input-paste"
         :aria-label="hasText ? t('keyboard.clear') : t('keyboard.paste')"
         :data-tooltip="hasText ? t('keyboard.clear') : t('keyboard.paste')"
-        @pointerdown.stop="focused && markInternalInteraction()"
+        @pointerdown.stop
+        @mousedown.prevent
         @click="hasText ? clearDraft() : pasteFromClipboard()"
       ><span class="mdi" :class="hasText ? 'mdi-close' : 'mdi-content-paste'"></span></button>
     </form>
