@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.0](https://github.com/kt0319/any-console/compare/v0.26.0...v0.27.0) (2026-12-26)
+
+
+### Features
+
+* ジョブのアイコンに文字を使えるようにし、文字の画面のクリアを外す ([82b1fdc](https://github.com/kt0319/any-console/commit/82b1fdcff4f8b281c589f3a2a8850970c2bdd1c6))
+* ジョブの文字アイコンの色を名前から自動で決める ([8a34836](https://github.com/kt0319/any-console/commit/8a348364f586bad7df75be751ebd2ec5a727e07b))
+* ワークスペースのアイコンに、名前の頭文字や指定の文字を使えるようにする ([7bf37ab](https://github.com/kt0319/any-console/commit/7bf37ab87428628f412fbbad88449364faed37b8))
+* ワークスペースの最後のタブを閉じたら非活性の行を出さない ([1d369a3](https://github.com/kt0319/any-console/commit/1d369a3f3ad979c476a6d9240469c38279cd78e9))
+* 自動の文字アイコンは名前の大文字小文字を保ち、大文字の位置でも単語を区切る ([60dd490](https://github.com/kt0319/any-console/commit/60dd49006977a1a3de6174b74186adfa23503081))
+
+
+### Bug Fixes
+
+* アイコン選択の先頭が画面の上端に張り付かないようにする ([236fd1c](https://github.com/kt0319/any-console/commit/236fd1c9cdbde28bb50ef192d9d1b8613555058a))
+* 貼り付けボタンを押してもキーボードが閉じないようにする ([2eb7161](https://github.com/kt0319/any-console/commit/2eb716134482b0a0be484df34d81ac3cdcfd5cac))
+
+
+### CI
+
+* Bump actions/upload-pages-artifact from 4 to 5 ([#219](https://github.com/kt0319/any-console/issues/219)) ([e7611e7](https://github.com/kt0319/any-console/commit/e7611e77d8516a840e101208d07059d2cc169135))
+* iOS シミュレータの Safari で主要画面の表示を確認する ([fd8da3f](https://github.com/kt0319/any-console/commit/fd8da3f0349c25c74574585e03e3512ae37cd391))
+* iOS シミュレータの確認を CI から外し、手動実行だけにする ([af01a91](https://github.com/kt0319/any-console/commit/af01a91b7a35fe20fb9d91c3021633950ffadf97))
+* iOS の確認で safaridriver の応答を長く待ち、状況をログに出す ([d1eafea](https://github.com/kt0319/any-console/commit/d1eafea826c080ab9d82815b125810d96bdcfd93))
+* iOS の確認を macos-15 で実行し、接続前に Safari を開いておく ([c505ef1](https://github.com/kt0319/any-console/commit/c505ef1d66e702a5bf1ac8c56a361784d5befad9))
+* Node.jsを22から26に上げる ([#222](https://github.com/kt0319/any-console/issues/222)) ([9d8c042](https://github.com/kt0319/any-console/commit/9d8c0426f7a65f323ca8c4e9bc3b2c5545029930))
+
+
+### Dependencies
+
+* Bump the cargo-minor-patch group in /server with 6 updates ([#220](https://github.com/kt0319/any-console/issues/220)) ([80c8b32](https://github.com/kt0319/any-console/commit/80c8b322f58707ab5a8dd41afd2e08a4d7aa552d))
+* Bump the npm-minor-patch group with 7 updates ([#221](https://github.com/kt0319/any-console/issues/221)) ([e1ebd63](https://github.com/kt0319/any-console/commit/e1ebd632f85c484aaa6dce081ec0e4a7f6531305))
+
 ## [0.26.0](https://github.com/kt0319/any-console/compare/v0.25.0...v0.26.0) (2026-12-24)
 
 
