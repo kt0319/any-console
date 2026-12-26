@@ -55,6 +55,13 @@
 
         <template v-else-if="!fileContent">
           <ul class="file-browser-list">
+            <FileItem
+              v-if="currentPath"
+              label=".."
+              data-type="dir"
+              :icon-html="renderFileIcon({ type: 'dir' })"
+              @click="navigateToPath(dirname(currentPath))"
+            />
             <template v-for="entry in visibleEntries" :key="entry.name">
               <FileItem
                 :gitignored="entry.gitignored"
