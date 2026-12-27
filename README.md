@@ -55,7 +55,7 @@ Downloads a prebuilt release from [GitHub Releases](https://github.com/kt0319/an
 curl -fsSL https://raw.githubusercontent.com/kt0319/any-console/main/install.sh | bash
 ```
 
-Then finish service registration interactively — this registers a systemd (Linux, requires `sudo`) or launchd (macOS) service; the `./any-console` helper detects the OS. Your SSH keys, git/gh config, and shell environment all carry over; tmux sessions persist across reboots:
+Then finish service registration interactively — this registers a systemd (Linux, requires `sudo` unless you are root) or launchd (macOS) service; the `./any-console` helper detects the OS. Your SSH keys and git/gh config carry over. On Linux, the `PATH` you run setup with is saved into the service, and setup enables systemd lingering for your user, so terminal sessions keep running after you log out. The service starts again after a reboot, but tmux sessions do not survive one:
 
 ```bash
 cd ~/.any-console && ./any-console setup

@@ -17,6 +17,11 @@ SERVICE_NAME="any-console"
 OS_NAME="$(uname -s)"
 is_macos() { [ "$OS_NAME" = "Darwin" ]; }
 
+# root で sudo が無い環境（最小構成の VPS など）でも動くよう、root ならそのまま実行する。
+sudo() {
+  if [ "$(id -u)" -eq 0 ]; then "$@"; else command sudo "$@"; fi
+}
+
 # macOS: LaunchAgent として登録する（ユーザーログイン後に常駐）。
 # LaunchDaemon（system 域）はユーザーホームへのアクセスを macOS が制限するため、
 # ユーザー域で実行する LaunchAgent を使う。sudo 不要。
@@ -573,8 +578,20 @@ start_service() {
     launchctl bootstrap "$(_launchd_domain)" "$LAUNCHD_PLIST" 2>/dev/null || true
     launchctl kickstart "$(_launchd_domain)/$LAUNCHD_LABEL"
   else
-    sudo systemctl start "$SERVICE_NAME"
+    sudo systemctl start "$SERVICE_NAME" || return 1
+    confirm_service_running
   fi
+}
+
+# systemctl start はプロセス起動直後に成功を返すため、ポート使用中などですぐ落ちた場合を
+# ここで検出する。待ち時間は、落ちたサービスが active に見えないようユニットの RestartSec より短くする。
+confirm_service_running() {
+  sleep 2
+  is_service_active && return 0
+  echo -e "${RED}Error: the service exited right after starting.${NC}" >&2
+  echo "  Port $(get_port) may be in use by another process. See: ./any-console logs" >&2
+  echo "  To use another port, re-run: ./any-console setup" >&2
+  return 1
 }
 
 stop_service() {
@@ -591,7 +608,8 @@ restart_service() {
     codesign_server_binary
     launchctl kickstart -k "$(_launchd_domain)/$LAUNCHD_LABEL"
   else
-    sudo systemctl restart "$SERVICE_NAME"
+    sudo systemctl restart "$SERVICE_NAME" || return 1
+    confirm_service_running
   fi
 }
 
@@ -620,7 +638,12 @@ verify_install() {
   if command -v curl >/dev/null 2>&1; then
     port="$(get_port)"
     if code=$(curl -fsS -o /dev/null -w '%{http_code}' --max-time 3 "http://127.0.0.1:${port}/" 2>/dev/null); then
-      info "  OK: server responding at http://localhost:${port}/ (HTTP $code)"
+      if is_macos || is_service_active; then
+        info "  OK: server responding at http://localhost:${port}/ (HTTP $code)"
+      else
+        warn "  Port ${port} is already answered by a process other than the any-console service."
+        warn "  Stop it before starting the service, or re-run setup and choose another port."
+      fi
     else
       echo "  (server not started yet — it will answer on port ${port} once started)"
     fi
@@ -758,7 +781,11 @@ cmd_setup() {
   echo ""
   if [ "$service_registered" -eq 1 ]; then
     info "Starting service..."
-    start_service
+    # systemctl start は稼働中だと何もせず、変えた bind 設定が反映されないため restart する
+    # （macOS は install_launchd が読み込み直している）。失敗してもトークンの表示までは進める。
+    local start_cmd=restart_service
+    is_macos && start_cmd=start_service
+    "$start_cmd" || warn "  The service is registered but not running."
     echo ""
     echo "Next steps:"
     echo "  Check status:  ./any-console status"
@@ -823,6 +850,11 @@ generate_service_unit() {
   ssl_key=$(get_ssl_keyfile)
   if [ -n "$ssl_cert" ]; then env_lines+="Environment=SSL_CERTFILE=$ssl_cert"$'\n'; fi
   if [ -n "$ssl_key" ];  then env_lines+="Environment=SSL_KEYFILE=$ssl_key"$'\n'; fi
+  # systemd の既定 PATH には ~/.local/bin などが無く、setup で見つけた claude 等を
+  # UI のターミナルから起動できないため、setup 時の PATH を引き継ぐ。
+  local path_sysd=${PATH//'\'/'\\'}
+  path_sysd=${path_sysd//'"'/'\"'}
+  env_lines+="Environment=\"PATH=${path_sysd//%/%%}\""$'\n'
   # サービスマネージャは setup 時のシェル環境を継承しないため、
   # 隔離ディレクトリ指定はユニット定義に永続化する。
   # 空白入りパスでも切り詰められないよう systemd の引用規則で代入全体を囲み、
@@ -863,6 +895,10 @@ install_systemd() {
   generate_service_unit | sudo tee "$service_dest" > /dev/null
   sudo systemctl daemon-reload
   sudo systemctl enable "$SERVICE_NAME"
+  # tmux は systemd のユーザースコープで動くため、linger が無いと SSH などの
+  # ログアウト時にセッションごと終了する。
+  sudo loginctl enable-linger "$USER" \
+    || warn "  Could not enable linger; terminal sessions may end when you log out of this host"
   info "systemd service registered"
 }
 

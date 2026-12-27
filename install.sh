@@ -50,6 +50,16 @@ require_cmd() {
   command -v "$1" >/dev/null 2>&1 || error "$1 is required but not found. Please install it first."
 }
 
+require_runtime_cmds() {
+  local missing=() cmd hint="sudo apt-get install -y"
+  for cmd in "$@"; do
+    command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
+  done
+  [ ${#missing[@]} -eq 0 ] && return
+  [ "$(uname -s)" = "Darwin" ] && hint="brew install"
+  error "Missing commands: ${missing[*]}. Install them first (e.g. $hint ${missing[*]}), then re-run this installer."
+}
+
 sha256_of_file() {
   if command -v sha256sum >/dev/null 2>&1; then
     sha256sum "$1" | awk '{print $1}'
@@ -99,6 +109,9 @@ atomic_install_dir() {
 main() {
   require_cmd curl
   require_cmd tar
+  # git・tmux は setup でも確認するが、配置後に失敗すると再実行が「already up to date」で
+  # 終わり setup へ進めないため、配置前に止める。
+  require_runtime_cmds git tmux
 
   local target
   target="$(detect_target)"
@@ -117,6 +130,11 @@ main() {
   [ -f "$INSTALL_DIR/VERSION" ] && current_version="$(cat "$INSTALL_DIR/VERSION")"
   if [ "$current_version" = "$tag" ] && [ "${ANY_CONSOLE_FORCE:-}" != "1" ]; then
     info "any-console is already up to date ($tag)"
+    if ! (cd "$INSTALL_DIR" && ./any-console is-registered) 2>/dev/null; then
+      echo "To finish setup and start any-console as a background service, run:"
+      echo ""
+      echo "  cd $INSTALL_DIR && ./any-console setup"
+    fi
     return
   fi
   info "Installing any-console $tag${current_version:+ (currently $current_version)}"
@@ -124,7 +142,7 @@ main() {
   local asset="any-console-${tag}-${target}.tar.gz"
   local url="https://github.com/$REPO/releases/download/$tag/$asset"
   local checksum_url="${url}.sha256"
-  local tmp_dir
+  # EXIT トラップは main を抜けた後に走るため、local にすると未定義変数エラーになる。
   tmp_dir="$(mktemp -d)"
   trap 'rm -rf "$tmp_dir"' EXIT
 
