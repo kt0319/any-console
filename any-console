@@ -779,13 +779,19 @@ cmd_setup() {
   echo ""
   info "=== Setup complete ==="
   echo ""
+  local service_running=0
   if [ "$service_registered" -eq 1 ]; then
     info "Starting service..."
     # systemctl start は稼働中だと何もせず、変えた bind 設定が反映されないため restart する
     # （macOS は install_launchd が読み込み直している）。失敗してもトークンの表示までは進める。
     local start_cmd=restart_service
     is_macos && start_cmd=start_service
-    "$start_cmd" || warn "  The service is registered but not running."
+    # macOS の start_service は起動直後に落ちても成功を返すため、ここで稼働を確かめる。
+    if "$start_cmd" && { ! is_macos || confirm_service_running; }; then
+      service_running=1
+    else
+      warn "  The service is registered but not running."
+    fi
     echo ""
     echo "Next steps:"
     echo "  Check status:  ./any-console status"
@@ -838,7 +844,8 @@ cmd_setup() {
     echo "Auth token already exists in data/auth.json."
     echo "(Settings > Workspaces to add more directories.)"
   fi
-  if [ "$service_registered" -eq 1 ]; then
+  # サービスが落ちていると、同じポートを使う別プロセスに Serve 経由で認証トークンを渡してしまう。
+  if [ "$service_running" -eq 1 ]; then
     print_pairing_qr "$bind_port" "$ts_host"
   fi
 }
