@@ -78,7 +78,7 @@ pub fn test_app_state(dir: &std::path::Path, tmux_prefix: &str, rate_limit: u32)
         pairing: PairingState::new(),
         push: PushState::new(),
         static_ctx: None,
-        auth: Auth::new(data_dir),
+        auth: Auth::new(data_dir).unwrap(),
         rate_counter: FixedWindowCounter::new(),
         rate_limit,
     }

@@ -75,6 +75,7 @@ import StateCheckbox from "./StateCheckbox.vue";
 import { ref, onMounted } from "vue";
 import AuthDevicesSection from "./AuthDevicesSection.vue";
 import { useApi } from "../composables/useApi.ts";
+import { extractApiError } from "../utils/api-error.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
 import { useConfirm } from "../composables/useConfirm.ts";
 import { EP_SETTINGS_AUTH } from "../utils/endpoints.ts";
@@ -127,7 +128,7 @@ async function saveAuth() {
   }
   savingAuth.value = true;
   authSaveMessage.value = "";
-  const { ok } = await apiPut(EP_SETTINGS_AUTH, { enabled: enabled.value, token: trimmed }, { errorMessage: t("authConfig.saveFailed") });
+  const { ok, data } = await apiPut(EP_SETTINGS_AUTH, { enabled: enabled.value, token: trimmed }, { errorMessage: t("authConfig.saveFailed") });
   savingAuth.value = false;
   if (ok) {
     tokenValue.value = "";
@@ -139,7 +140,9 @@ async function saveAuth() {
     authSaveMessage.value = enabled.value ? t("authConfig.saved") : t("authConfig.authDisabled");
     authSaveMessageType.value = "success";
   } else {
-    authSaveMessage.value = t("authConfig.saveFailedMessage");
+    // 無効にできなかったときは、認証がまだ有効であることをチェックの表示にも戻す。
+    if (tokenConfigured.value) enabled.value = true;
+    authSaveMessage.value = extractApiError(data, t("authConfig.saveFailedMessage"));
     authSaveMessageType.value = "error";
   }
 }

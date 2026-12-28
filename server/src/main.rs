@@ -89,7 +89,10 @@ async fn main() {
             paths.frontend_dir.display()
         );
     }
-    let auth = Auth::new(paths.data_dir.clone());
+    let auth = Auth::new(paths.data_dir.clone()).unwrap_or_else(|e| {
+        tracing::error!("{e}");
+        std::process::exit(1);
+    });
 
     let state = Arc::new(AppState {
         paths: paths.clone(),

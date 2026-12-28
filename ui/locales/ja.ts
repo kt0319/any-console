@@ -1006,6 +1006,7 @@ const ja: Record<MessageKey, string> = {
   "setupWizard.workspaces.scanning": "Git リポジトリを探しています",
   "setupWizard.workspaces.skippedFolders": "macOS が許可を求めないように、{folders} は探していません。中のリポジトリは、パスを入力して追加するか、フルディスクアクセスを許可してから探し直してください。",
   "setupWizard.workspaces.title": "ワークスペースを選ぶ",
+  "error.auth.fileNotSaved": "変更されていません。data/auth.json を更新できませんでした（{reason}）",
   "error.preview.disabled": "プレビューサーバがオフです。設定のプレビューサーバでオンにしてください。",
   "error.setup.bindNotLoopback": "any-console は {host} だけで待ち受けているため、Tailscale Serve から届きません。",
   "error.setup.serveFailed": "Tailscale Serve で公開できませんでした。代わりに、ターミナルで次を実行してください: {command}（{reason}）",

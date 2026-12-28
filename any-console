@@ -624,6 +624,7 @@ is_service_installed() {
 _launchd_domain() { echo "gui/$(id -u)"; }
 
 start_service() {
+  check_auth_file || return 1
   if is_macos; then
     codesign_server_binary
     launchctl bootstrap "$(_launchd_domain)" "$LAUNCHD_PLIST" 2>/dev/null || true
@@ -645,6 +646,18 @@ confirm_service_running() {
   return 1
 }
 
+# auth.json が壊れているとサーバは起動しない。macOS はすぐ落ちても起動の成功に見えるため、先に確かめる。
+# 再起動の前なら、動いているサービスも止めずに済む。
+check_auth_file() {
+  local problem
+  # サービスは ANY_CONSOLE_DISABLE_AUTH を引き継がない。`auth check` を知らない古いバイナリは何も出さない。
+  problem=$(env -u ANY_CONSOLE_DISABLE_AUTH "$RUST_BIN" auth check 2>/dev/null) || true
+  [ -n "$problem" ] || return 0
+  echo -e "${RED}Error: nothing was started or restarted.${NC}" >&2
+  echo "  $problem" >&2
+  return 1
+}
+
 stop_service() {
   if is_macos; then
     launchctl bootout "$(_launchd_domain)" "$LAUNCHD_PLIST" 2>/dev/null \
@@ -655,6 +668,7 @@ stop_service() {
 }
 
 restart_service() {
+  check_auth_file || return 1
   if is_macos; then
     codesign_server_binary
     launchctl kickstart -k "$(_launchd_domain)/$LAUNCHD_LABEL"

@@ -76,7 +76,10 @@ Assume full compromise of the OS user running any-console. Rotate the token
 from **Settings → Auth** — note that rotating it does **not** invalidate
 existing device cookies or API tokens, so also revoke all devices and API
 tokens there. Do not just delete `data/auth.json` and restart: a server
-without it runs with authentication disabled. Then audit the host: shell
+without it runs with authentication disabled. (A file that exists but is
+broken — empty, cut off, or without a `token` entry — is different: the
+server refuses to start and says how to fix it. Only an empty `token` saved
+from the UI turns authentication off.) Then audit the host: shell
 history, tmux sessions, Git remotes/credentials, and `~/.ssh` reachable by
 that user.
 

@@ -99,13 +99,44 @@ pub(crate) fn constant_time_eq(a: &str, b: &str) -> bool {
 struct TokenCache {
     token: String,
     mtime: Option<std::time::SystemTime>,
-    loaded: bool,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+fn invalid_auth_file(reason: impl Into<String>) -> std::io::Error {
+    std::io::Error::new(std::io::ErrorKind::InvalidData, reason.into())
+}
+
+/// auth.json を読む。ファイルが無ければ `None`、読めない・JSON のオブジェクトでなければエラー。
+fn read_auth_file(path: &Path) -> std::io::Result<Option<Map<String, Value>>> {
+    use std::io::ErrorKind;
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+            return Ok(None)
+        }
+        Err(e) => return Err(e),
+    };
+    match serde_json::from_str(&text) {
+        Ok(Value::Object(data)) => Ok(Some(data)),
+        Ok(_) => Err(invalid_auth_file("not a JSON object")),
+        Err(e) => Err(invalid_auth_file(format!("invalid JSON: {e}"))),
+    }
+}
+
+/// メイントークンを取り出す。空文字は、画面で認証を切ったときに保存される値。
+/// 項目ごと無いのは切ったのか壊れたのか区別できないため、認証オフとは扱わずエラーにする。
+fn main_token_from(data: &Map<String, Value>) -> std::io::Result<String> {
+    data.get("token").map(coerce_truthy_str).ok_or_else(|| {
+        invalid_auth_file(
+            "no \"token\" entry; add your token, or \"\" if authentication is off on purpose",
+        )
+    })
+}
+
+#[derive(Debug)]
 pub enum UpdateApiTokenError {
     NotFound,
     UnsupportedScope,
+    NotSaved(std::io::Error),
 }
 
 /// direct スコープのトークンの制限。未指定フィールドの既定値は `Default`。
@@ -155,7 +186,7 @@ pub struct Auth {
     /// メイントークンのキャッシュ。auth.json の mtime が変わったら読み直す —
     /// トークンのローテーションや CLI 等の別プロセスによる書き換えがあっても
     /// 古いトークンで固まらないようにする。空文字は認証無効化
-    /// （auth.json 不在 or token 未設定）。
+    /// （auth.json 不在 or 空のトークンが保存されている）。
     cache: std::sync::Mutex<TokenCache>,
     /// devices.json の排他制御（`devices.rs` の関数群と共有する）。
     devices: crate::devices::DevicesState,
@@ -165,7 +196,9 @@ pub struct Auth {
 }
 
 impl Auth {
-    pub fn new(data_dir: PathBuf) -> Self {
+    /// auth.json が壊れていて、認証が必要かどうか分からなければエラーにする
+    /// （空トークン = 認証無効として起動しないため）。
+    pub fn new(data_dir: PathBuf) -> std::io::Result<Self> {
         let disable_auth = std::env::var("ANY_CONSOLE_DISABLE_AUTH")
             .map(|v| v.trim() == "1")
             .unwrap_or(false);
@@ -176,15 +209,30 @@ impl Auth {
             devices: crate::devices::DevicesState::new(),
             auth_file_lock: std::sync::Mutex::new(()),
         };
+        if !auth.disable_auth {
+            let loaded = auth.load_main_token().map_err(|e| {
+                std::io::Error::new(
+                    e.kind(),
+                    format!(
+                        "{path} is broken ({e}). any-console stops here, because it would otherwise run without authentication. \
+                         Repair the file or restore it from a backup. If you cannot, move it aside (mv '{path}' '{path}.broken') \
+                         and run './any-console setup' to create a new token: signed-in devices stay signed in, but API tokens must be created again. \
+                         Do not start the service while the file is missing: it would run without authentication.",
+                        path = auth.auth_file_path().display()
+                    ),
+                )
+            })?;
+            *auth.cache.lock().expect("auth cache lock poisoned") = loaded.unwrap_or_default();
+        }
         auth.remove_retired_manager_tokens();
-        auth
+        Ok(auth)
     }
 
     /// 廃止した管理トークン（旧名 "orchestrator" を含む）を、起動時に auth.json から取り除く。
     fn remove_retired_manager_tokens(&self) {
         const RETIRED_SCOPES: [&str; 2] = ["manager", "orchestrator"];
         let _guard = self.auth_file_lock.lock().expect("auth_file lock poisoned");
-        let tokens = self.load_api_tokens_unlocked();
+        let tokens = self.load_api_tokens();
         let kept: Vec<Value> = tokens
             .iter()
             .filter(|t| {
@@ -196,43 +244,53 @@ impl Auth {
             .collect();
         let removed = tokens.len() - kept.len();
         if removed > 0 {
-            self.save_api_tokens_unlocked(&kept);
-            tracing::info!("removed retired manager api tokens count={removed}");
+            match self.save_api_tokens_unlocked(&kept) {
+                Ok(()) => tracing::info!("removed retired manager api tokens count={removed}"),
+                Err(e) => tracing::warn!("auth.json write failed: {e}"),
+            }
         }
     }
 
     /// 現在のメイントークン。auth.json の mtime を毎回 stat し、変化時のみ再読込する。
     ///
-    /// 読み込み/パース失敗時、一度でも正常ロード済みならそのトークンを維持する
-    /// （空トークン = 認証無効化に倒れ、全ルートが無認証になるのを防ぐ）。初回ロード失敗のみ「無効化」扱い。
+    /// 稼働中に消えた・壊れたときは、直前のトークンを維持する
+    /// （空トークン = 認証無効化に倒れ、全ルートが無認証になるのを防ぐ）。
     pub(crate) fn current_token(&self) -> String {
         if self.disable_auth {
             return String::new();
         }
-        let path = self.data_dir.join("auth.json");
-        let mtime = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
         let mut cache = self.cache.lock().expect("auth cache lock poisoned");
-        if !cache.loaded || cache.mtime != mtime {
-            let parsed = std::fs::read_to_string(&path)
-                .ok()
-                .and_then(|text| serde_json::from_str::<Value>(&text).ok());
-            match parsed {
-                Some(auth) => {
-                    cache.token = auth.get("token").map(coerce_truthy_str).unwrap_or_default();
-                    cache.mtime = mtime;
-                    cache.loaded = true;
+        if cache.mtime != self.auth_file_mtime() {
+            let problem = match self.load_main_token() {
+                Ok(Some(loaded)) => {
+                    *cache = loaded;
+                    None
                 }
-                None if cache.loaded => {
-                    tracing::warn!("auth.json の再読込に失敗したため直前のトークンを維持します");
-                }
-                None => {
-                    cache.token = String::new();
-                    cache.mtime = mtime;
-                    cache.loaded = true;
-                }
+                Ok(None) => Some("file not found".to_string()),
+                Err(e) => Some(e.to_string()),
+            };
+            if let Some(problem) = problem {
+                tracing::warn!(
+                    "auth.json の再読込に失敗したため直前のトークンを維持します: {problem}"
+                );
             }
         }
         cache.token.clone()
+    }
+
+    fn auth_file_mtime(&self) -> Option<std::time::SystemTime> {
+        std::fs::metadata(self.auth_file_path())
+            .and_then(|m| m.modified())
+            .ok()
+    }
+
+    /// auth.json のメイントークンを読む。ファイルが無ければ `None`。
+    fn load_main_token(&self) -> std::io::Result<Option<TokenCache>> {
+        // 読んだ後の書き換えを次回検出できるよう、mtime は内容より先に取る。
+        let mtime = self.auth_file_mtime();
+        read_auth_file(&self.auth_file_path())?
+            .map(|data| main_token_from(&data).map(|token| TokenCache { token, mtime }))
+            .transpose()
     }
 
     /// このプロセスのデータディレクトリ（`devices.rs`/`pairing.rs`/API トークン
@@ -294,61 +352,61 @@ impl Auth {
         self.data_dir.join("auth.json")
     }
 
-    /// auth.json 全体をロード（存在しない/壊れている場合は空オブジェクト）。
-    /// `api_tokens` 等の他フィールドを保持したままトークンだけ更新するために、
-    /// 呼び出し側は必ずこれをベースにマージして保存する。
-    fn load_auth_file_raw(&self) -> Value {
-        crate::json_store::load_json_file(
-            &self.auth_file_path(),
-            json!({}),
-            Some(&|v: &Value| v.is_object()),
-        )
-    }
-
-    fn save_auth_file_raw(&self, data: &Value) {
-        crate::json_store::save_or_warn(&self.auth_file_path(), data, "auth.json");
+    /// auth.json の1項目だけを差し替えて保存する（他の項目は保持）。
+    /// 今のファイルが壊れていれば、直せば戻る中身を消さないよう、上書きせずエラーを返す。
+    fn save_auth_field_unlocked(&self, key: &str, value: Value) -> std::io::Result<()> {
+        let path = self.auth_file_path();
+        let mut data = read_auth_file(&path)?.unwrap_or_default();
+        data.insert(key.to_string(), value);
+        // `token` の無いファイルは次の起動で断られるため、いま有効な値を補う。環境変数で認証を
+        // 切っているときは、保存済みのトークンが分からないので補わない。
+        if !self.disable_auth && !data.contains_key("token") {
+            let cache = self.cache.lock().expect("auth cache lock poisoned");
+            data.insert("token".to_string(), json!(cache.token));
+        }
+        crate::json_store::save_json_file(&path, &Value::Object(data))
     }
 
     /// メイントークンをローテーションする（`api_tokens` 等の他フィールドは保持）。
     /// `current_token()` のキャッシュも即座に更新するので、直後のリクエストから
     /// 新トークンが有効になる（mtime の解像度待ちをしない）。
     ///
-    /// ファイルへ保存できなければ `Err` を返す。その場合もこのプロセスでは新トークンが有効だが、
-    /// 別プロセスや再起動後のサーバには伝わらない。
+    /// ファイルへ保存できなければ `Err` を返し、このプロセスでも前のトークンのままにする
+    /// （再起動の前後で有効なトークンが変わらないようにするため）。
     pub fn update_token(&self, new_token: &str) -> std::io::Result<()> {
         let _guard = self.auth_file_lock.lock().expect("auth_file lock poisoned");
-        let mut data = self.load_auth_file_raw();
-        data["token"] = json!(new_token);
-        let saved = crate::json_store::save_json_file(&self.auth_file_path(), &data);
-        let mtime = std::fs::metadata(self.auth_file_path())
-            .and_then(|m| m.modified())
-            .ok();
-        let mut cache = self.cache.lock().expect("auth cache lock poisoned");
-        cache.token = new_token.to_string();
-        cache.mtime = mtime;
-        cache.loaded = true;
-        saved
+        self.save_auth_field_unlocked("token", json!(new_token))?;
+        *self.cache.lock().expect("auth cache lock poisoned") = TokenCache {
+            token: new_token.to_string(),
+            mtime: self.auth_file_mtime(),
+        };
+        Ok(())
     }
 
-    fn load_api_tokens_unlocked(&self) -> Vec<Value> {
-        self.load_auth_file_raw()
-            .get("api_tokens")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default()
+    fn read_api_tokens(&self) -> std::io::Result<Vec<Value>> {
+        let mut data = read_auth_file(&self.auth_file_path())?.unwrap_or_default();
+        Ok(crate::json_store::section_as_array(
+            data.remove("api_tokens"),
+        ))
     }
 
-    fn save_api_tokens_unlocked(&self, tokens: &[Value]) {
-        let mut data = self.load_auth_file_raw();
-        data["api_tokens"] = Value::Array(tokens.to_vec());
-        self.save_auth_file_raw(&data);
+    /// 読めないときは空（どの API トークンも通さない）。書き戻す処理は `read_api_tokens` を使う。
+    fn load_api_tokens(&self) -> Vec<Value> {
+        self.read_api_tokens().unwrap_or_else(|e| {
+            tracing::warn!("auth.json read failed: {e}");
+            Vec::new()
+        })
+    }
+
+    fn save_api_tokens_unlocked(&self, tokens: &[Value]) -> std::io::Result<()> {
+        self.save_auth_field_unlocked("api_tokens", Value::Array(tokens.to_vec()))
     }
 
     /// 新規スコープ付き API トークンを発行する。
     /// (secret_hash を除いたメタデータ, raw トークン) を返す。raw トークンは
     /// ここでしか取得できず、サーバには devices.json と同じ HMAC-SHA256 ハッシュ
-    /// （data/server_key）のみを保存する。
-    pub fn create_api_token(&self, name: &str, scope: &str) -> (Value, String) {
+    /// （data/server_key）のみを保存する。保存できなければ `Err`（トークンは使えない）。
+    pub fn create_api_token(&self, name: &str, scope: &str) -> std::io::Result<(Value, String)> {
         self.insert_api_token(name, scope, Map::new())
     }
 
@@ -357,7 +415,7 @@ impl Auth {
         &self,
         name: &str,
         expires_at: Option<i64>,
-    ) -> (Value, String) {
+    ) -> std::io::Result<(Value, String)> {
         let mut extra = Map::new();
         if let Some(expires_at) = expires_at {
             extra.insert("expires_at".to_string(), json!(expires_at));
@@ -371,7 +429,7 @@ impl Auth {
         &self,
         name: &str,
         limits: &DirectTokenLimits,
-    ) -> (Value, String) {
+    ) -> std::io::Result<(Value, String)> {
         let mut extra = Map::new();
         extra.insert("max_per_day".to_string(), json!(limits.max_per_day));
         if let Some(workspaces) = &limits.allowed_workspaces {
@@ -388,7 +446,7 @@ impl Auth {
         name: &str,
         scope: &str,
         extra: Map<String, Value>,
-    ) -> (Value, String) {
+    ) -> std::io::Result<(Value, String)> {
         let token_id = format!("tok_{}", crate::util::token_hex(8));
         let raw_token = crate::util::token_urlsafe(32);
         let hash = crate::devices::hash_secret(&self.data_dir, &self.devices, &raw_token);
@@ -412,17 +470,17 @@ impl Auth {
         let entry = Value::Object(entry);
         {
             let _guard = self.auth_file_lock.lock().expect("auth_file lock poisoned");
-            let mut tokens = self.load_api_tokens_unlocked();
+            let mut tokens = self.read_api_tokens()?;
             tokens.push(entry.clone());
-            self.save_api_tokens_unlocked(&tokens);
+            self.save_api_tokens_unlocked(&tokens)?;
         }
         tracing::info!("api token created id={token_id} name={display_name} scope={scope}");
-        (crate::devices::strip_secret_hash(entry), raw_token)
+        Ok((crate::devices::strip_secret_hash(entry), raw_token))
     }
 
     /// secret_hash を除いた一覧を返す（UI 表示用）。
     pub fn list_api_tokens(&self) -> Vec<Value> {
-        self.load_api_tokens_unlocked()
+        self.load_api_tokens()
             .into_iter()
             .map(crate::devices::strip_secret_hash)
             .collect()
@@ -432,7 +490,7 @@ impl Auth {
         if token_id.is_empty() {
             return None;
         }
-        self.load_api_tokens_unlocked()
+        self.load_api_tokens()
             .into_iter()
             .find(|t| t.get("id").and_then(Value::as_str) == Some(token_id))
             .map(crate::devices::strip_secret_hash)
@@ -446,7 +504,9 @@ impl Auth {
         workspaces: Option<Vec<String>>,
     ) -> Result<Value, UpdateApiTokenError> {
         let _guard = self.auth_file_lock.lock().expect("auth_file lock poisoned");
-        let mut tokens = self.load_api_tokens_unlocked();
+        let mut tokens = self
+            .read_api_tokens()
+            .map_err(UpdateApiTokenError::NotSaved)?;
         let entry = tokens
             .iter_mut()
             .find(|t| !token_id.is_empty() && t.get("id").and_then(Value::as_str) == Some(token_id))
@@ -463,28 +523,30 @@ impl Auth {
             None => map.remove("allowed_workspaces"),
         };
         let updated = crate::devices::strip_secret_hash(Value::Object(map.clone()));
-        self.save_api_tokens_unlocked(&tokens);
+        self.save_api_tokens_unlocked(&tokens)
+            .map_err(UpdateApiTokenError::NotSaved)?;
         tracing::info!("api token workspaces updated id={token_id}");
         Ok(updated)
     }
 
-    pub fn revoke_api_token(&self, token_id: &str) -> bool {
+    /// 該当するトークンが無ければ `Ok(false)`。`Err` のときは失効していない。
+    pub fn revoke_api_token(&self, token_id: &str) -> std::io::Result<bool> {
         if token_id.is_empty() {
-            return false;
+            return Ok(false);
         }
         let _guard = self.auth_file_lock.lock().expect("auth_file lock poisoned");
-        let tokens = self.load_api_tokens_unlocked();
+        let tokens = self.read_api_tokens()?;
         let before = tokens.len();
         let filtered: Vec<Value> = tokens
             .into_iter()
             .filter(|t| t.get("id").and_then(Value::as_str) != Some(token_id))
             .collect();
         if filtered.len() == before {
-            return false;
+            return Ok(false);
         }
-        self.save_api_tokens_unlocked(&filtered);
+        self.save_api_tokens_unlocked(&filtered)?;
         tracing::info!("api token revoked id={token_id}");
-        true
+        Ok(true)
     }
 
     /// raw_token がどれかの api_tokens エントリと一致すれば last_used を
@@ -496,7 +558,7 @@ impl Auth {
         }
         let expected = crate::devices::hash_secret(&self.data_dir, &self.devices, raw_token);
         let _guard = self.auth_file_lock.lock().expect("auth_file lock poisoned");
-        let mut tokens = self.load_api_tokens_unlocked();
+        let mut tokens = self.load_api_tokens();
         let idx = tokens.iter().position(|t| {
             let stored = t.get("secret_hash").and_then(Value::as_str).unwrap_or("");
             constant_time_eq(stored, &expected)
@@ -514,7 +576,10 @@ impl Auth {
             if let Value::Object(ref mut entry) = tokens[idx] {
                 entry.insert("last_used".to_string(), json!(now));
             }
-            self.save_api_tokens_unlocked(&tokens);
+            // last_used は表示用なので、保存できなくても認証は通す。
+            if let Err(e) = self.save_api_tokens_unlocked(&tokens) {
+                tracing::warn!("auth.json write failed: {e}");
+            }
         }
         Some(tokens[idx].clone())
     }
@@ -540,6 +605,14 @@ pub struct CreateApiTokenBody {
     /// 有効期限（UNIX 秒）。どのスコープでも指定でき、省略すると無期限。
     #[serde(default)]
     pub expires_at: Option<i64>,
+}
+
+fn auth_file_not_saved(e: std::io::Error) -> crate::errors::ApiError {
+    tracing::warn!("auth.json write failed: {e}");
+    crate::errors::server_error(format!(
+        "Nothing was changed: data/auth.json could not be updated ({e})"
+    ))
+    .with_code("auth.fileNotSaved", json!({"reason": e.to_string()}))
 }
 
 fn validate_expires_at(expires_at: Option<i64>) -> Result<(), crate::errors::ApiError> {
@@ -612,7 +685,8 @@ pub async fn create_api_token(
                 "Unknown scope: {other}"
             )));
         }
-    };
+    }
+    .map_err(auth_file_not_saved)?;
     if let Value::Object(ref mut map) = meta {
         map.insert("token".to_string(), json!(raw_token));
     }
@@ -658,6 +732,7 @@ pub async fn update_api_token(
             UpdateApiTokenError::UnsupportedScope => {
                 crate::errors::bad_request("Only direct tokens have allowed_workspaces")
             }
+            UpdateApiTokenError::NotSaved(e) => auth_file_not_saved(e),
         })?;
     crate::activity::log_activity(
         &state.paths.data_dir,
@@ -685,7 +760,11 @@ pub async fn revoke_api_token(
     axum::extract::Path(token_id): axum::extract::Path<String>,
     _auth: RequireAuth,
 ) -> Result<Json<Value>, crate::errors::ApiError> {
-    if !state.auth.revoke_api_token(&token_id) {
+    if !state
+        .auth
+        .revoke_api_token(&token_id)
+        .map_err(auth_file_not_saved)?
+    {
         return Err(crate::errors::not_found("API token not found"));
     }
     Ok(Json(json!({"ok": true})))
@@ -725,10 +804,10 @@ pub async fn put_auth_settings(
         ));
     }
     let new_token = if body.enabled { trimmed } else { "" };
-    // 保存に失敗しても、動作中のサーバでは新しい設定が有効なので続行する。
-    if let Err(e) = state.auth.update_token(new_token) {
-        tracing::warn!("auth.json write failed: {e}");
-    }
+    state
+        .auth
+        .update_token(new_token)
+        .map_err(auth_file_not_saved)?;
     Ok(Json(json!({"auth_required": !new_token.is_empty()})))
 }
 
@@ -859,13 +938,13 @@ mod tests {
 
     fn setup(dir: &tempfile::TempDir, token: &str) -> Auth {
         save_json_file(&dir.path().join("auth.json"), &json!({"token": token})).unwrap();
-        Auth::new(dir.path().to_path_buf())
+        Auth::new(dir.path().to_path_buf()).unwrap()
     }
 
     #[test]
     fn no_token_means_disabled() {
         let dir = tempfile::tempdir().unwrap();
-        let auth = Auth::new(dir.path().to_path_buf());
+        let auth = Auth::new(dir.path().to_path_buf()).unwrap();
         let r = auth.authenticate("", None).unwrap();
         assert_eq!(r.kind, AuthKind::Disabled);
     }
@@ -885,7 +964,7 @@ mod tests {
         // auth.json の token が数値でも、truthy な値は有効なトークンとして扱う（認証全体が無効化される回帰の防止）。
         let dir = tempfile::tempdir().unwrap();
         save_json_file(&dir.path().join("auth.json"), &json!({"token": 123})).unwrap();
-        let auth = Auth::new(dir.path().to_path_buf());
+        let auth = Auth::new(dir.path().to_path_buf()).unwrap();
         let r = auth.authenticate("123", None).unwrap();
         assert_eq!(r.kind, AuthKind::Main);
         // 無関係な bearer や空文字では通らない（無認証化していないことの確認）。
@@ -919,13 +998,81 @@ mod tests {
     }
 
     #[test]
-    fn first_load_failure_falls_back_to_disabled_like_missing_file() {
-        // 一度も正常ロードしていない起動直後の失敗は、ファイル不在時と同じ「無効化」扱い。
+    fn broken_auth_file_is_an_error_not_disabled_auth() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("auth.json"), b"{not valid json").unwrap();
-        let auth = Auth::new(dir.path().to_path_buf());
-        let r = auth.authenticate("", None).unwrap();
-        assert_eq!(r.kind, AuthKind::Disabled);
+        let path = dir.path().join("auth.json");
+        for broken in [
+            &b""[..],
+            b"{\n  \"token\": \"tok",
+            b"[]",
+            b"{\"api_tokens\": []}",
+            b"\xff\xfe",
+        ] {
+            std::fs::write(&path, broken).unwrap();
+            let Err(e) = Auth::new(dir.path().to_path_buf()) else {
+                panic!("must not start: {broken:?}");
+            };
+            let message = e.to_string();
+            assert!(message.contains(path.to_str().unwrap()), "{message}");
+            assert!(message.contains("./any-console setup"), "{message}");
+            assert_eq!(std::fs::read(&path).unwrap(), broken);
+        }
+    }
+
+    #[test]
+    fn explicitly_empty_token_keeps_auth_disabled() {
+        let dir = tempfile::tempdir().unwrap();
+        setup(&dir, "secret").update_token("").unwrap();
+        let auth = Auth::new(dir.path().to_path_buf()).unwrap();
+        assert_eq!(
+            auth.authenticate("", None).unwrap().kind,
+            AuthKind::Disabled
+        );
+    }
+
+    #[test]
+    fn saving_does_not_overwrite_a_file_that_broke_while_running() {
+        let dir = tempfile::tempdir().unwrap();
+        let auth = setup(&dir, "good-token");
+        let (meta, _) = auth
+            .create_api_token("a", API_TOKEN_SCOPE_DISPATCH)
+            .unwrap();
+        let path = dir.path().join("auth.json");
+        let text = std::fs::read_to_string(&path).unwrap();
+        let broken = &text[..text.len() - 5];
+        std::fs::write(&path, broken).unwrap();
+
+        assert!(auth.update_token("new-token").is_err());
+        assert!(auth
+            .create_api_token("b", API_TOKEN_SCOPE_DISPATCH)
+            .is_err());
+        assert!(auth.revoke_api_token(meta["id"].as_str().unwrap()).is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), broken);
+        assert!(auth.authenticate("good-token", None).is_some());
+        assert!(auth.authenticate("", None).is_none());
+    }
+
+    #[test]
+    fn file_without_a_token_entry_does_not_disable_auth_while_running() {
+        let dir = tempfile::tempdir().unwrap();
+        let auth = setup(&dir, "good-token");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        std::fs::write(dir.path().join("auth.json"), r#"{"api_tokens": []}"#).unwrap();
+        assert!(auth.authenticate("", None).is_none());
+        assert!(auth.authenticate("good-token", None).is_some());
+    }
+
+    #[test]
+    fn creating_an_api_token_keeps_the_main_token_when_the_file_was_deleted() {
+        // `token` の無いファイルを自分で作ると、次に読んだときに認証の状態が分からなくなる。
+        let dir = tempfile::tempdir().unwrap();
+        let auth = setup(&dir, "good-token");
+        std::fs::remove_file(dir.path().join("auth.json")).unwrap();
+        auth.create_api_token("a", API_TOKEN_SCOPE_DISPATCH)
+            .unwrap();
+        let reopened = Auth::new(dir.path().to_path_buf()).unwrap();
+        assert!(reopened.authenticate("", None).is_none());
+        assert!(reopened.authenticate("good-token", None).is_some());
     }
 
     #[test]
@@ -944,7 +1091,7 @@ mod tests {
         // 0 のような falsy な数値は "" 扱いになる（token 未設定と同じ）。
         let dir = tempfile::tempdir().unwrap();
         save_json_file(&dir.path().join("auth.json"), &json!({"token": 0})).unwrap();
-        let auth = Auth::new(dir.path().to_path_buf());
+        let auth = Auth::new(dir.path().to_path_buf()).unwrap();
         let r = auth.authenticate("", None).unwrap();
         assert_eq!(r.kind, AuthKind::Disabled);
     }
@@ -1023,10 +1170,27 @@ mod tests {
     }
 
     #[test]
+    fn update_token_keeps_the_previous_token_when_it_cannot_be_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let data_dir = dir.path().join("data");
+        save_json_file(&data_dir.join("auth.json"), &json!({"token": "old-token"})).unwrap();
+        let auth = Auth::new(data_dir.clone()).unwrap();
+        // ディレクトリの場所にファイルを置き、保存だけを失敗させる（root でも失敗する）。
+        std::fs::remove_dir_all(&data_dir).unwrap();
+        std::fs::write(&data_dir, "").unwrap();
+        for new_token in ["new-token", ""] {
+            assert!(auth.update_token(new_token).is_err());
+            assert!(auth.authenticate("old-token", None).is_some());
+            assert!(auth.authenticate(new_token, None).is_none());
+        }
+    }
+
+    #[test]
     fn update_token_preserves_other_auth_json_fields() {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "old-token");
-        auth.create_api_token("ci token", API_TOKEN_SCOPE_DISPATCH);
+        auth.create_api_token("ci token", API_TOKEN_SCOPE_DISPATCH)
+            .unwrap();
         auth.update_token("new-token").unwrap();
         assert_eq!(
             auth.list_api_tokens().len(),
@@ -1039,7 +1203,9 @@ mod tests {
     fn create_api_token_persists_and_verifies() {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "main-token");
-        let (meta, raw) = auth.create_api_token("CI", API_TOKEN_SCOPE_DISPATCH);
+        let (meta, raw) = auth
+            .create_api_token("CI", API_TOKEN_SCOPE_DISPATCH)
+            .unwrap();
         assert!(meta.get("secret_hash").is_none());
         assert_eq!(meta["scope"], API_TOKEN_SCOPE_DISPATCH);
         let token_id = meta["id"].as_str().unwrap().to_string();
@@ -1057,11 +1223,15 @@ mod tests {
     fn create_api_token_blank_name_and_truncation() {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "main-token");
-        let (meta, _) = auth.create_api_token("   ", API_TOKEN_SCOPE_DISPATCH);
+        let (meta, _) = auth
+            .create_api_token("   ", API_TOKEN_SCOPE_DISPATCH)
+            .unwrap();
         assert_eq!(meta["name"], "Unnamed token");
 
         let long_name = "n".repeat(API_TOKEN_MAX_NAME_LEN + 20);
-        let (meta2, _) = auth.create_api_token(&long_name, API_TOKEN_SCOPE_DISPATCH);
+        let (meta2, _) = auth
+            .create_api_token(&long_name, API_TOKEN_SCOPE_DISPATCH)
+            .unwrap();
         assert_eq!(
             meta2["name"].as_str().unwrap().len(),
             API_TOKEN_MAX_NAME_LEN
@@ -1072,8 +1242,11 @@ mod tests {
     fn list_and_get_api_tokens_strip_secret_hash() {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "main-token");
-        let (meta_a, _) = auth.create_api_token("a", API_TOKEN_SCOPE_DISPATCH);
-        auth.create_api_token("b", API_TOKEN_SCOPE_DISPATCH);
+        let (meta_a, _) = auth
+            .create_api_token("a", API_TOKEN_SCOPE_DISPATCH)
+            .unwrap();
+        auth.create_api_token("b", API_TOKEN_SCOPE_DISPATCH)
+            .unwrap();
         let all = auth.list_api_tokens();
         assert_eq!(all.len(), 2);
         for t in &all {
@@ -1091,19 +1264,23 @@ mod tests {
     fn revoke_api_token_removes_entry_and_reports_missing() {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "main-token");
-        let (meta, _) = auth.create_api_token("a", API_TOKEN_SCOPE_DISPATCH);
+        let (meta, _) = auth
+            .create_api_token("a", API_TOKEN_SCOPE_DISPATCH)
+            .unwrap();
         let id = meta["id"].as_str().unwrap().to_string();
-        assert!(auth.revoke_api_token(&id));
+        assert!(auth.revoke_api_token(&id).unwrap());
         assert!(auth.get_api_token(&id).is_none());
-        assert!(!auth.revoke_api_token(&id));
-        assert!(!auth.revoke_api_token(""));
+        assert!(!auth.revoke_api_token(&id).unwrap());
+        assert!(!auth.revoke_api_token("").unwrap());
     }
 
     #[test]
     fn verify_api_token_throttles_last_used_update() {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "main-token");
-        let (meta, raw) = auth.create_api_token("a", API_TOKEN_SCOPE_DISPATCH);
+        let (meta, raw) = auth
+            .create_api_token("a", API_TOKEN_SCOPE_DISPATCH)
+            .unwrap();
         assert_eq!(
             meta["last_used"],
             Value::Null,
@@ -1125,7 +1302,7 @@ mod tests {
             r#"{"token":"main","api_tokens":[{"id":"tok_1","name":"a","scope":"orchestrator","secret_hash":"h"},{"id":"tok_2","name":"b","scope":"manager","secret_hash":"i"},{"id":"tok_3","name":"cron","scope":"direct","secret_hash":"j"}]}"#,
         )
         .unwrap();
-        let auth = Auth::new(dir.path().to_path_buf());
+        let auth = Auth::new(dir.path().to_path_buf()).unwrap();
         let tokens = auth.list_api_tokens();
         assert_eq!(tokens.len(), 1);
         assert_eq!(tokens[0]["scope"], "direct");
@@ -1135,7 +1312,9 @@ mod tests {
     fn direct_token_stores_limits_and_defaults() {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "main-token");
-        let (meta, raw) = auth.create_direct_api_token("cron", &DirectTokenLimits::default());
+        let (meta, raw) = auth
+            .create_direct_api_token("cron", &DirectTokenLimits::default())
+            .unwrap();
         assert_eq!(meta["scope"], API_TOKEN_SCOPE_DIRECT);
         assert_eq!(meta["max_per_day"], DIRECT_TOKEN_DEFAULT_MAX_PER_DAY);
         assert!(meta.get("allowed_workspaces").is_none());
@@ -1153,7 +1332,7 @@ mod tests {
             allowed_workspaces: Some(vec!["proj".to_string()]),
             expires_at: Some(now_epoch() + 3600),
         };
-        let (_meta, raw2) = auth.create_direct_api_token("limited", &limits);
+        let (_meta, raw2) = auth.create_direct_api_token("limited", &limits).unwrap();
         let entry2 = auth.verify_and_touch_api_token(&raw2).unwrap();
         assert_eq!(DirectTokenLimits::from_entry(&entry2), limits);
     }
@@ -1180,7 +1359,7 @@ mod tests {
             expires_at: Some(now_epoch() - 1),
             ..Default::default()
         };
-        let (meta, raw) = auth.create_direct_api_token("old", &limits);
+        let (meta, raw) = auth.create_direct_api_token("old", &limits).unwrap();
         assert!(auth.verify_and_touch_api_token(&raw).is_none());
         let stored = auth.get_api_token(meta["id"].as_str().unwrap()).unwrap();
         assert_eq!(stored["last_used"], Value::Null);
@@ -1190,9 +1369,11 @@ mod tests {
     fn direct_token_can_be_revoked() {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "main-token");
-        let (meta, raw) = auth.create_direct_api_token("cron", &DirectTokenLimits::default());
+        let (meta, raw) = auth
+            .create_direct_api_token("cron", &DirectTokenLimits::default())
+            .unwrap();
         assert!(auth.verify_and_touch_api_token(&raw).is_some());
-        assert!(auth.revoke_api_token(meta["id"].as_str().unwrap()));
+        assert!(auth.revoke_api_token(meta["id"].as_str().unwrap()).unwrap());
         assert!(auth.verify_and_touch_api_token(&raw).is_none());
     }
 
@@ -1200,7 +1381,9 @@ mod tests {
     fn dispatch_token_is_unchanged_by_direct_limits() {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "main-token");
-        let (meta, raw) = auth.create_api_token("ci", API_TOKEN_SCOPE_DISPATCH);
+        let (meta, raw) = auth
+            .create_api_token("ci", API_TOKEN_SCOPE_DISPATCH)
+            .unwrap();
         for field in ["max_per_day", "allowed_workspaces", "expires_at"] {
             assert!(meta.get(field).is_none(), "{field}");
         }
@@ -1249,15 +1432,19 @@ mod tests {
     fn dispatch_token_can_expire() {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "main-token");
-        let (meta, raw) = auth.create_dispatch_api_token("ci", Some(now_epoch() + 3600));
+        let (meta, raw) = auth
+            .create_dispatch_api_token("ci", Some(now_epoch() + 3600))
+            .unwrap();
         assert_eq!(meta["scope"], API_TOKEN_SCOPE_DISPATCH);
         assert!(meta["expires_at"].is_i64());
         assert!(auth.verify_and_touch_api_token(&raw).is_some());
 
-        let (_meta, expired) = auth.create_dispatch_api_token("old", Some(now_epoch() - 1));
+        let (_meta, expired) = auth
+            .create_dispatch_api_token("old", Some(now_epoch() - 1))
+            .unwrap();
         assert!(auth.verify_and_touch_api_token(&expired).is_none());
 
-        let (meta, _raw) = auth.create_dispatch_api_token("forever", None);
+        let (meta, _raw) = auth.create_dispatch_api_token("forever", None).unwrap();
         assert!(meta.get("expires_at").is_none());
     }
 

@@ -575,3 +575,33 @@ async fn settings_routes_require_auth() {
         assert_eq!(resp.status(), 401, "{path}");
     }
 }
+
+#[tokio::test]
+async fn auth_change_that_cannot_be_saved_fails_and_keeps_the_previous_token() {
+    let front = spawn_front().await;
+    let auth_file = front.dir.path().join("data/auth.json");
+    // 起動後に壊れたファイル。上書きせずに断る。
+    std::fs::write(&auth_file, r#"{"token": "settings-te"#).unwrap();
+    for body in [
+        json!({"enabled": true, "token": "new-token"}),
+        json!({"enabled": false}),
+    ] {
+        let resp = put_json(&front, "/settings/auth", &body).await;
+        assert_eq!(resp.status(), 500);
+        let error: Value = resp.json().await.unwrap();
+        assert_eq!(error["code"], "auth.fileNotSaved");
+        assert!(error["detail"]
+            .as_str()
+            .unwrap()
+            .contains("Nothing was changed"));
+    }
+    // 前のトークンがそのまま使え、認証も切れていない。
+    let current = get_json(&front, "/settings/auth").await;
+    assert_eq!(current["auth_required"], true);
+    let anonymous = common::client()
+        .get(format!("http://{}/settings/auth", front.addr))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(anonymous.status(), 401);
+}
