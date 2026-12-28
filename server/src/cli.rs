@@ -616,6 +616,20 @@ async fn cmd_tailscale(args: &[String]) -> i32 {
             println!("{}", tailscale_hostname().await);
             0
         }
+        Some("serve-url") => {
+            let Some(port) = args.get(1).and_then(|p| p.parse::<u16>().ok()) else {
+                return usage_error("usage: tailscale serve-url <port>");
+            };
+            let status =
+                crate::subprocess::run_tailscale_json(&["serve", "status", "--json"]).await;
+            println!(
+                "{}",
+                status
+                    .and_then(|s| pick_serve_url(&s, port))
+                    .unwrap_or_default()
+            );
+            0
+        }
         _ => usage_error("unknown tailscale subcommand"),
     }
 }
@@ -629,6 +643,34 @@ async fn tailscale_hostname() -> String {
         .and_then(Value::as_str)
         .map(|s| s.trim_end_matches('.').to_string())
         .unwrap_or_default()
+}
+
+/// `127.0.0.1:<port>` をルートで公開している HTTPS の URL を返す（443 を優先）。
+/// 443 が別のアプリを指すことがあるため、公開先が一致する入口だけを選ぶ。
+fn pick_serve_url(status: &Value, port: u16) -> Option<String> {
+    let target = format!("http://127.0.0.1:{port}");
+    let mut entries: Vec<(&str, u16)> = status
+        .get("Web")?
+        .as_object()?
+        .iter()
+        .filter(|(_, web)| {
+            web["Handlers"]["/"]["Proxy"]
+                .as_str()
+                .is_some_and(|proxy| proxy.trim_end_matches('/') == target)
+        })
+        .filter_map(|(key, _)| {
+            let (host, front_port) = key.rsplit_once(':')?;
+            Some((host, front_port.parse::<u16>().ok()?))
+        })
+        .filter(|(_, front_port)| status["TCP"][front_port.to_string()]["HTTPS"] == true)
+        .collect();
+    entries.sort_by_key(|(_, front_port)| (*front_port != 443, *front_port));
+    let (host, front_port) = entries.first()?;
+    Some(if *front_port == 443 {
+        format!("https://{host}")
+    } else {
+        format!("https://{host}:{front_port}")
+    })
 }
 
 fn cmd_auth(args: &[String]) -> i32 {
@@ -686,6 +728,60 @@ mod tests {
     async fn version_flags_are_handled() {
         assert_eq!(run_subcommand(&["--version".to_string()]).await, Some(0));
         assert_eq!(run_subcommand(&["-V".to_string()]).await, Some(0));
+    }
+
+    fn serve_status(fronts: &[(u16, &str, &str)]) -> Value {
+        let mut status = json!({"TCP": {}, "Web": {}});
+        for (front_port, scheme, proxy) in fronts {
+            status["TCP"][front_port.to_string()] = json!({ *scheme: true });
+            status["Web"][format!("h.ts.net:{front_port}")] =
+                json!({"Handlers": {"/": {"Proxy": proxy}}});
+        }
+        status
+    }
+
+    #[test]
+    fn serve_url_skips_443_when_it_points_to_another_app() {
+        let status = serve_status(&[
+            (443, "HTTPS", "http://127.0.0.1:3000"),
+            (8443, "HTTPS", "http://127.0.0.1:8888"),
+        ]);
+        assert_eq!(
+            pick_serve_url(&status, 8888).as_deref(),
+            Some("https://h.ts.net:8443")
+        );
+    }
+
+    #[test]
+    fn serve_url_prefers_443_and_omits_the_default_port() {
+        let status = serve_status(&[
+            (443, "HTTPS", "http://127.0.0.1:8888/"),
+            (8443, "HTTPS", "http://127.0.0.1:8888"),
+        ]);
+        assert_eq!(
+            pick_serve_url(&status, 8888).as_deref(),
+            Some("https://h.ts.net")
+        );
+    }
+
+    #[test]
+    fn serve_url_is_none_without_a_matching_https_root() {
+        assert_eq!(pick_serve_url(&json!({}), 8888), None);
+        for status in [
+            serve_status(&[(443, "HTTPS", "http://127.0.0.1:3000")]),
+            serve_status(&[(443, "HTTPS", "http://127.0.0.1:88")]),
+            serve_status(&[(443, "HTTPS", "http://127.0.0.1:8888/app")]),
+            serve_status(&[(80, "HTTP", "http://127.0.0.1:8888")]),
+            json!({
+                "TCP": {"443": {"HTTPS": true}},
+                "Web": {"h.ts.net:443": {"Handlers": {
+                    "/": {"Proxy": "http://127.0.0.1:3000"},
+                    "/console": {"Proxy": "http://127.0.0.1:8888"},
+                }}},
+            }),
+        ] {
+            assert_eq!(pick_serve_url(&status, 8888), None, "{status}");
+        }
     }
 
     #[test]

@@ -198,6 +198,36 @@ fn auth_ensure_token_prints_once_then_stays_silent() {
 }
 
 #[test]
+fn tailscale_serve_url_picks_the_front_end_that_proxies_to_the_port() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let fake = dir.path().join("tailscale");
+    std::fs::write(
+        &fake,
+        r#"#!/bin/sh
+[ "$*" = "serve status --json" ] || exit 1
+echo '{"TCP":{"443":{"HTTPS":true},"8443":{"HTTPS":true}},"Web":{"h.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:3000"}}},"h.ts.net:8443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:8888"}}}}}'
+"#,
+    )
+    .unwrap();
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let serve_url = |args: &[&str]| {
+        Command::new(bin())
+            .args(["tailscale", "serve-url"])
+            .args(args)
+            .env("ANY_CONSOLE_PROJECT_ROOT", dir.path())
+            .env("PATH", dir.path())
+            .output()
+            .expect("binary should run")
+    };
+
+    assert_eq!(stdout(&serve_url(&["8888"])), "https://h.ts.net:8443");
+    assert_eq!(stdout(&serve_url(&["9999"])), "");
+    assert!(!serve_url(&[]).status.success());
+}
+
+#[test]
 fn unknown_subcommands_exit_nonzero_with_message() {
     let dir = tempfile::tempdir().unwrap();
     let out = run(dir.path(), &["config", "bogus"]);
