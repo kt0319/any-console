@@ -149,6 +149,18 @@ jobs:
       - name: E2E
         run: npm run test:e2e
 
+      # 一時的: 初回設定の画面を撮る（撮り終えたら、この2つのステップと spec を消す）
+      - name: Setup screenshots
+        run: npx playwright test e2e/setup-wizard-shots.spec.js
+        env:
+          SETUP_SHOTS: "1"
+
+      - name: Upload setup screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: setup-shots
+          path: setup-shots/
+
       - name: Upload Playwright artifacts
         if: failure()
         uses: actions/upload-artifact@v7
