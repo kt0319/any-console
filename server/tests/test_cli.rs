@@ -198,6 +198,17 @@ fn auth_ensure_token_prints_once_then_stays_silent() {
 }
 
 #[test]
+fn auth_ensure_token_fails_without_showing_a_token_when_it_cannot_be_saved() {
+    let dir = tempfile::tempdir().unwrap();
+    // データ用ディレクトリの場所にファイルを置き、保存だけを失敗させる（root でも失敗する）。
+    std::fs::write(dir.path().join("data"), "").unwrap();
+    let out = run(dir.path(), &["auth", "ensure-token"]);
+    assert!(!out.status.success());
+    assert_eq!(stdout(&out), "");
+    assert!(String::from_utf8_lossy(&out.stderr).contains("could not save the auth token"));
+}
+
+#[test]
 fn tailscale_serve_url_picks_the_front_end_that_proxies_to_the_port() {
     use std::os::unix::fs::PermissionsExt;
 

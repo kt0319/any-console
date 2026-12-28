@@ -242,10 +242,7 @@ async fn cmd_tailscale(args: &[String]) -> i32 {
 
 fn cmd_auth(args: &[String]) -> i32 {
     match args.first().map(String::as_str) {
-        Some("ensure-token") => {
-            cmd_auth_ensure_token();
-            0
-        }
+        Some("ensure-token") => cmd_auth_ensure_token(),
         Some("setup-link") => cmd_auth_setup_link(),
         _ => usage_error("unknown auth subcommand"),
     }
@@ -253,14 +250,25 @@ fn cmd_auth(args: &[String]) -> i32 {
 
 /// `data/auth.json` が無ければトークンを生成・保存して標準出力へ表示する
 /// （初回のみ・以後は無言で何もしない — 「一度しか表示しない」UXを保つ）。
-fn cmd_auth_ensure_token() {
+/// 保存できなければトークンを見せずに失敗する。auth.json が無いサーバは認証なしで動くため、
+/// 呼び出し側の `./any-console` はこの失敗を見て起動をやめる。
+fn cmd_auth_ensure_token() -> i32 {
     let data_dir = data_dir_for_cwd();
-    if data_dir.join("auth.json").exists() {
-        return;
+    let auth_file = data_dir.join("auth.json");
+    if auth_file.exists() {
+        return 0;
     }
     let token = crate::util::token_urlsafe(24);
-    crate::auth::Auth::new(data_dir).update_token(&token);
-    println!("{token}");
+    match crate::auth::Auth::new(data_dir).update_token(&token) {
+        Ok(()) => {
+            println!("{token}");
+            0
+        }
+        Err(e) => usage_error(&format!(
+            "could not save the auth token to {}: {e}",
+            auth_file.display()
+        )),
+    }
 }
 
 /// 1回限りのサインイン用リンクを発行し、パスとクエリだけを標準出力へ出す

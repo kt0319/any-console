@@ -868,7 +868,8 @@ cmd_setup() {
 
   # auth.json が無いサーバは認証なしで動くため、起動する前に作る（macOS は登録した時点で起動する）。
   local auth_token
-  auth_token=$("$RUST_BIN" auth ensure-token)
+  auth_token=$("$RUST_BIN" auth ensure-token) \
+    || error "Setup stopped before starting the service: without a saved token, the server would run without authentication. Fix the problem above and run './any-console setup' again."
 
   local service_registered=0
   echo ""
@@ -1339,7 +1340,8 @@ cmd_run() {
   fi
   # setup を通さずに起動しても、認証なしで動かさない。
   local auth_token
-  auth_token=$("$bin" auth ensure-token)
+  auth_token=$("$bin" auth ensure-token) \
+    || error "The server was not started: without a saved token, it would run without authentication. Fix the problem above and try again."
   if [ -n "$auth_token" ]; then
     info "Auth token (created because there was none — it is stored in data/auth.json):"
     echo "  $auth_token"
