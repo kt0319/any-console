@@ -44,6 +44,17 @@ describe("ScreenPair", () => {
     wrapper.unmount();
   });
 
+  it("continues to first-time setup only from a CLI sign-in link", async () => {
+    claimPairingMock.mockResolvedValue({ ok: true, deviceId: "dev_1", name: "Mac" });
+    const wrapper = mount(ScreenPair, {
+      props: { pairingId: "su_1", pairingToken: "tok" },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(replaceSpy).toHaveBeenCalledWith("/?setup=1");
+    wrapper.unmount();
+  });
+
   it("shows an error with a fallback to token login on failure", async () => {
     claimPairingMock.mockResolvedValue({ ok: false, error: "This pairing link has expired or was already used" });
     const wrapper = mount(ScreenPair, {

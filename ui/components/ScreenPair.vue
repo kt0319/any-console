@@ -25,6 +25,7 @@
 import { t } from "../utils/i18n.ts";
 import { ref, onMounted } from "vue";
 import { useAuthStore } from "../stores/auth.ts";
+import { homeUrlAfterPairing } from "../utils/pairing.ts";
 
 const props = defineProps({
   pairingId: { type: String, required: true },
@@ -53,8 +54,8 @@ onMounted(async () => {
     errorMessage.value = result.error || t("login.pairingFailed");
     return;
   }
-  // cookie発行済み。pairingToken付きURLを履歴・共有スクショに残さないよう replace で "/" へ遷移する（hrefへの代入だとBackで消費済みリンクへ戻り「期限切れ」になる）。
-  window.location.replace("/");
+  // cookie発行済み。pairingToken付きURLを履歴・共有スクショに残さないよう replace で遷移する（hrefへの代入だとBackで消費済みリンクへ戻り「期限切れ」になる）。
+  window.location.replace(homeUrlAfterPairing(props.pairingId));
 });
 </script>
 

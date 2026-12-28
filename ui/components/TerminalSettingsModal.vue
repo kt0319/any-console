@@ -11,7 +11,7 @@
     @overlay="close"
     @escape="close"
   >
-    <component :is="VIEWS[currentView ?? '']" v-if="currentView && VIEWS[currentView]" />
+    <component :is="VIEWS[currentView ?? '']" :ref="setPaneRef" v-if="currentView && VIEWS[currentView]" />
   </ModalShell>
 </template>
 
@@ -33,6 +33,7 @@ import SendSnippet from "./SendSnippet.vue";
 import SendHistory from "./SendHistory.vue";
 import NotificationConfig from "./NotificationConfig.vue";
 import CircleKeypadConfig from "./CircleKeypadConfig.vue";
+import SetupWizard from "./SetupWizard.vue";
 import PreviewConfig from "./PreviewConfig.vue";
 import WorkspaceEditList from "./WorkspaceEditList.vue";
 import WorkspaceAddView from "./WorkspaceAddView.vue";
@@ -46,7 +47,7 @@ import IconPicker from "./IconPicker.vue";
 const {
   isOpen, currentView, canNavigateBack,
   modalTitle, modalBranch, currentState,
-  pushView, popView, updateViewState, onBack, closeNav,
+  pushView, popView, updateViewState, onBack, closeNav, setPaneRef,
 } = useSettingsNav();
 
 provideModalView({
@@ -69,6 +70,7 @@ const VIEWS: Record<string, unknown> = {
   NotificationConfig,
   CircleKeypadConfig,
   PreviewConfig,
+  SetupWizard,
   WorkspaceEditList,
   WorkspaceAdd: WorkspaceAddView,
   WorkspaceEdit: WorkspaceEditPane,

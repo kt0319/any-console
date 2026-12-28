@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import ScreenEmpty from "../../../ui/components/ScreenEmpty.vue";
+import { useSettingsNav } from "../../../ui/composables/useSettingsNav.ts";
 import { useLayoutStore } from "../../../ui/stores/layout.ts";
 import { expectNoA11yViolations } from "./axe-helper.js";
 
@@ -49,7 +50,7 @@ describe("ScreenEmpty: phone pairing shortcut", () => {
     wrapper = mount(ScreenEmpty, { attachTo: document.body });
     await flushPromises();
 
-    expect(wrapper.text()).toContain("Open on your phone");
+    expect(wrapper.text()).toContain("Connect your phone");
   });
 
   it("shows the shortcut on a mobile-sized viewport too", async () => {
@@ -60,7 +61,7 @@ describe("ScreenEmpty: phone pairing shortcut", () => {
     wrapper = mount(ScreenEmpty, { attachTo: document.body });
     await flushPromises();
 
-    expect(wrapper.text()).toContain("Open on your phone");
+    expect(wrapper.text()).toContain("Connect your phone");
   });
 
   it("collapses the Setup section once all eligible items are done, and keeps the checkmark once expanded", async () => {
@@ -74,11 +75,50 @@ describe("ScreenEmpty: phone pairing shortcut", () => {
     wrapper = mount(ScreenEmpty, { attachTo: document.body });
     await flushPromises();
 
-    expect(wrapper.text()).not.toContain("Open on your phone");
+    expect(wrapper.text()).not.toContain("Connect your phone");
     await wrapper.find(".screen-empty-section-toggle").trigger("click");
 
-    expect(wrapper.text()).toContain("Open on your phone");
+    expect(wrapper.text()).toContain("Connect your phone");
     expect(wrapper.find(".screen-empty-menu-item-done").exists()).toBe(true);
+  });
+
+  it("lists each setup screen with its own state, opens only that one, and refreshes when settings close", async () => {
+    const agent = { command: "claude", label: "Claude Code", detected: true, registered: false, default: false };
+    const status = {
+      workspaces: { registered: 1 }, agents: [agent],
+      claude_hooks: { installed: false }, tailscale: { installed: true, serve_url: null },
+    };
+    const devices = [];
+    apiGetMock.mockImplementation(async (url) => {
+      if (url === "/setup/status") return { ok: true, data: structuredClone(status) };
+      if (url === "/settings/auth") return { ok: true, data: { auth_required: true } };
+      if (url === "/devices") return { ok: true, data: [...devices] };
+      if (url === "/system/info") return { ok: true, data: { gh_authenticated: false } };
+      return { ok: false, data: null };
+    });
+    const settings = useSettingsNav();
+    wrapper = mount(ScreenEmpty, { attachTo: document.body });
+    await flushPromises();
+    const rows = () => wrapper.find(".screen-empty-section").findAll(".screen-empty-menu-item")
+      .map((b) => [b.text(), b.classes().includes("screen-empty-menu-item-done")]);
+    expect(rows()).toEqual([
+      ["Choose workspaces", true],
+      ["Choose an agent", false],
+      ["Claude Code hooks", false],
+      ["Publish with Tailscale", false],
+      ["Connect your phone", false],
+      ["Log in to GitHub CLI", false],
+    ]);
+
+    await wrapper.findAll(".screen-empty-menu-item").find((b) => b.text() === "Choose an agent").trigger("click");
+    expect(settings.currentView.value).toBe("SetupWizard");
+    expect(settings.currentState.value).toEqual({ onlyStep: "agents" });
+    agent.registered = true;
+    devices.push({ id: "dev_1", user_agent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" });
+    settings.closeNav();
+    await flushPromises();
+    expect(rows()).toContainEqual(["Choose an agent", true]);
+    expect(rows()).toContainEqual(["Connect your phone", true]);
   });
 
   it("shows the GitHub CLI login item as not-done when gh is unauthenticated", async () => {
@@ -141,10 +181,10 @@ describe("ScreenEmpty: phone pairing shortcut", () => {
     wrapper = mount(ScreenEmpty, { attachTo: document.body });
     await flushPromises();
 
-    expect(wrapper.text()).not.toContain("Open on your phone");
+    expect(wrapper.text()).not.toContain("Connect your phone");
   });
 
-  it("emits settings:open for PairDeviceConfig when clicked", async () => {
+  it("opens only the phone screen when clicked", async () => {
     const layoutStore = useLayoutStore();
     layoutStore.isTabBarAtBottom = false;
     mockApi({ authRequired: true, devices: [] });
@@ -155,9 +195,9 @@ describe("ScreenEmpty: phone pairing shortcut", () => {
     const { on } = await import("../../../ui/app-bridge.ts");
     const handler = vi.fn();
     const off = on("settings:open", handler);
-    await wrapper.findAll("button").find((b) => b.text().includes("Open on your phone"))?.trigger("click");
+    await wrapper.findAll("button").find((b) => b.text().includes("Connect your phone"))?.trigger("click");
 
-    expect(handler).toHaveBeenCalledWith({ view: "PairDeviceConfig" });
+    expect(handler).toHaveBeenCalledWith({ view: "SetupWizard", state: { onlyStep: "phone" } });
     off();
   });
 
