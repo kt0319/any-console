@@ -34,9 +34,6 @@ function registerListeners() {
       }
       const state = detail.state || {};
       const stack = [{ view: ROOT_VIEW, state: {} }];
-      // PairDeviceConfigは通常AuthConfig配下からのみ遷移するビューのため、
-      // 直接開く場合もAuthConfigを積んでおき、戻る操作でAuthConfigに戻れるようにする
-      if (view === "PairDeviceConfig") stack.push({ view: "AuthConfig", state: {} });
       stack.push({ view, state });
       openView(stack);
     } else {

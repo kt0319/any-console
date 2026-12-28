@@ -66,15 +66,6 @@ describe("useSettingsNav", () => {
     expect(viewStack.value.map((e) => e.view)).toEqual(["SettingsMenu", "ServerProcesses"]);
   });
 
-  it("PairDeviceConfigはAuthConfigを経由して積まれる（戻るとAuthConfigに戻れる）", async () => {
-    const { useSettingsNav, emit } = await freshModules();
-    const { viewStack } = useSettingsNav();
-
-    emit("settings:open", { view: "PairDeviceConfig" });
-
-    expect(viewStack.value.map((e) => e.view)).toEqual(["SettingsMenu", "AuthConfig", "PairDeviceConfig"]);
-  });
-
   it("modal:closeでルートへ戻りisOpenがfalseになる", async () => {
     const { useSettingsNav, emit } = await freshModules();
     const { openView, isOpen, currentView } = useSettingsNav();

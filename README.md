@@ -65,7 +65,7 @@ The interactive `setup` asks about, in order: network bind, initial workspaces, 
 
 When the service is running and Tailscale Serve is exposing any-console, the setup ends by printing a one-time pairing link (valid 90 seconds) — as a QR code if `qrencode` is installed — so you can sign in from your phone without typing the token.
 
-With the service running, `setup` also opens a one-time sign-in link in your browser (over SSH it only prints the link). If no workspace is registered yet, the first-time setup screens open: workspaces, default agent, Claude Code hooks, Tailscale Serve, and connecting your phone. You can skip any of them, and reopen them later from **Setup > First-time setup** on the empty screen.
+With the service running, `setup` also opens a one-time sign-in link in your browser (over SSH it only prints the link). If no workspace is registered yet, the first-time setup screens open: workspaces, default agent, Claude Code hooks, Tailscale Serve, and connecting your phone. You can skip any of them. **Setup** on the start screen (shown when no tab is open) lists the same settings one by one, checks off the ones that are done, and opens each on its own.
 
 After this, manage the service with `./any-console start|stop|update|logs|...` (see [Commands](#commands)). To update later, see [Updating](#updating).
 

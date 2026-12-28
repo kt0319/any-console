@@ -26,6 +26,7 @@ test.afterEach(async () => {
   context = server = undefined;
 });
 
+const row = (name) => page.locator(".screen-empty-menu-item", { hasText: name });
 const heading = (name) => page.getByRole("heading", { name });
 /** スマホ幅でも、横にはみ出さず、進むボタンがスクロールせずに押せること。 */
 async function expectFitsScreen() {
@@ -68,7 +69,10 @@ test("サインイン用リンクから、5つの画面を最後まで進めら�
   await primary("Done").click();
 
   await expect(page.locator(".setup-wizard")).toHaveCount(0);
-  await expect(page.locator(".screen-empty-menu-item-done", { hasText: "First-time setup" })).toBeVisible();
+  for (const name of ["Choose workspaces", "Choose an agent", "Claude Code hooks", "Publish with Tailscale"]) {
+    await expect(page.locator(".screen-empty-menu-item-done", { hasText: name })).toBeVisible();
+  }
+  await expect(row("Connect your phone")).toBeVisible();
 
   const status = await (await page.request.get(new URL("/setup/status", page.url()).href)).json();
   expect(status.workspaces.registered).toBe(1);
@@ -77,7 +81,7 @@ test("サインイン用リンクから、5つの画面を最後まで進めら�
   expect(status.claude_hooks.installed).toBe(true);
 });
 
-test("すべて飛ばせて、何も登録せずに終わる。次はチェックリストから開ける", async () => {
+test("すべて飛ばせて、何も登録せずに終わる。次はスタート画面から1つずつ開ける", async () => {
   await page.goto(server.signInLink());
 
   await expect(heading("Choose workspaces")).toBeVisible({ timeout: 15_000 });
@@ -101,8 +105,16 @@ test("すべて飛ばせて、何も登録せずに終わる。次はチェッ�
   expect(status.tailscale.serve_url).toBeNull();
 
   await page.reload();
-  await expect(page.locator(".screen-empty-menu-item", { hasText: "First-time setup" })).toBeVisible({ timeout: 15_000 });
+  await expect(row("Choose an agent")).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".setup-wizard")).toHaveCount(0);
-  await page.locator(".screen-empty-menu-item", { hasText: "First-time setup" }).click();
-  await expect(heading("Choose workspaces")).toBeVisible();
+  const done = page.locator(".screen-empty-menu-item-done");
+  await expect(done.filter({ hasText: "Choose an agent" })).toHaveCount(0);
+
+  await row("Choose an agent").click();
+  await expect(page.locator(".terminal-settings-modal .modal-title-wrap")).toContainText("Choose an agent");
+  await expectFitsScreen();
+  await primary("Save").click();
+  await expect(page.locator(".setup-wizard")).toHaveCount(0);
+  await expect(done.filter({ hasText: "Choose an agent" })).toBeVisible();
+  await expect(done.filter({ hasText: "Choose workspaces" })).toHaveCount(0);
 });

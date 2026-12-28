@@ -87,7 +87,7 @@ import { getWithRetry } from "../utils/api-retry.ts";
 import { certExpiryStatus } from "../utils/cert-expiry.ts";
 import { globalShortcutLabel as formatGlobalShortcutLabel, isMobileUserAgent } from "../utils/device.ts";
 import { EP_SYSTEM_INFO, EP_SETTINGS_AUTH, EP_DEVICES, EP_SETUP_STATUS } from "../utils/endpoints.ts";
-import { isSetupDone, type SetupStatus } from "../utils/setup-steps.ts";
+import { setupStepState, type SetupStatus, type SetupStep } from "../utils/setup-steps.ts";
 import { useSettingsNav } from "../composables/useSettingsNav.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { usePwaInstall } from "../composables/usePwaInstall.ts";
@@ -111,8 +111,6 @@ const layoutStore = useLayoutStore();
 const serverInfo = ref<{ hostname?: string, version?: string, gh_authenticated?: boolean, tailscale?: { https_cert?: { expires_at: number } }, full_disk_access?: boolean, server_binary?: string } | null>(null);
 
 const setupStatus = ref<SetupStatus | null>(null);
-const eligibleFirstSetup = computed(() => setupStatus.value !== null);
-const doneFirstSetup = computed(() => !!setupStatus.value && isSetupDone(setupStatus.value));
 
 // Setup 項目は完了後も消さず、チェックマークで完了を示す（設定済みの内容を見返せるように）。
 const authRequired = ref(false);
@@ -122,9 +120,8 @@ const donePhonePairing = computed(() => hasMobileDevice.value);
 
 // ローカル開発ではHTTPS化不要。PWAインストールはHTTPSが前提のため、HTTPS化後に導線が現れる。
 const isLocalDev = ["localhost", "127.0.0.1"].includes(location.hostname);
-const eligibleHttpsSetup = computed(() => !isLocalDev);
-const doneHttpsSetup = computed(() => location.protocol === "https:");
-const eligiblePwaInstall = computed(() => !isLocalDev && location.protocol === "https:");
+const isHttps = location.protocol === "https:";
+const eligiblePwaInstall = computed(() => !isLocalDev && isHttps);
 const donePwaInstall = computed(() => layoutStore.isPwa);
 
 const { promptInstall } = usePwaInstall();
@@ -144,13 +141,23 @@ const doneCertExpiry = computed(() => certStatus.value?.warn === false);
 const eligibleFullDiskAccess = computed(() => serverInfo.value?.full_disk_access !== undefined);
 const doneFullDiskAccess = computed(() => serverInfo.value?.full_disk_access === true);
 
+/** 初回設定の1画面を開く行。 */
+function setupStepItem(step: Exclude<SetupStep, "phone">, icon: string) {
+  const state = setupStatus.value
+    ? setupStepState(setupStatus.value, step, { isLocal: isLocalDev, isHttps })
+    : { eligible: false, done: false };
+  return { ...state, icon, label: t(`setupWizard.${step}.title`), onClick: () => openSetupStep(step) };
+}
+
 // テンプレート表示・全完了判定・セクション表示可否の3箇所で共有する一覧
 const setupItems = computed(() => [
-  { eligible: eligibleFirstSetup.value, done: doneFirstSetup.value, icon: "mdi-rocket-launch-outline", label: t("setupWizard.title"), onClick: openFirstSetup },
-  { eligible: eligibleHttpsSetup.value, done: doneHttpsSetup.value, icon: "mdi-lock-outline", label: t("screenEmpty.setupHttps"), onClick: showHttpsInstructions },
+  setupStepItem("workspaces", "mdi-folder-outline"),
+  setupStepItem("agents", "mdi-robot-outline"),
+  setupStepItem("claudeHooks", "mdi-hook"),
+  setupStepItem("tailscale", "mdi-lock-outline"),
   { eligible: eligibleCertExpiry.value, done: doneCertExpiry.value, icon: "mdi-certificate-outline", label: t("screenEmpty.httpsCertificate"), onClick: showCertExpiry },
   { eligible: eligiblePwaInstall.value, done: donePwaInstall.value, icon: "mdi-cellphone-arrow-down", label: t("screenEmpty.installApp"), onClick: installPwa },
-  { eligible: eligiblePhonePairing.value, done: donePhonePairing.value, icon: "mdi-cellphone", label: t("screenEmpty.openOnPhone"), onClick: openPhonePairing },
+  { eligible: eligiblePhonePairing.value, done: donePhonePairing.value, icon: "mdi-cellphone", label: t("setupWizard.phone.title"), onClick: () => openSetupStep("phone") },
   { eligible: eligibleFullDiskAccess.value, done: doneFullDiskAccess.value, icon: "mdi-folder-key-outline", label: t("screenEmpty.fullDiskAccess"), onClick: showFullDiskAccessInstructions },
   { eligible: eligibleGhAuth.value, done: doneGhAuth.value, icon: "mdi-github", label: t("screenEmpty.ghLogin"), onClick: showGhAuthInstructions },
 ].filter((item) => item.eligible));
@@ -182,7 +189,11 @@ async function loadSetupStatus() {
 
 // 設定の画面はこの画面に重ねて開くため、閉じても作り直されない。
 const { isOpen: isSettingsOpen } = useSettingsNav();
-watch(isSettingsOpen, (open) => { if (!open) loadSetupStatus(); });
+watch(isSettingsOpen, (open) => {
+  if (open) return;
+  loadSetupStatus();
+  loadPhonePairingEligibility();
+});
 
 async function loadPhonePairingEligibility() {
   const authRes = await getWithRetry(apiGet, EP_SETTINGS_AUTH);
@@ -201,16 +212,8 @@ function openSettings() {
   emit("settings:open");
 }
 
-function openFirstSetup() {
-  emit("settings:open", { view: "SetupWizard" });
-}
-
-function openPhonePairing() {
-  emit("settings:open", { view: "PairDeviceConfig" });
-}
-
-async function showHttpsInstructions() {
-  await confirm(t("screenEmpty.httpsInstructions"), { ok: { label: t("common.gotIt") } });
+function openSetupStep(onlyStep: SetupStep) {
+  emit("settings:open", { view: "SetupWizard", state: { onlyStep } });
 }
 
 async function showCertExpiry() {

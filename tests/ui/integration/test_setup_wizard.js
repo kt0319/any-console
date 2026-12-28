@@ -9,6 +9,7 @@ import TerminalSettingsModal from "../../../ui/components/TerminalSettingsModal.
 import SetupWizard from "../../../ui/components/SetupWizard.vue";
 import { useSettingsNav } from "../../../ui/composables/useSettingsNav.ts";
 import { useSetupAutoOpen } from "../../../ui/composables/useSetupAutoOpen.ts";
+import { SETUP_STEPS } from "../../../ui/utils/setup-steps.ts";
 import { emit, on } from "../../../ui/app-bridge.ts";
 import { expectNoA11yViolations } from "../components/axe-helper.js";
 
@@ -24,6 +25,9 @@ function freshStatus(overrides = {}) {
     ...overrides,
   };
 }
+
+/** 指定した画面から始めるための、預けた続き。 */
+const at = (step) => ({ setupDraft: { index: SETUP_STEPS.indexOf(step), selectedPaths: [] } });
 
 const REPOSITORIES = {
   repositories: [
@@ -104,7 +108,7 @@ describe("SetupWizard", () => {
   });
 
   it("飛ばすと、何も送らずに進む", async () => {
-    await open(freshStatus({ workspaces: { registered: 1 } }));
+    await open(undefined, at("agents"));
     expect(title()).toBe("Choose an agent");
     await press("Skip");
     expect(title()).toBe("Claude Code hooks");
@@ -114,7 +118,7 @@ describe("SetupWizard", () => {
   });
 
   it("見つかったエージェントを登録し、選んだものを既定にする", async () => {
-    await open(freshStatus({ workspaces: { registered: 1 } }));
+    await open(undefined, at("agents"));
     expect(wrapper.text()).not.toContain("Gemini CLI");
     await wrapper.find('input[value="codex"]').setValue(true);
     await press("Save and continue");
@@ -122,7 +126,7 @@ describe("SetupWizard", () => {
   });
 
   it("保存に失敗したら、理由を出して同じ画面に留まる", async () => {
-    await open(freshStatus({ workspaces: { registered: 1 } }));
+    await open(undefined, at("agents"));
     responses["POST /setup/agents"] = { httpStatus: 400, body: { detail: "Broken config" } };
     await press("Save and continue");
     expect(title()).toBe("Choose an agent");
@@ -131,7 +135,7 @@ describe("SetupWizard", () => {
   });
 
   it("フックは、書き換えるファイルと控えの場所を先に見せる", async () => {
-    await open(freshStatus({ workspaces: { registered: 1 }, agents: [agent("claude", "Claude Code", { registered: true })] }));
+    await open(undefined, at("claudeHooks"));
     expect(wrapper.findAll(".setup-code").map((c) => c.text()))
       .toEqual(["/home/u/.claude/settings.json", "/home/u/.claude/settings.json.bak"]);
     await press("Save and continue");
@@ -140,9 +144,8 @@ describe("SetupWizard", () => {
 
   describe("Tailscale", () => {
     const atTailscale = (tailscale) => open(freshStatus({
-      workspaces: { registered: 1 }, agents: [],
       tailscale: { installed: true, hostname: "h.example.ts.net", serve_url: null, suggested_https_port: 443, ...tailscale },
-    }));
+    }), at("tailscale"));
     const publish = async () => {
       await wrapper.find(".setup-publish").trigger("click");
       await flushPromises();
@@ -173,10 +176,7 @@ describe("SetupWizard", () => {
       [{ hostname: null }, "Tailscale is not connected"],
       [{ suggested_https_port: null }, "Nothing will be replaced"],
     ])("公開できないときは、理由だけを出して進める: %o", async (tailscale, message) => {
-      await open(freshStatus({
-        workspaces: { registered: 1 }, agents: [],
-        tailscale: { installed: true, hostname: "h.example.ts.net", serve_url: null, suggested_https_port: 443, ...tailscale },
-      }), { setupDraft: { index: 3, selectedPaths: [] } });
+      await atTailscale(tailscale);
       expect(wrapper.text()).toContain(message);
       expect(wrapper.find(".setup-publish").exists()).toBe(false);
       expect(footerButton("Next")).toBeTruthy();
@@ -201,7 +201,7 @@ describe("SetupWizard", () => {
   });
 
   it("最後の画面は、QR を出しても設定の画面を戻さず、完了で閉じる", async () => {
-    await open(undefined, { setupDraft: { index: 4, selectedPaths: [] } });
+    await open(undefined, at("phone"));
     expect(title()).toBe("Connect your phone");
     expect(wrapper.find(".pair-qr svg").exists()).toBe(true);
     expect(nav.modalTitle.value).toBe("First-time setup");
@@ -236,9 +236,48 @@ describe("SetupWizard", () => {
     expect(title()).toBe("Choose workspaces");
   });
 
-  it.each([0, 1, 2, 3, 4])("画面 %i に a11y の違反が無い", async (index) => {
-    await open(undefined, { setupDraft: { index, selectedPaths: [] } });
+  it.each(SETUP_STEPS)("画面 %s に a11y の違反が無い", async (step) => {
+    await open(undefined, at(step));
     await expectNoA11yViolations(wrapper.element);
+    wrapper.unmount();
+    await open(undefined, { onlyStep: step });
+    await expectNoA11yViolations(wrapper.element);
+  });
+
+  describe("スタート画面の一覧から、1画面だけ開いたとき", () => {
+    const labels = () => wrapper.findAll(".setup-footer button").map((b) => b.text());
+
+    it("その画面だけを出し、保存すると閉じる", async () => {
+      await open(undefined, { onlyStep: "agents" });
+      expect(nav.modalTitle.value).toBe("Choose an agent");
+      expect(wrapper.find(".setup-head").exists()).toBe(false);
+      expect(labels()).toEqual(["Save"]);
+      const closed = vi.fn();
+      const off = on("modal:close", closed);
+      responses["POST /setup/agents"] = { httpStatus: 400, body: { detail: "Broken config" } };
+      await press("Save");
+      expect(closed).not.toHaveBeenCalled();
+      responses["POST /setup/agents"] = { added: [] };
+      await press("Save");
+      off();
+      expect(posts.map((p) => p.url)).toEqual(["/setup/agents", "/setup/agents"]);
+      expect(closed).toHaveBeenCalledTimes(1);
+    });
+
+    it("保存するものが無ければ、閉じるだけを出す", async () => {
+      await open(undefined, { onlyStep: "phone" });
+      expect(wrapper.find(".pair-qr svg").exists()).toBe(true);
+      expect(labels()).toEqual(["Close"]);
+    });
+
+    it("パスの追加画面から戻っても、1画面だけのままにする", async () => {
+      await open(undefined, { onlyStep: "workspaces" });
+      await wrapper.find('input[type="checkbox"]').setValue(true);
+      await wrapper.findAll(".setup-actions button")[0].trigger("click");
+      expect(nav.updateViewState).toHaveBeenCalledWith({
+        onlyStep: "workspaces", setupDraft: { index: 0, selectedPaths: ["/home/u/src/blog"] },
+      });
+    });
   });
 
   describe("ヘッダーの「戻る」", () => {
@@ -249,10 +288,9 @@ describe("SetupWizard", () => {
       await flushPromises();
     };
 
-    async function openInSettings(status) {
-      if (status) responses["GET /setup/status"] = status;
+    async function openInSettings(state) {
       wrapper = mount(TerminalSettingsModal, { attachTo: document.body });
-      emit("settings:open", { view: "SetupWizard" });
+      emit("settings:open", { view: "SetupWizard", state });
       await flushPromises();
     }
     afterEach(() => useSettingsNav().closeNav());
@@ -273,6 +311,12 @@ describe("SetupWizard", () => {
       expect(title()).toBe("Choose workspaces");
       expect(hasBack()).toBe(false);
       expect(useSettingsNav().currentView.value).toBe("SetupWizard");
+    });
+
+    it("1画面だけ開いたときは出さない", async () => {
+      await openInSettings({ onlyStep: "claudeHooks" });
+      expect(header().text()).toContain("Claude Code hooks");
+      expect(hasBack()).toBe(false);
     });
 
     it("パスの追加画面からは、同じ画面と選択に戻る", async () => {

@@ -7,7 +7,7 @@
         <button type="button" class="setup-action" @click="load">{{ t("setupWizard.retry") }}</button>
       </template>
       <template v-else>
-        <div class="setup-head">
+        <div v-if="!onlyStep" class="setup-head">
           <span class="setup-progress" :aria-label="t('setupWizard.progressLabel', progress)">{{ t("setupWizard.progress", progress) }}</span>
           <h4 ref="headingEl" class="setup-heading" tabindex="-1">{{ t(`setupWizard.${step}.title`) }}</h4>
         </div>
@@ -23,7 +23,7 @@
       </template>
     </div>
     <div v-if="status" class="setup-footer">
-      <button v-if="hasChanges" type="button" class="setup-nav" :disabled="saving" @click="goNext">{{ t("setupWizard.skip") }}</button>
+      <button v-if="hasChanges && !onlyStep" type="button" class="setup-nav" :disabled="saving" @click="goNext">{{ t("setupWizard.skip") }}</button>
       <button type="button" class="primary setup-nav setup-nav-primary" :disabled="saving" @click="onPrimary">{{ primaryLabel }}</button>
     </div>
   </div>
@@ -37,7 +37,7 @@ import { useApi } from "../composables/useApi.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
 import { EP_SETUP_STATUS } from "../utils/endpoints.ts";
-import { firstPendingStep, SETUP_STEPS, type SetupStatus, type SetupStep, type SetupStepHandle } from "../utils/setup-steps.ts";
+import { SETUP_STEPS, type SetupStatus, type SetupStep, type SetupStepHandle } from "../utils/setup-steps.ts";
 import SetupWorkspacesStep from "./SetupWorkspacesStep.vue";
 import SetupAgentsStep from "./SetupAgentsStep.vue";
 import SetupClaudeHooksStep from "./SetupClaudeHooksStep.vue";
@@ -55,24 +55,27 @@ const STEP_VIEWS: Record<SetupStep, Component> = {
 // useModalView の各値は inject（default null はテスト用）。実行時は常に
 // provide されるため non-null で扱う。
 const { modalTitle, viewState, pushView, updateViewState } = useModalView();
-modalTitle!.value = t("setupWizard.title");
+// スタート画面の一覧から開いたときは、その画面だけを出し、済んだら閉じる。
+const onlyStep: SetupStep | undefined = viewState?.value?.onlyStep;
+modalTitle!.value = t(onlyStep ? `setupWizard.${onlyStep}.title` : "setupWizard.title");
 
 const { apiGet } = useApi();
 
 const loading = ref(true);
 const saving = ref(false);
 const status = ref<SetupStatus | null>(null);
-const index = ref(0);
+const index = ref(onlyStep ? SETUP_STEPS.indexOf(onlyStep) : 0);
 const selectedPaths = ref<string[]>([]);
 const stepView = ref<SetupStepHandle | null>(null);
 const headingEl = ref<HTMLElement | null>(null);
 
 const step = computed(() => SETUP_STEPS[index.value]);
-const isLast = computed(() => index.value === SETUP_STEPS.length - 1);
+const isLast = computed(() => !!onlyStep || index.value === SETUP_STEPS.length - 1);
 const progress = computed(() => ({ step: index.value + 1, total: SETUP_STEPS.length }));
 const hasChanges = computed(() => !!stepView.value?.hasChanges);
 const primaryLabel = computed(() => {
   if (saving.value) return t("common.saving");
+  if (onlyStep) return hasChanges.value ? t("common.save") : t("common.close");
   if (isLast.value) return t("common.done");
   return hasChanges.value ? t("setupWizard.saveAndNext") : t("setupWizard.next");
 });
@@ -88,7 +91,7 @@ async function load() {
   if (loaded) {
     // パスの追加画面から戻ると作り直されるため、預けた続きから始める。
     const draft = viewState?.value?.setupDraft;
-    index.value = draft?.index ?? firstPendingStep(loaded);
+    index.value = draft?.index ?? index.value;
     selectedPaths.value = draft?.selectedPaths ?? [];
   }
   status.value = loaded;
@@ -127,19 +130,20 @@ async function onPrimary() {
 }
 
 function openAddPath(paths: string[]) {
-  updateViewState!({ setupDraft: { index: index.value, selectedPaths: paths } });
+  updateViewState!({ ...viewState?.value, setupDraft: { index: index.value, selectedPaths: paths } });
   pushView!("WorkspaceAdd");
 }
 
-// ヘッダーの「戻る」は、設定メニューではなく1つ前の画面へ戻す。
+// ヘッダーの「戻る」は、設定メニューではなく1つ前の画面へ戻す。1画面だけ開いたときは出さない。
+const canGoBack = computed(() => !onlyStep && index.value > 0);
 function handleBack() {
-  if (index.value === 0) return false;
+  if (!canGoBack.value) return false;
   if (!saving.value) goTo(index.value - 1);
   return true;
 }
 
 onMounted(load);
-defineExpose({ handleBack, canGoBack: computed(() => index.value > 0) });
+defineExpose({ handleBack, canGoBack });
 </script>
 
 <style>

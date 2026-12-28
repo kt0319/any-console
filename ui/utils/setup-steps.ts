@@ -30,18 +30,29 @@ export function isClaudeDetected(status: SetupStatus): boolean {
   return status.agents.some((agent) => agent.command === "claude" && agent.detected);
 }
 
-/** 飛ばせる項目が残っていても、ワークスペースが1つあれば使い始められる。 */
+/** 初回設定を自動で開くかの判定。飛ばせる項目が残っていても、ワークスペースが1つあれば使い始められる。 */
 export function isSetupDone(status: SetupStatus): boolean {
   return status.workspaces.registered > 0;
 }
 
-/** 開いたときに出す画面の番号。サーバの状態で済みと分かる画面は飛ばし、すべて済みなら最初から見せる。 */
-export function firstPendingStep(status: SetupStatus): number {
-  const done = [
-    status.workspaces.registered > 0,
-    status.agents.every((agent) => !agent.detected || agent.registered),
-    status.claude_hooks.installed || !isClaudeDetected(status),
-    !!status.tailscale.serve_url || !status.tailscale.installed,
-  ];
-  return Math.max(0, done.indexOf(false));
+/** スタート画面の一覧に出す、画面ごとの状態。対象が無く、することの無い画面は出さない（スマホの分は認証の状態で決まり、ここには無い）。 */
+export function setupStepState(status: SetupStatus, step: Exclude<SetupStep, "phone">, page: { isLocal: boolean, isHttps: boolean }) {
+  switch (step) {
+    case "workspaces":
+      return { eligible: true, done: isSetupDone(status) };
+    case "agents":
+      // 見つかったものをあえて全部は登録しない人もいるため、1つあれば済みとする。
+      return {
+        eligible: status.agents.some((agent) => agent.detected),
+        done: status.agents.some((agent) => agent.detected && agent.registered),
+      };
+    case "claudeHooks":
+      return { eligible: status.claude_hooks.installed || isClaudeDetected(status), done: status.claude_hooks.installed };
+    case "tailscale":
+      // Tailscale 以外で HTTPS にしている環境も、済みとする。
+      return {
+        eligible: status.tailscale.installed || !page.isLocal,
+        done: !!status.tailscale.serve_url || page.isHttps,
+      };
+  }
 }
