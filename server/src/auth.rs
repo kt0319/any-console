@@ -312,11 +312,14 @@ impl Auth {
     /// メイントークンをローテーションする（`api_tokens` 等の他フィールドは保持）。
     /// `current_token()` のキャッシュも即座に更新するので、直後のリクエストから
     /// 新トークンが有効になる（mtime の解像度待ちをしない）。
-    pub fn update_token(&self, new_token: &str) {
+    ///
+    /// ファイルへ保存できなければ `Err` を返す。その場合もこのプロセスでは新トークンが有効だが、
+    /// 別プロセスや再起動後のサーバには伝わらない。
+    pub fn update_token(&self, new_token: &str) -> std::io::Result<()> {
         let _guard = self.auth_file_lock.lock().expect("auth_file lock poisoned");
         let mut data = self.load_auth_file_raw();
         data["token"] = json!(new_token);
-        self.save_auth_file_raw(&data);
+        let saved = crate::json_store::save_json_file(&self.auth_file_path(), &data);
         let mtime = std::fs::metadata(self.auth_file_path())
             .and_then(|m| m.modified())
             .ok();
@@ -324,6 +327,7 @@ impl Auth {
         cache.token = new_token.to_string();
         cache.mtime = mtime;
         cache.loaded = true;
+        saved
     }
 
     fn load_api_tokens_unlocked(&self) -> Vec<Value> {
@@ -721,7 +725,10 @@ pub async fn put_auth_settings(
         ));
     }
     let new_token = if body.enabled { trimmed } else { "" };
-    state.auth.update_token(new_token);
+    // 保存に失敗しても、動作中のサーバでは新しい設定が有効なので続行する。
+    if let Err(e) = state.auth.update_token(new_token) {
+        tracing::warn!("auth.json write failed: {e}");
+    }
     Ok(Json(json!({"auth_required": !new_token.is_empty()})))
 }
 
@@ -1010,7 +1017,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "old-token");
         assert!(auth.authenticate("old-token", None).is_some());
-        auth.update_token("new-token");
+        auth.update_token("new-token").unwrap();
         assert!(auth.authenticate("old-token", None).is_none());
         assert!(auth.authenticate("new-token", None).is_some());
     }
@@ -1020,7 +1027,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let auth = setup(&dir, "old-token");
         auth.create_api_token("ci token", API_TOKEN_SCOPE_DISPATCH);
-        auth.update_token("new-token");
+        auth.update_token("new-token").unwrap();
         assert_eq!(
             auth.list_api_tokens().len(),
             1,

@@ -6,7 +6,7 @@
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 
 /// サーバが起動するときに呼ばれ、その時点でトークンがあるかを記録する。
 const RECORD_START: &str =
@@ -60,6 +60,12 @@ impl Launcher {
     }
 
     fn run(&self, args: &[&str], stdin: &str) -> String {
+        let out = self.output(args, stdin);
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8(out.stdout).unwrap()
+    }
+
+    fn output(&self, args: &[&str], stdin: &str) -> Output {
         let root = self.dir.path();
         let mut child = Command::new("bash")
             .arg(root.join("any-console"))
@@ -87,9 +93,7 @@ impl Launcher {
             .unwrap()
             .write_all(stdin.as_bytes())
             .unwrap();
-        let out = child.wait_with_output().unwrap();
-        assert!(out.status.success(), "{out:?}");
-        String::from_utf8(out.stdout).unwrap()
+        child.wait_with_output().unwrap()
     }
 
     /// サーバを起動した時点の記録（起動の操作ごとに1つ）。
@@ -133,6 +137,31 @@ fn run_creates_and_shows_the_token_when_there_is_none() {
     let output = launcher.run(&["run"], "");
     assert_eq!(launcher.token(), token);
     assert!(!output.contains(&token), "{output}");
+}
+
+#[test]
+fn nothing_starts_when_the_token_cannot_be_saved() {
+    for (os_name, args, stdin, message) in [
+        ("Linux", ["setup"], "\n\n\ny\n", "Setup stopped before"),
+        ("Darwin", ["setup"], "\n\n\ny\n", "Setup stopped before"),
+        ("Linux", ["run"], "", "The server was not started"),
+    ] {
+        let launcher = Launcher::new(os_name);
+        // トークンを作るときだけ、書けない場所（ファイルの下）へ保存させる。データ全体を書けなくすると、
+        // setup はその前の設定の保存で止まり、ここを通らない。
+        let server = launcher.dir.path().join("any-console-server");
+        std::fs::rename(&server, launcher.dir.path().join("server")).unwrap();
+        launcher.write_command(
+            "any-console-server",
+            "[ \"${1:-}\" != auth ] || export ANY_CONSOLE_DATA_DIR=\"$0/data\"\nexec \"$HOME/server\" \"$@\"",
+        );
+        let out = launcher.output(&args, stdin);
+        assert!(!out.status.success(), "{os_name} {args:?}: {out:?}");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains("could not save the auth token"), "{stderr}");
+        assert!(stderr.contains(message), "{stderr}");
+        assert!(launcher.starts().is_empty(), "{os_name} {args:?}");
+    }
 }
 
 #[test]
