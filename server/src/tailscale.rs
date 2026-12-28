@@ -12,7 +12,7 @@ use crate::subprocess::{
 };
 
 /// 公開に使う入口のポート（Serve が HTTPS で使える番号のうち、先に試す順）。
-pub const SERVE_FRONT_PORTS: &[u16] = &[443, 8443];
+const SERVE_FRONT_PORTS: &[u16] = &[443, 8443];
 const SERVE_TIMEOUT: Duration = Duration::from_secs(20);
 /// tailnet で HTTPS が未有効のとき、CLI が有効化のために出す URL の先頭。
 const CONSENT_URL_PREFIX: &str = "https://login.tailscale.com/";
@@ -74,8 +74,16 @@ pub fn pick_serve_url(status: &Value, port: u16) -> Option<String> {
     })
 }
 
+/// 他の公開を置き換えずに使える入口のポート。
+pub fn free_front_port(config: &Value) -> Option<u16> {
+    SERVE_FRONT_PORTS
+        .iter()
+        .copied()
+        .find(|front_port| !front_port_in_use(config, *front_port))
+}
+
 /// 入口のポートが、何かの公開に使われているか（一時的な `tailscale serve` も含む）。
-pub fn front_port_in_use(config: &Value, front_port: u16) -> bool {
+fn front_port_in_use(config: &Value, front_port: u16) -> bool {
     let suffix = format!(":{front_port}");
     let used = |c: &Value| {
         !c["TCP"][front_port.to_string()].is_null()
@@ -253,6 +261,23 @@ mod tests {
         ] {
             assert_eq!(pick_serve_url(&status, 8888), None, "{status}");
         }
+    }
+
+    #[test]
+    fn free_front_port_prefers_443_and_is_none_when_all_are_used() {
+        let app = "http://127.0.0.1:3000";
+        let used = |fronts: &[u16]| {
+            serve_status(
+                &fronts
+                    .iter()
+                    .map(|f| (*f, "HTTPS", app))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        assert_eq!(free_front_port(&used(&[])), Some(443));
+        assert_eq!(free_front_port(&used(&[8443])), Some(443));
+        assert_eq!(free_front_port(&used(&[443])), Some(8443));
+        assert_eq!(free_front_port(&used(&[443, 8443])), None);
     }
 
     #[test]

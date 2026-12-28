@@ -8,6 +8,8 @@
 #[path = "../../src/tmux_test_isolation.rs"]
 mod tmux_test_isolation;
 
+pub mod launcher;
+
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

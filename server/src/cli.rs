@@ -236,6 +236,15 @@ async fn cmd_tailscale(args: &[String]) -> i32 {
             println!("{}", tailscale::serve_url(port).await.unwrap_or_default());
             0
         }
+        // 空きが無ければ空行。設定を読めないときは、空いていると誤解されないよう失敗にする。
+        Some("free-front-port") => match tailscale::serve_config().await {
+            Some(config) => {
+                let port = tailscale::free_front_port(&config);
+                println!("{}", port.map(|p| p.to_string()).unwrap_or_default());
+                0
+            }
+            None => usage_error("could not read the Tailscale Serve status"),
+        },
         _ => usage_error("unknown tailscale subcommand"),
     }
 }

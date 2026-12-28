@@ -514,41 +514,38 @@ tailscale_serve_url() {
   [ -x "$RUST_BIN" ] && "$RUST_BIN" tailscale serve-url "$(get_port)" 2>/dev/null
 }
 
-# any-console を新しく公開するコマンド。`tailscale serve --bg` は同じ入口の設定を確認なしに
-# 置き換えるため、使われていない入口（443、だめなら 8443）を選ぶ。
-# 終了コード 1: 両方とも使用中 / 2: 今の設定を読めず、空いているか分からない
+# 他の公開を置き換えずに使える入口のポート。空きが無ければ何も出さない。
+# 失敗は、今の設定を読めないか、このサブコマンドを知らない古いバイナリで、空いているか分からないとき。
+tailscale_free_front_port() {
+  # バイナリは PATH に無いアプリ版も見つけるが、案内するコマンドは PATH に無いと動かない。
+  command -v tailscale >/dev/null 2>&1 || return 1
+  "$RUST_BIN" tailscale free-front-port 2>/dev/null
+}
+
+# any-console を入口のポート $1 で公開するコマンド。
 tailscale_serve_command() {
-  local config front_port target
-  target="http://127.0.0.1:$(get_port)"
-  config=$(tailscale serve status --json 2>/dev/null) || return 2
-  [ -n "$config" ] || return 2
-  for front_port in 443 8443; do
-    # 使用中の入口は "443": {...} か "<ホスト名>:443": {...} として現れる。
-    if ! grep -Eq "\"([^\"]*:)?${front_port}\"[[:space:]]*:[[:space:]]*[{]" <<< "$config"; then
-      if [ "$front_port" -eq 443 ]; then
-        echo "tailscale serve --bg ${target}"
-      else
-        echo "tailscale serve --bg --https=${front_port} ${target}"
-      fi
-      return 0
-    fi
-  done
-  return 1
+  local option=""
+  [ "$1" = 443 ] || option="--https=$1 "
+  echo "tailscale serve --bg ${option}http://127.0.0.1:$(get_port)"
 }
 
 # run / status / setup の案内に出す Tailscale Serve の行。
 print_tailscale_serve_hint() {
-  local text
+  local text front_port
   [ -n "$(tailscale_hostname || true)" ] || return 0
   text=$(tailscale_serve_url || true)
-  [ -n "$text" ] || text=$(tailscale_serve_command) || return 0
+  if [ -z "$text" ]; then
+    front_port=$(tailscale_free_front_port || true)
+    [ -n "$front_port" ] || return 0
+    text=$(tailscale_serve_command "$front_port")
+  fi
   echo "  Tailscale Serve (HTTPS): $text"
 }
 
 # 本体を Tailscale Serve で HTTPS 公開するか尋ねる（PWA インストールとプッシュ通知に
 # HTTPS が必要）。既に公開済みなら何もしない。
 prompt_tailscale_serve() {
-  local target url serve_command status=0
+  local target url front_port serve_command
   target="http://127.0.0.1:$(get_port)"
 
   if ! command -v tailscale >/dev/null 2>&1; then
@@ -566,19 +563,19 @@ prompt_tailscale_serve() {
     info "  Already exposed via Tailscale Serve ($url)"
     return 0
   fi
-  serve_command=$(tailscale_serve_command) || status=$?
-  if [ "$status" -eq 1 ]; then
-    warn "  Ports 443 and 8443 are already used by other Tailscale Serve entries — skipped."
-    echo "  Pick a free port and run: tailscale serve --bg --https=<port> ${target}"
-    return 0
-  elif [ "$status" -ne 0 ]; then
+  if ! front_port=$(tailscale_free_front_port); then
     warn "  Could not read the current Tailscale Serve entries — skipped, so that none is replaced."
     echo "  Check 'tailscale serve status', then run: tailscale serve --bg ${target}"
     return 0
+  elif [ -z "$front_port" ]; then
+    warn "  Ports 443 and 8443 are already used by other Tailscale Serve entries — skipped."
+    echo "  Pick a free port and run: tailscale serve --bg --https=<port> ${target}"
+    return 0
   fi
+  serve_command=$(tailscale_serve_command "$front_port")
 
   echo "  HTTPS is required for PWA install and push notifications."
-  if [[ "$serve_command" == *--https=* ]]; then
+  if [ "$front_port" != 443 ]; then
     echo "  Port 443 is already used by another Tailscale Serve entry, so another port is used."
   fi
   echo "  This runs: ${serve_command}"

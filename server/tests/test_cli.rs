@@ -279,6 +279,32 @@ echo '{"TCP":{"443":{"HTTPS":true},"8443":{"HTTPS":true}},"Web":{"h.ts.net:443":
 }
 
 #[test]
+fn tailscale_free_front_port_fails_when_the_current_entries_are_unknown() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let fake = dir.path().join("tailscale");
+    let free_front_port = |config: &str| {
+        std::fs::write(&fake, format!("#!/bin/sh\necho '{config}'\n")).unwrap();
+        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let out = Command::new(bin())
+            .args(["tailscale", "free-front-port"])
+            .env("ANY_CONSOLE_PROJECT_ROOT", dir.path())
+            .env("PATH", dir.path())
+            .output()
+            .expect("binary should run");
+        (out.status.success(), stdout(&out))
+    };
+
+    assert_eq!(free_front_port("null"), (true, "443".to_string()));
+    let other_app = r#"{"TCP":{"443":{"HTTPS":true}}}"#;
+    assert_eq!(free_front_port(other_app), (true, "8443".to_string()));
+    let all_used = r#"{"TCP":{"443":{"HTTPS":true},"8443":{"HTTPS":true}}}"#;
+    assert_eq!(free_front_port(all_used), (true, String::new()));
+    assert_eq!(free_front_port("not json"), (false, String::new()));
+}
+
+#[test]
 fn unknown_subcommands_exit_nonzero_with_message() {
     let dir = tempfile::tempdir().unwrap();
     let out = run(dir.path(), &["config", "bogus"]);
