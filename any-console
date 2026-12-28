@@ -866,6 +866,10 @@ cmd_setup() {
     prompt_claude_hooks
   fi
 
+  # auth.json が無いサーバは認証なしで動くため、起動する前に作る（macOS は登録した時点で起動する）。
+  local auth_token
+  auth_token=$("$RUST_BIN" auth ensure-token)
+
   local service_registered=0
   echo ""
   if [ "$non_interactive" -eq 1 ]; then
@@ -950,8 +954,6 @@ cmd_setup() {
   echo "  http://localhost:${bind_port}"
   print_tailscale_serve_hint
   echo ""
-  local auth_token
-  auth_token=$("$RUST_BIN" auth ensure-token)
   if [ -n "$auth_token" ]; then
     info "Auth token (save this — shown only once):"
     echo ""
@@ -1334,6 +1336,14 @@ cmd_run() {
   if has_https; then
     export SSL_CERTFILE="$(get_ssl_certfile)"
     export SSL_KEYFILE="$(get_ssl_keyfile)"
+  fi
+  # setup を通さずに起動しても、認証なしで動かさない。
+  local auth_token
+  auth_token=$("$bin" auth ensure-token)
+  if [ -n "$auth_token" ]; then
+    info "Auth token (created because there was none — it is stored in data/auth.json):"
+    echo "  $auth_token"
+    echo ""
   fi
   local proto="http" url
   url="${proto}://localhost:$(get_port)"
