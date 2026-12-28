@@ -1003,6 +1003,7 @@ const en = {
   "setupWizard.workspaces.scanning": "Looking for Git repositories",
   "setupWizard.workspaces.skippedFolders": "{folders} were not searched, so that macOS does not ask for permission. Add repositories there by path, or grant Full Disk Access and scan again.",
   "setupWizard.workspaces.title": "Choose workspaces",
+  "error.auth.fileNotSaved": "Nothing was changed: data/auth.json could not be updated ({reason})",
   "error.preview.disabled": "Preview server is off. Turn it on in Settings > Preview server.",
   "error.setup.bindNotLoopback": "any-console listens only on {host}, which Tailscale Serve cannot reach.",
   "error.setup.serveFailed": "Tailscale Serve failed. Run this in a terminal instead: {command} ({reason})",

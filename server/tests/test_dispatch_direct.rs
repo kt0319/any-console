@@ -81,7 +81,11 @@ impl Front {
     }
 
     fn direct_token(&self, name: &str, limits: &DirectTokenLimits) -> String {
-        self.state.auth.create_direct_api_token(name, limits).1
+        self.state
+            .auth
+            .create_direct_api_token(name, limits)
+            .unwrap()
+            .1
     }
 
     async fn dispatch(&self, token: &str, body: Value) -> reqwest::Response {
@@ -389,7 +393,8 @@ async fn main_and_dispatch_scope_direct_requests_are_still_rejected() {
     let (_meta, dispatch_token) = front
         .state
         .auth
-        .create_api_token("ci", API_TOKEN_SCOPE_DISPATCH);
+        .create_api_token("ci", API_TOKEN_SCOPE_DISPATCH)
+        .unwrap();
     for token in [TOKEN, dispatch_token.as_str()] {
         let resp = front.dispatch(token, direct_body()).await;
         assert_eq!(resp.status(), 400);
@@ -433,13 +438,17 @@ async fn direct_token_is_limited_to_its_allowed_workspaces() {
 #[tokio::test]
 async fn token_workspaces_can_be_replaced_with_the_main_token_only() {
     let front = spawn_front().await;
-    let (meta, token) = front.state.auth.create_direct_api_token(
-        "boss",
-        &DirectTokenLimits {
-            allowed_workspaces: Some(vec!["somewhere-else".to_string()]),
-            ..Default::default()
-        },
-    );
+    let (meta, token) = front
+        .state
+        .auth
+        .create_direct_api_token(
+            "boss",
+            &DirectTokenLimits {
+                allowed_workspaces: Some(vec!["somewhere-else".to_string()]),
+                ..Default::default()
+            },
+        )
+        .unwrap();
     let id = meta["id"].as_str().unwrap().to_string();
     let patch = |token: &str, id: &str, body: Value| {
         let req = common::client()
@@ -481,7 +490,11 @@ async fn token_workspaces_can_be_replaced_with_the_main_token_only() {
         404
     );
     // dispatch スコープには範囲が無いので変更できない。
-    let (dispatch_meta, _) = front.state.auth.create_dispatch_api_token("ci", None);
+    let (dispatch_meta, _) = front
+        .state
+        .auth
+        .create_dispatch_api_token("ci", None)
+        .unwrap();
     let dispatch_id = dispatch_meta["id"].as_str().unwrap();
     assert_eq!(
         patch(TOKEN, dispatch_id, json!({"allowed_workspaces": ["proj"]}))
@@ -553,11 +566,13 @@ async fn revoked_direct_token_returns_401() {
     let (meta, raw) = front
         .state
         .auth
-        .create_direct_api_token("cron", &DirectTokenLimits::default());
+        .create_direct_api_token("cron", &DirectTokenLimits::default())
+        .unwrap();
     assert!(front
         .state
         .auth
-        .revoke_api_token(meta["id"].as_str().unwrap()));
+        .revoke_api_token(meta["id"].as_str().unwrap())
+        .unwrap());
     assert_eq!(front.dispatch(&raw, direct_body()).await.status(), 401);
 }
 
@@ -715,7 +730,8 @@ async fn expired_dispatch_token_returns_401() {
     let (_meta, raw) = front
         .state
         .auth
-        .create_dispatch_api_token("old", Some(now_epoch() - 1));
+        .create_dispatch_api_token("old", Some(now_epoch() - 1))
+        .unwrap();
     let resp = front
         .dispatch(&raw, json!({"workspace": "proj", "text": "hello"}))
         .await;
@@ -723,7 +739,8 @@ async fn expired_dispatch_token_returns_401() {
     let (_meta, live) = front
         .state
         .auth
-        .create_dispatch_api_token("live", Some(now_epoch() + 3600));
+        .create_dispatch_api_token("live", Some(now_epoch() + 3600))
+        .unwrap();
     let resp = front
         .dispatch(&live, json!({"workspace": "proj", "text": "hello"}))
         .await;

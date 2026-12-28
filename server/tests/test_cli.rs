@@ -209,6 +209,46 @@ fn auth_ensure_token_fails_without_showing_a_token_when_it_cannot_be_saved() {
 }
 
 #[test]
+fn broken_auth_file_stops_the_server_and_the_auth_commands() {
+    let dir = tempfile::tempdir().unwrap();
+    let auth_file = dir.path().join("data").join("auth.json");
+    std::fs::create_dir(auth_file.parent().unwrap()).unwrap();
+    let broken = r#"{"token": "secret-tok"#;
+    std::fs::write(&auth_file, broken).unwrap();
+
+    // 引数なし = サーバの起動。壊れていれば待ち受ける前に終わる。
+    for args in [
+        &[][..],
+        &["auth", "ensure-token"],
+        &["auth", "setup-link"],
+        &["auth", "check"],
+    ] {
+        let out = run(dir.path(), args);
+        assert!(!out.status.success(), "{args:?}");
+        let output = stdout(&out) + &String::from_utf8_lossy(&out.stderr);
+        assert!(output.contains("auth.json is broken"), "{args:?}: {output}");
+        assert!(!output.contains("secret-tok"), "{args:?}: {output}");
+        assert_eq!(std::fs::read_to_string(&auth_file).unwrap(), broken);
+    }
+}
+
+#[test]
+fn auth_check_is_silent_unless_the_file_is_broken() {
+    let dir = tempfile::tempdir().unwrap();
+    let auth_file = dir.path().join("data").join("auth.json");
+    std::fs::create_dir(auth_file.parent().unwrap()).unwrap();
+    for contents in [None, Some(r#"{"token": "abc"}"#), Some(r#"{"token": ""}"#)] {
+        if let Some(contents) = contents {
+            std::fs::write(&auth_file, contents).unwrap();
+        }
+        let out = run(dir.path(), &["auth", "check"]);
+        assert!(out.status.success(), "{contents:?}");
+        assert_eq!(stdout(&out), "");
+        assert_eq!(auth_file.exists(), contents.is_some());
+    }
+}
+
+#[test]
 fn tailscale_serve_url_picks_the_front_end_that_proxies_to_the_port() {
     use std::os::unix::fs::PermissionsExt;
 

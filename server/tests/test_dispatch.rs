@@ -179,7 +179,8 @@ async fn spawn_front() -> TestFront {
     );
     let (_meta, scoped_token) = state
         .auth
-        .create_api_token("scoped", any_console_server::auth::API_TOKEN_SCOPE_DISPATCH);
+        .create_api_token("scoped", any_console_server::auth::API_TOKEN_SCOPE_DISPATCH)
+        .unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let router_state = state.clone();

@@ -94,8 +94,8 @@ macOS shows a one-time permission dialog whenever the server process reads a TCC
 
 - During setup (`install.sh` / `./any-console setup`), if `data/auth.json` does not exist, a random 32-character token is generated, saved, and printed once in the setup output. Open the app URL on your device and sign in with it — the device gets a revocable cookie, so you only enter the token once per device. The token is created before the service starts, and `./any-console run` also creates one if there is none, so the server does not run without authentication by accident. If the token cannot be saved (no write permission, disk full), both stop with an error instead of starting the server.
 - To sign in without typing the token, run `./any-console open` on the host. It opens a one-time sign-in link in your browser and prints it (valid 10 minutes, one use), so it also works over SSH — and when you have no signed-in device left.
-- An existing `data/auth.json` is never overwritten.
-- The token can be changed from Settings > Auth in the UI.
+- An existing `data/auth.json` is never overwritten. If it is broken (empty, cut off, or without a `token` entry), the server does not start, and `start` / `restart` / `run` / `setup` say what is wrong and how to fix it. If it breaks while the server is running, the last valid token stays in effect.
+- The token can be changed from Settings > Auth in the UI. If the change cannot be saved, the UI shows an error and the previous token stays in effect.
 
 ### Adding a new device with a QR code
 

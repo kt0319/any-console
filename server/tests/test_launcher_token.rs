@@ -173,3 +173,27 @@ fn run_keeps_authentication_turned_off() {
     launcher.run(&["run"], "");
     assert_eq!(launcher.token(), "");
 }
+
+#[test]
+fn nothing_starts_or_restarts_when_the_auth_file_is_broken() {
+    for (os_name, args, stdin) in [
+        ("Linux", ["setup"], "\n\n\ny\n"),
+        ("Darwin", ["setup"], "\n\n\ny\n"),
+        ("Linux", ["run"], ""),
+        ("Linux", ["start"], ""),
+        ("Darwin", ["start"], ""),
+        ("Linux", ["restart"], ""),
+        ("Darwin", ["restart"], ""),
+    ] {
+        let launcher = Launcher::new(os_name);
+        let auth_file = launcher.dir.path().join("data/auth.json");
+        std::fs::create_dir(auth_file.parent().unwrap()).unwrap();
+        std::fs::write(&auth_file, "").unwrap();
+        let out = launcher.output(&args, stdin);
+        assert!(!out.status.success(), "{os_name} {args:?}: {out:?}");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains("auth.json is broken"), "{stderr}");
+        assert!(launcher.starts().is_empty(), "{os_name} {args:?}");
+        assert_eq!(std::fs::read(&auth_file).unwrap(), b"");
+    }
+}

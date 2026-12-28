@@ -243,6 +243,7 @@ async fn cmd_tailscale(args: &[String]) -> i32 {
 fn cmd_auth(args: &[String]) -> i32 {
     match args.first().map(String::as_str) {
         Some("ensure-token") => cmd_auth_ensure_token(),
+        Some("check") => cmd_auth_check(),
         Some("setup-link") => cmd_auth_setup_link(),
         _ => usage_error("unknown auth subcommand"),
     }
@@ -251,15 +252,19 @@ fn cmd_auth(args: &[String]) -> i32 {
 /// `data/auth.json` が無ければトークンを生成・保存して標準出力へ表示する
 /// （初回のみ・以後は無言で何もしない — 「一度しか表示しない」UXを保つ）。
 /// 保存できなければトークンを見せずに失敗する。auth.json が無いサーバは認証なしで動くため、
-/// 呼び出し側の `./any-console` はこの失敗を見て起動をやめる。
+/// 呼び出し側の `./any-console` はこの失敗を見て起動をやめる。auth.json が壊れているときも同じ。
 fn cmd_auth_ensure_token() -> i32 {
     let data_dir = data_dir_for_cwd();
     let auth_file = data_dir.join("auth.json");
+    let auth = match crate::auth::Auth::new(data_dir) {
+        Ok(auth) => auth,
+        Err(e) => return usage_error(&e.to_string()),
+    };
     if auth_file.exists() {
         return 0;
     }
     let token = crate::util::token_urlsafe(24);
-    match crate::auth::Auth::new(data_dir).update_token(&token) {
+    match auth.update_token(&token) {
         Ok(()) => {
             println!("{token}");
             0
@@ -271,15 +276,27 @@ fn cmd_auth_ensure_token() -> i32 {
     }
 }
 
+/// auth.json が壊れていてサーバが起動できないなら、理由と直し方を標準出力へ出す（壊れたファイルには触れない）。
+fn cmd_auth_check() -> i32 {
+    match crate::auth::Auth::new(data_dir_for_cwd()) {
+        Ok(_) => 0,
+        Err(e) => {
+            println!("{e}");
+            1
+        }
+    }
+}
+
 /// 1回限りのサインイン用リンクを発行し、パスとクエリだけを標準出力へ出す
 /// （ホスト名は開く場所で変わるため、呼び出し側の `./any-console open` が付ける）。
 /// 認証が無効ならサインインが要らないため `/` を返す。
 fn cmd_auth_setup_link() -> i32 {
     let data_dir = data_dir_for_cwd();
-    if crate::auth::Auth::new(data_dir.clone())
-        .current_token()
-        .is_empty()
-    {
+    let auth = match crate::auth::Auth::new(data_dir.clone()) {
+        Ok(auth) => auth,
+        Err(e) => return usage_error(&e.to_string()),
+    };
+    if auth.current_token().is_empty() {
         println!("/");
         return 0;
     }
