@@ -225,6 +225,8 @@ tailscale serve --bg http://127.0.0.1:8888
 
 Access the app at `https://<your-device>.ts.net/`.
 
+This command replaces whatever is already published on port 443 without asking. If `tailscale serve status` shows another app there, add `--https=8443` and access any-console at `https://<your-device>.ts.net:8443/`. The interactive `setup` checks this for you.
+
 The any-console server itself listens over HTTP. If you need another HTTPS setup, put a reverse proxy such as Caddy or nginx in front of `http://127.0.0.1:8888`.
 
 The default bind address is `0.0.0.0` (all interfaces). When the app is reached exclusively through Tailscale Serve — which proxies to `127.0.0.1` — you can set `__global__.host` to `"127.0.0.1"` in `config.json` so the plain-HTTP port is not also reachable over the LAN.

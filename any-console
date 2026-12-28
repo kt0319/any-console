@@ -509,12 +509,47 @@ reinstall_service_and_restart_if_active() {
   fi
 }
 
+# any-console を公開している https の URL。公開していなければ何も出さない。
+tailscale_serve_url() {
+  [ -x "$RUST_BIN" ] && "$RUST_BIN" tailscale serve-url "$(get_port)" 2>/dev/null
+}
+
+# any-console を新しく公開するコマンド。`tailscale serve --bg` は同じ入口の設定を確認なしに
+# 置き換えるため、使われていない入口（443、だめなら 8443）を選ぶ。
+# 終了コード 1: 両方とも使用中 / 2: 今の設定を読めず、空いているか分からない
+tailscale_serve_command() {
+  local config front_port target
+  target="http://127.0.0.1:$(get_port)"
+  config=$(tailscale serve status --json 2>/dev/null) || return 2
+  [ -n "$config" ] || return 2
+  for front_port in 443 8443; do
+    # 使用中の入口は "443": {...} か "<ホスト名>:443": {...} として現れる。
+    if ! grep -Eq "\"([^\"]*:)?${front_port}\"[[:space:]]*:[[:space:]]*[{]" <<< "$config"; then
+      if [ "$front_port" -eq 443 ]; then
+        echo "tailscale serve --bg ${target}"
+      else
+        echo "tailscale serve --bg --https=${front_port} ${target}"
+      fi
+      return 0
+    fi
+  done
+  return 1
+}
+
+# run / status / setup の案内に出す Tailscale Serve の行。
+print_tailscale_serve_hint() {
+  local text
+  [ -n "$(tailscale_hostname || true)" ] || return 0
+  text=$(tailscale_serve_url || true)
+  [ -n "$text" ] || text=$(tailscale_serve_command) || return 0
+  echo "  Tailscale Serve (HTTPS): $text"
+}
+
 # 本体を Tailscale Serve で HTTPS 公開するか尋ねる（PWA インストールとプッシュ通知に
-# HTTPS が必要）。既に同じポートを公開済みなら何もしない。
+# HTTPS が必要）。既に公開済みなら何もしない。
 prompt_tailscale_serve() {
-  local port target
-  port="$(get_port)"
-  target="http://127.0.0.1:${port}"
+  local target url serve_command status=0
+  target="http://127.0.0.1:$(get_port)"
 
   if ! command -v tailscale >/dev/null 2>&1; then
     echo "  Tailscale not detected — skipped."
@@ -526,24 +561,40 @@ prompt_tailscale_serve() {
     echo "  Run 'tailscale up' first, then: tailscale serve --bg ${target}"
     return 0
   fi
-  if tailscale serve status 2>/dev/null | grep -q "127.0.0.1:${port}"; then
-    info "  Already exposed via Tailscale Serve (https://$(tailscale_hostname))"
+  url=$(tailscale_serve_url || true)
+  if [ -n "$url" ]; then
+    info "  Already exposed via Tailscale Serve ($url)"
+    return 0
+  fi
+  serve_command=$(tailscale_serve_command) || status=$?
+  if [ "$status" -eq 1 ]; then
+    warn "  Ports 443 and 8443 are already used by other Tailscale Serve entries — skipped."
+    echo "  Pick a free port and run: tailscale serve --bg --https=<port> ${target}"
+    return 0
+  elif [ "$status" -ne 0 ]; then
+    warn "  Could not read the current Tailscale Serve entries — skipped, so that none is replaced."
+    echo "  Check 'tailscale serve status', then run: tailscale serve --bg ${target}"
     return 0
   fi
 
   echo "  HTTPS is required for PWA install and push notifications."
-  echo "  This runs: tailscale serve --bg ${target}"
+  if [[ "$serve_command" == *--https=* ]]; then
+    echo "  Port 443 is already used by another Tailscale Serve entry, so another port is used."
+  fi
+  echo "  This runs: ${serve_command}"
   echo ""
   local answer
   read -rp "Expose any-console over HTTPS with Tailscale Serve now? [Y/n] " answer
   if [[ "$answer" =~ ^[Nn]$ ]]; then
-    info "  Skipped (run 'tailscale serve --bg ${target}' anytime)"
+    info "  Skipped (run '${serve_command}' anytime)"
     return 0
   fi
-  if tailscale serve --bg "$target"; then
-    info "  OK: https://$(tailscale_hostname)"
+  # 固定の語と数字だけでできたコマンドなので、単語に分割して実行できる。
+  if $serve_command; then
+    url=$(tailscale_serve_url || true)
+    info "  OK: ${url:-see tailscale serve status}"
   else
-    warn "  Tailscale Serve failed — enable HTTPS in the Tailscale admin console, then run: tailscale serve --bg ${target}"
+    warn "  Tailscale Serve failed — enable HTTPS in the Tailscale admin console, then run: ${serve_command}"
   fi
 }
 
@@ -768,7 +819,7 @@ cmd_setup() {
   echo ""
   info "Optional: HTTPS via Tailscale Serve"
   if [ "$non_interactive" -eq 1 ]; then
-    info "  Non-interactive: skipped (run 'tailscale serve --bg http://127.0.0.1:$(get_port)' later if needed)"
+    info "  Non-interactive: skipped (run './any-console setup' to set it up later)"
   else
     prompt_tailscale_serve
   fi
@@ -817,15 +868,12 @@ cmd_setup() {
   fi
   # 本体の待受は常に平文 HTTP（has_https は preview proxy 用証明書の有無で
   # あって本体ポートの HTTPS 化ではない — run / status と同じ案内に揃える）
-  local bind_port ts_host
+  local bind_port
   bind_port=$(get_port)
-  ts_host=$(tailscale_hostname 2>/dev/null || echo "")
   echo ""
   echo "Open:"
   echo "  http://localhost:${bind_port}"
-  if [ -n "$ts_host" ]; then
-    echo "  Tailscale Serve (HTTPS): tailscale serve --bg http://127.0.0.1:${bind_port}"
-  fi
+  print_tailscale_serve_hint
   echo ""
   local auth_token
   auth_token=$("$RUST_BIN" auth ensure-token)
@@ -1098,14 +1146,11 @@ cmd_status() {
     echo -e "${YELLOW}not registered${NC}"
   fi
 
-  local proto="http" ts_host url
-  ts_host=$(tailscale_hostname 2>/dev/null || echo "")
+  local proto="http" url
   url="${proto}://localhost:$(get_port)"
   echo "  Version: $(get_version)"
   echo "  URL: $url"
-  if [ -n "$ts_host" ]; then
-    echo "  Tailscale Serve: tailscale serve --bg http://127.0.0.1:$(get_port)"
-  fi
+  print_tailscale_serve_hint
   echo "  Directory: $SCRIPT_DIR"
 }
 
@@ -1197,14 +1242,11 @@ cmd_run() {
     export SSL_CERTFILE="$(get_ssl_certfile)"
     export SSL_KEYFILE="$(get_ssl_keyfile)"
   fi
-  local proto="http" ts_host url
-  ts_host=$(tailscale_hostname 2>/dev/null || echo "")
+  local proto="http" url
   url="${proto}://localhost:$(get_port)"
   info "Starting any-console in the foreground (Ctrl+C to stop)"
   echo "  URL: $url"
-  if [ -n "$ts_host" ]; then
-    echo "  Tailscale Serve: tailscale serve --bg http://127.0.0.1:$(get_port)"
-  fi
+  print_tailscale_serve_hint
   exec "$bin"
 }
 
