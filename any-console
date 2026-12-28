@@ -654,12 +654,13 @@ verify_install() {
 # Tailscale Serve 経由の https URL を叩くのは、サーバが X-Forwarded-Proto と Host から
 # 他端末が到達できるペアリング URL を組み立てるため（localhost 経由だと拒否される）。
 print_pairing_qr() {
-  local port="$1" ts_host="$2" token res url
-  [ -n "$ts_host" ] || return 0
+  local port="$1" serve_url token res url
   token=$(sed -n 's/.*"token": *"\([^"]*\)".*/\1/p' "$("$RUST_BIN" paths data-dir)/auth.json" | head -n 1)
   [ -n "$token" ] || return 0
-  tailscale serve status 2>/dev/null | grep -q "127.0.0.1:${port}" || return 0
-  if ! res=$(curl -fsS -m 10 -X POST "https://${ts_host}/auth/pairing/start" -H "Authorization: Bearer ${token}"); then
+  # 443 が別のアプリを指していることがあるため、このポートを公開している URL にだけ送る。
+  serve_url=$("$RUST_BIN" tailscale serve-url "$port" 2>/dev/null) || return 0
+  [ -n "$serve_url" ] || return 0
+  if ! res=$(curl -fsS -m 10 -X POST "${serve_url}/auth/pairing/start" -H "Authorization: Bearer ${token}"); then
     warn "Could not create a pairing QR — open Settings > Auth > Add new device instead."
     return 0
   fi
@@ -779,13 +780,19 @@ cmd_setup() {
   echo ""
   info "=== Setup complete ==="
   echo ""
+  local service_running=0
   if [ "$service_registered" -eq 1 ]; then
     info "Starting service..."
     # systemctl start は稼働中だと何もせず、変えた bind 設定が反映されないため restart する
     # （macOS は install_launchd が読み込み直している）。失敗してもトークンの表示までは進める。
     local start_cmd=restart_service
     is_macos && start_cmd=start_service
-    "$start_cmd" || warn "  The service is registered but not running."
+    # macOS の start_service は起動直後に落ちても成功を返すため、ここで稼働を確かめる。
+    if "$start_cmd" && { ! is_macos || confirm_service_running; }; then
+      service_running=1
+    else
+      warn "  The service is registered but not running."
+    fi
     echo ""
     echo "Next steps:"
     echo "  Check status:  ./any-console status"
@@ -838,8 +845,9 @@ cmd_setup() {
     echo "Auth token already exists in data/auth.json."
     echo "(Settings > Workspaces to add more directories.)"
   fi
-  if [ "$service_registered" -eq 1 ]; then
-    print_pairing_qr "$bind_port" "$ts_host"
+  # サービスが落ちていると、同じポートを使う別プロセスに Serve 経由で認証トークンを渡してしまう。
+  if [ "$service_running" -eq 1 ]; then
+    print_pairing_qr "$bind_port"
   fi
 }
 
