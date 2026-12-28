@@ -33,6 +33,7 @@ import SendSnippet from "./SendSnippet.vue";
 import SendHistory from "./SendHistory.vue";
 import NotificationConfig from "./NotificationConfig.vue";
 import CircleKeypadConfig from "./CircleKeypadConfig.vue";
+import SetupWizard from "./SetupWizard.vue";
 import PreviewConfig from "./PreviewConfig.vue";
 import WorkspaceEditList from "./WorkspaceEditList.vue";
 import WorkspaceAddView from "./WorkspaceAddView.vue";
@@ -69,6 +70,7 @@ const VIEWS: Record<string, unknown> = {
   NotificationConfig,
   CircleKeypadConfig,
   PreviewConfig,
+  SetupWizard,
   WorkspaceEditList,
   WorkspaceAdd: WorkspaceAddView,
   WorkspaceEdit: WorkspaceEditPane,

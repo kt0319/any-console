@@ -10,6 +10,7 @@ import "./styles/dialog.css";
 import "./styles/modal-shell.css";
 import "./styles/command-list.css";
 import "./styles/settings-form.css";
+import "./styles/setup-wizard.css";
 import "./styles/info-pills.css";
 import "./styles/job-list.css";
 import "./styles/workspace-group.css";

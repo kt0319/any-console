@@ -86,7 +86,9 @@ import { useApi } from "../composables/useApi.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
 import { certExpiryStatus } from "../utils/cert-expiry.ts";
 import { globalShortcutLabel as formatGlobalShortcutLabel, isMobileUserAgent } from "../utils/device.ts";
-import { EP_SYSTEM_INFO, EP_SETTINGS_AUTH, EP_DEVICES } from "../utils/endpoints.ts";
+import { EP_SYSTEM_INFO, EP_SETTINGS_AUTH, EP_DEVICES, EP_SETUP_STATUS } from "../utils/endpoints.ts";
+import { isSetupDone, type SetupStatus } from "../utils/setup-steps.ts";
+import { useSettingsNav } from "../composables/useSettingsNav.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { usePwaInstall } from "../composables/usePwaInstall.ts";
 import { SCREEN_EMPTY_PINNED_JOBS_MAX } from "../utils/constants.ts";
@@ -107,6 +109,10 @@ const { apiGet } = useApi();
 const { confirm } = useConfirm();
 const layoutStore = useLayoutStore();
 const serverInfo = ref<{ hostname?: string, version?: string, gh_authenticated?: boolean, tailscale?: { https_cert?: { expires_at: number } }, full_disk_access?: boolean, server_binary?: string } | null>(null);
+
+const setupStatus = ref<SetupStatus | null>(null);
+const eligibleFirstSetup = computed(() => setupStatus.value !== null);
+const doneFirstSetup = computed(() => !!setupStatus.value && isSetupDone(setupStatus.value));
 
 // Setup 項目は完了後も消さず、チェックマークで完了を示す（設定済みの内容を見返せるように）。
 const authRequired = ref(false);
@@ -140,6 +146,7 @@ const doneFullDiskAccess = computed(() => serverInfo.value?.full_disk_access ===
 
 // テンプレート表示・全完了判定・セクション表示可否の3箇所で共有する一覧
 const setupItems = computed(() => [
+  { eligible: eligibleFirstSetup.value, done: doneFirstSetup.value, icon: "mdi-rocket-launch-outline", label: t("setupWizard.title"), onClick: openFirstSetup },
   { eligible: eligibleHttpsSetup.value, done: doneHttpsSetup.value, icon: "mdi-lock-outline", label: t("screenEmpty.setupHttps"), onClick: showHttpsInstructions },
   { eligible: eligibleCertExpiry.value, done: doneCertExpiry.value, icon: "mdi-certificate-outline", label: t("screenEmpty.httpsCertificate"), onClick: showCertExpiry },
   { eligible: eligiblePwaInstall.value, done: donePwaInstall.value, icon: "mdi-cellphone-arrow-down", label: t("screenEmpty.installApp"), onClick: installPwa },
@@ -158,7 +165,7 @@ watch(allSetupDone, (done) => { setupExpanded.value = !done; });
 
 onMounted(async () => {
   loadRecentJobs();
-  await Promise.all([loadServerInfo(), loadPhonePairingEligibility()]);
+  await Promise.all([loadServerInfo(), loadPhonePairingEligibility(), loadSetupStatus()]);
   setupExpanded.value = !allSetupDone.value;
   setupChecked.value = true;
 });
@@ -167,6 +174,15 @@ async function loadServerInfo() {
   const { ok, data } = await getWithRetry(apiGet, EP_SYSTEM_INFO);
   if (ok && data) serverInfo.value = data;
 }
+
+async function loadSetupStatus() {
+  const { ok, data } = await apiGet(EP_SETUP_STATUS);
+  if (ok && data) setupStatus.value = data;
+}
+
+// 設定の画面はこの画面に重ねて開くため、閉じても作り直されない。
+const { isOpen: isSettingsOpen } = useSettingsNav();
+watch(isSettingsOpen, (open) => { if (!open) loadSetupStatus(); });
 
 async function loadPhonePairingEligibility() {
   const authRes = await getWithRetry(apiGet, EP_SETTINGS_AUTH);
@@ -183,6 +199,10 @@ function openCommandPalette() {
 
 function openSettings() {
   emit("settings:open");
+}
+
+function openFirstSetup() {
+  emit("settings:open", { view: "SetupWizard" });
 }
 
 function openPhonePairing() {

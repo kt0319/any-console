@@ -802,6 +802,24 @@ cmd_open() {
   fi
 }
 
+# setup の最後に、サインイン用リンクで初回設定の画面を開く。
+# サービスの起動直後はまだ応答しないことがあるため、少し待つ。
+open_after_setup() {
+  local local_url
+  command -v curl >/dev/null 2>&1 || return 0
+  local_url="$(local_base_url)"
+  echo ""
+  for _ in $(seq 1 20); do
+    if server_is_responding "$local_url"; then
+      # setup は終わっているため、リンクを作れなくても失敗にはしない（理由は cmd_open が出す）。
+      (cmd_open) || true
+      return 0
+    fi
+    sleep 0.5
+  done
+  warn "any-console is not responding yet — run './any-console open' to sign in once it is."
+}
+
 cmd_setup() {
   local non_interactive=0
   if [ "${1:-}" = "--non-interactive" ] || [ "${CI:-}" = "true" ]; then
@@ -973,6 +991,7 @@ cmd_setup() {
   # サービスが落ちていると、同じポートを使う別プロセスに Serve 経由で認証トークンを渡してしまう。
   if [ "$service_running" -eq 1 ]; then
     print_pairing_qr "$bind_port"
+    open_after_setup
   fi
 }
 

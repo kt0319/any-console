@@ -65,6 +65,7 @@ import { useTerminalLifecycle } from "../composables/useTerminalLifecycle.ts";
 import { useSessionResume } from "../composables/useSessionResume.ts";
 import { useGlobalShortcuts } from "../composables/useGlobalShortcuts.ts";
 import { useDeepLink } from "../composables/useDeepLink.ts";
+import { useSetupAutoOpen } from "../composables/useSetupAutoOpen.ts";
 import { useActiveTabLabel } from "../composables/useActiveTabLabel.ts";
 import { useAnyOverlayOpen } from "../composables/useAnyOverlayOpen.ts";
 import { useCommandPaletteOpener } from "../composables/useCommandPalette.ts";
@@ -90,6 +91,7 @@ const terminalBaseView = ref<{ fitAllTerminals: (opts?: { force?: boolean, scrol
 
 const { booting, bootMessage, initializeApp } = useAppBootstrap();
 const { apply: applyDeepLink, attachSessionTab } = useDeepLink();
+const { openIfRequested: openSetupIfRequested } = useSetupAutoOpen();
 const { startWatching: startLayoutPersist } = useSplitLayoutPersist();
 const {
   activateTerminalTab,
@@ -212,6 +214,7 @@ onMounted(async () => {
   try {
     await initializeApp();
     applyDeepLink();
+    openSetupIfRequested();
     startSyncPolling();
     startLayoutPersist();
   } finally {

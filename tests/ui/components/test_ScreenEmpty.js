@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import ScreenEmpty from "../../../ui/components/ScreenEmpty.vue";
+import { useSettingsNav } from "../../../ui/composables/useSettingsNav.ts";
 import { useLayoutStore } from "../../../ui/stores/layout.ts";
 import { expectNoA11yViolations } from "./axe-helper.js";
 
@@ -79,6 +80,29 @@ describe("ScreenEmpty: phone pairing shortcut", () => {
 
     expect(wrapper.text()).toContain("Open on your phone");
     expect(wrapper.find(".screen-empty-menu-item-done").exists()).toBe(true);
+  });
+
+  it("shows first-time setup until a workspace is registered, and refreshes it when settings close", async () => {
+    const status = { workspaces: { registered: 0 }, agents: [], claude_hooks: {}, tailscale: {} };
+    apiGetMock.mockImplementation(async (url) => {
+      if (url === "/setup/status") return { ok: true, data: structuredClone(status) };
+      if (url === "/settings/auth") return { ok: true, data: { auth_required: false } };
+      if (url === "/system/info") return { ok: true, data: { gh_authenticated: false } };
+      return { ok: false, data: null };
+    });
+    const settings = useSettingsNav();
+    wrapper = mount(ScreenEmpty, { attachTo: document.body });
+    await flushPromises();
+    const item = () => wrapper.findAll(".screen-empty-menu-item").find((b) => b.text().includes("First-time setup"));
+    expect(item().classes()).not.toContain("screen-empty-menu-item-done");
+
+    await item().trigger("click");
+    expect(settings.isOpen.value).toBe(true);
+    expect(settings.currentView.value).toBe("SetupWizard");
+    status.workspaces.registered = 1;
+    settings.closeNav();
+    await flushPromises();
+    expect(item().classes()).toContain("screen-empty-menu-item-done");
   });
 
   it("shows the GitHub CLI login item as not-done when gh is unauthenticated", async () => {
