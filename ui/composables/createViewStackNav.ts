@@ -4,6 +4,14 @@ import { useExclusiveOverlay, type OverlayKey } from "./useExclusiveOverlay.ts";
 // モーダルのビュースタック（push/pop/ルートへリセット）の共通実装。モジュールスコープで1回だけ生成し、
 // on(...) 登録と registerOverlay だけを系列固有のコードとして持つ。
 
+/** 表示中のビューが公開できる、「戻る」の差し替え。 */
+type PaneHandle = {
+  /** ビューの中で戻れたら true。false ならスタックを戻る。 */
+  handleBack?: () => boolean,
+  /** ヘッダーに「戻る」を出すか。無ければスタックの深さで決める。 */
+  canGoBack?: boolean,
+};
+
 export type NavEntry = { view: string, state: Record<string, any> };
 
 export function createViewStackNav({ rootView, overlayKey }: {
@@ -16,13 +24,13 @@ export function createViewStackNav({ rootView, overlayKey }: {
   const modalTitle = ref("");
   const modalBranch = ref("");
   const isOpen = ref(false);
-  const currentPaneRef = ref<{ handleBack?: () => boolean } | null>(null);
+  const currentPaneRef = ref<PaneHandle | null>(null);
 
   const currentView = computed(() => viewStack.value.at(-1)?.view ?? null);
   const currentState = computed(() => viewStack.value.at(-1)?.state ?? {});
-  const canNavigateBack = computed(() => viewStack.value.length > 1);
+  const canNavigateBack = computed(() => currentPaneRef.value?.canGoBack ?? viewStack.value.length > 1);
 
-  function setPaneRef(el: { handleBack?: () => boolean } | null) {
+  function setPaneRef(el: PaneHandle | null) {
     currentPaneRef.value = el;
   }
 

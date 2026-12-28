@@ -11,7 +11,7 @@
     @overlay="close"
     @escape="close"
   >
-    <component :is="VIEWS[currentView ?? '']" v-if="currentView && VIEWS[currentView]" />
+    <component :is="VIEWS[currentView ?? '']" :ref="setPaneRef" v-if="currentView && VIEWS[currentView]" />
   </ModalShell>
 </template>
 
@@ -47,7 +47,7 @@ import IconPicker from "./IconPicker.vue";
 const {
   isOpen, currentView, canNavigateBack,
   modalTitle, modalBranch, currentState,
-  pushView, popView, updateViewState, onBack, closeNav,
+  pushView, popView, updateViewState, onBack, closeNav, setPaneRef,
 } = useSettingsNav();
 
 provideModalView({

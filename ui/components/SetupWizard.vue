@@ -23,7 +23,6 @@
       </template>
     </div>
     <div v-if="status" class="setup-footer">
-      <button v-if="index > 0" type="button" class="setup-nav" :disabled="saving" @click="goTo(index - 1)">{{ t("common.back") }}</button>
       <button v-if="hasChanges" type="button" class="setup-nav" :disabled="saving" @click="goNext">{{ t("setupWizard.skip") }}</button>
       <button type="button" class="primary setup-nav setup-nav-primary" :disabled="saving" @click="onPrimary">{{ primaryLabel }}</button>
     </div>
@@ -132,7 +131,15 @@ function openAddPath(paths: string[]) {
   pushView!("WorkspaceAdd");
 }
 
+// ヘッダーの「戻る」は、設定メニューではなく1つ前の画面へ戻す。
+function handleBack() {
+  if (index.value === 0) return false;
+  if (!saving.value) goTo(index.value - 1);
+  return true;
+}
+
 onMounted(load);
+defineExpose({ handleBack, canGoBack: computed(() => index.value > 0) });
 </script>
 
 <style>

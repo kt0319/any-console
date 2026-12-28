@@ -85,6 +85,9 @@ test("すべて飛ばせて、何も登録せずに終わる。次はチェッ�
   await expect(heading("Choose an agent")).toBeVisible();
   await primary("Skip").click();
   await expect(heading("Claude Code hooks")).toBeVisible();
+  await page.locator(".terminal-settings-modal .modal-title-wrap").click();
+  await expect(heading("Choose an agent")).toBeVisible();
+  await primary("Skip").click();
   await primary("Skip").click();
   await expect(heading("Publish with Tailscale")).toBeVisible();
   await primary("Next").click();

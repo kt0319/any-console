@@ -5,9 +5,11 @@ import { computed, ref } from "vue";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import TerminalSettingsModal from "../../../ui/components/TerminalSettingsModal.vue";
 import SetupWizard from "../../../ui/components/SetupWizard.vue";
+import { useSettingsNav } from "../../../ui/composables/useSettingsNav.ts";
 import { useSetupAutoOpen } from "../../../ui/composables/useSetupAutoOpen.ts";
-import { on } from "../../../ui/app-bridge.ts";
+import { emit, on } from "../../../ui/app-bridge.ts";
 import { expectNoA11yViolations } from "../components/axe-helper.js";
 
 const agent = (command, label, extra = {}) =>
@@ -108,8 +110,6 @@ describe("SetupWizard", () => {
     expect(title()).toBe("Claude Code hooks");
     await press("Skip");
     expect(title()).toBe("Publish with Tailscale");
-    await press("Back");
-    expect(title()).toBe("Claude Code hooks");
     expect(posts).toEqual([]);
   });
 
@@ -239,6 +239,64 @@ describe("SetupWizard", () => {
   it.each([0, 1, 2, 3, 4])("画面 %i に a11y の違反が無い", async (index) => {
     await open(undefined, { setupDraft: { index, selectedPaths: [] } });
     await expectNoA11yViolations(wrapper.element);
+  });
+
+  describe("ヘッダーの「戻る」", () => {
+    const header = () => wrapper.find(".modal-title-wrap");
+    const hasBack = () => header().classes().includes("is-clickable");
+    const back = async () => {
+      await header().trigger("click");
+      await flushPromises();
+    };
+
+    async function openInSettings(status) {
+      if (status) responses["GET /setup/status"] = status;
+      wrapper = mount(TerminalSettingsModal, { attachTo: document.body });
+      emit("settings:open", { view: "SetupWizard" });
+      await flushPromises();
+    }
+    afterEach(() => useSettingsNav().closeNav());
+
+    it("1つ前の画面へ戻り、最初の画面では出ない", async () => {
+      await openInSettings();
+      expect(title()).toBe("Choose workspaces");
+      expect(hasBack()).toBe(false);
+      await press("Next");
+      await press("Skip");
+      expect(title()).toBe("Claude Code hooks");
+      expect(footerButton("Back")).toBeUndefined();
+
+      expect(hasBack()).toBe(true);
+      await back();
+      expect(title()).toBe("Choose an agent");
+      await back();
+      expect(title()).toBe("Choose workspaces");
+      expect(hasBack()).toBe(false);
+      expect(useSettingsNav().currentView.value).toBe("SetupWizard");
+    });
+
+    it("パスの追加画面からは、同じ画面と選択に戻る", async () => {
+      await openInSettings();
+      await wrapper.find('input[type="checkbox"]').setValue(true);
+      await wrapper.findAll(".setup-actions button")[0].trigger("click");
+      await flushPromises();
+      expect(useSettingsNav().currentView.value).toBe("WorkspaceAdd");
+      expect(hasBack()).toBe(true);
+      await back();
+      expect(title()).toBe("Choose workspaces");
+      expect(wrapper.find('input[type="checkbox"]').element.checked).toBe(true);
+      expect(hasBack()).toBe(false);
+    });
+
+    it("ほかの設定画面は、今までどおり設定メニューへ戻る", async () => {
+      wrapper = mount(TerminalSettingsModal, { attachTo: document.body });
+      emit("settings:open", { view: "DisplayConfig" });
+      await flushPromises();
+      expect(hasBack()).toBe(true);
+      await back();
+      expect(useSettingsNav().currentView.value).toBe("SettingsMenu");
+      expect(hasBack()).toBe(false);
+    });
   });
 
   describe("useSetupAutoOpen", () => {
