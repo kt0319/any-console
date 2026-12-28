@@ -312,7 +312,7 @@ fn full_disk_access_from_probe(probe: std::io::Result<()>) -> Option<bool> {
     }
 }
 
-fn detect_full_disk_access() -> Option<bool> {
+pub(crate) fn detect_full_disk_access() -> Option<bool> {
     if !cfg!(target_os = "macos") {
         return None;
     }

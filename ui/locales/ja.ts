@@ -312,7 +312,7 @@ const ja: Record<MessageKey, string> = {
   "copyField.copy": "{label} をコピー",
   "login.cameraDenied": "カメラが許可されていないか、使えません。",
   "login.checkFailed": "ログインの確認に失敗しました",
-  "login.forgotToken": "トークンを忘れた場合は、<code>{host}</code> に SSH で入り、any-console のディレクトリの <code>data/auth.json</code> を確認してください。",
+  "login.forgotToken": "トークンを忘れた場合は、<code>{host}</code> に SSH で入り、any-console のディレクトリで <code>./any-console open</code> を実行すると、1回限りのサインイン用リンクが出ます。<code>data/auth.json</code> でも確認できます。",
   "login.pairingFailed": "ペアリングに失敗しました。",
   "login.pointCamera": "ペアリングの QR コードに、カメラを向けてください。",
   "login.scanDialogLabel": "ペアリングの QR コードを読み取る",

@@ -309,7 +309,7 @@ const en = {
   "copyField.copy": "Copy {label}",
   "login.cameraDenied": "Camera access denied or unavailable.",
   "login.checkFailed": "Login check failed",
-  "login.forgotToken": "Forgot the token? SSH into <code>{host}</code> and check <code>data/auth.json</code> inside the any-console directory.",
+  "login.forgotToken": "No token at hand? SSH into <code>{host}</code> and run <code>./any-console open</code> inside the any-console directory to get a one-time sign-in link, or check <code>data/auth.json</code>.",
   "login.pairingFailed": "Pairing failed.",
   "login.pointCamera": "Point the camera at the pairing QR code.",
   "login.scanDialogLabel": "Scan pairing QR code",

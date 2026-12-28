@@ -159,7 +159,7 @@ pub(crate) fn which(program: &str) -> Option<std::path::PathBuf> {
 /// `tailscale` バイナリを解決する。PATH 上に無い場合でも、Homebrew の
 /// 既定インストール先・macOS の Tailscale.app（GUI版はPATHへ自動で
 /// 出てこないことがある）だけは追加でフォールバック探索する。
-fn resolve_tailscale_bin() -> Option<&'static str> {
+pub(crate) fn resolve_tailscale_bin() -> Option<&'static str> {
     if which("tailscale").is_some() {
         return Some("tailscale");
     }

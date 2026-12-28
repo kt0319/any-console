@@ -48,6 +48,13 @@ no user separation):
   The QR link is short-lived (90s) and single-use; it never widens access
   beyond the existing single-user model — it is device provisioning, not
   user invites. See `docs/DECISIONS.md` #28.
+- `./any-console open`, run on the host, issues a one-time sign-in link
+  (10 minutes, single-use; issuing a new one replaces it). Only a hash of
+  its secret is stored, in `data/setup_link.json`, readable by the OS user
+  that runs the service. That user can already read the token, so the link
+  grants nothing new. The link is passed to the browser as a command
+  argument, so other OS users on the same machine may briefly see it. See
+  `docs/DECISIONS.md` #43.
 - There are no user accounts or roles. One token means full access. The one
   exception is scoped **API tokens** (Settings → Auth → API Tokens): they
   only work on `POST /dispatch`. A `dispatch`-scope token can only queue

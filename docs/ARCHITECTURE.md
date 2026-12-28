@@ -27,6 +27,12 @@ server/                       Backend (Rust, axum)
   src/auth.rs                 Bearer token auth (optional) + API tokens; sole writer of auth.json
                                (device-cookie verification is delegated to devices.rs)
   src/devices.rs               Device cookie storage (registration, listing, revocation)
+  src/setup_link.rs            One-time sign-in link issued by `./any-console open`; handed from the CLI to
+                               the running server through data/setup_link.json (see DECISIONS.md #43)
+  src/setup_api.rs             /setup/* — API for the browser first-run setup
+  src/setup_tasks.rs           What setup actually does (repo discovery, workspace / agent job
+                               registration, Claude Code hooks), shared by cli.rs and setup_api.rs
+  src/tailscale.rs             MagicDNS name, Tailscale Serve status, and publishing without replacing other entries
   src/middleware.rs            Security headers, rate-limit middleware, access log of mutating requests
   src/errors.rs                ApiError — the {"detail": ...} error response used by all handlers
   src/terminal_session.rs / tmux.rs / pty.rs  tmux × PTY fork/exec × WebSocket bridge

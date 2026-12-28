@@ -9,6 +9,7 @@
 | `settings.spec.js` | 設定モーダルの開閉（Esc / Close）とビュー遷移 |
 | `settings-views.spec.js` | 設定モーダルの全ビュー遷移・Auth / Config File / System Info の表示 |
 | `auth-devices.spec.js` | Auth ビューでのデバイス Revoke、Tokens ビューでの API トークンの作成 / 失効（確認ダイアログ経由。テスト作成分のみ操作し API で後始末） |
+| `setup-link.spec.js` | CLI が発行する1回限りのサインイン用リンク（トークンなしのサインインと、2回目の拒否。使い捨てサーバモードのみ） |
 | `terminal.spec.js` | ターミナル起動・コマンド実行・タブ切替時の出力保持・タブクローズ確認ダイアログ・タブバー端のスクロールフェード |
 | `session-menu.spec.js` | タブバーの +（Open Session）/ 歯車（Settings）オーバーレイの開閉・排他・設定ビューの掘り下げと復帰 |
 | `detached-sessions.spec.js` | Detached sessions（タブの閉じるダイアログから Detach したセッション）の Detach → Open タブでの一覧表示 → 再アタッチ |

@@ -106,7 +106,18 @@ pub fn save_common_jobs_data(state: &AppState, data: Map<String, Value>) -> Resu
 /// （`mutate` は commit 時点の最新データに適用される。離れた場所で読んだ古いスナップショットを
 /// 書き戻すと lost update になるため、`ConfigStore::with_exclusive` の中で毎回読み直す）。
 pub fn commit_common_jobs(state: &AppState, mutate: JobsMutator) -> Result<(), ApiError> {
-    state.config.with_exclusive(|all| {
+    update_common_jobs(&state.config, mutate)?;
+    // 共通ジョブは各ワークスペースのマージ結果にも効くため全キー無効化する
+    state.jobs_cache.invalidate_all();
+    Ok(())
+}
+
+/// `commit_common_jobs` の設定ファイルだけを扱う部分（稼働中のサーバを持たない CLI 用）。
+pub fn update_common_jobs(
+    store: &ConfigStore,
+    mutate: impl FnOnce(&mut Map<String, Value>) -> Result<(), ApiError>,
+) -> Result<(), ApiError> {
+    store.with_exclusive(|all| {
         let mut jobs = crate::json_store::section_as_map(
             all.get(crate::config::GLOBAL_CONFIG_KEY)
                 .and_then(Value::as_object)
@@ -116,10 +127,7 @@ pub fn commit_common_jobs(state: &AppState, mutate: JobsMutator) -> Result<(), A
         mutate(&mut jobs)?;
         ConfigStore::merge_global_section(all, "jobs", Value::Object(jobs));
         Ok(())
-    })?;
-    // 共通ジョブは各ワークスペースのマージ結果にも効くため全キー無効化する
-    state.jobs_cache.invalidate_all();
-    Ok(())
+    })
 }
 
 pub fn load_workspace_jobs_data(state: &AppState, identifier: &str) -> Map<String, Value> {
@@ -412,7 +420,7 @@ pub async fn save_job(
 pub const DEFAULT_JOB_COMMON_ONLY_MSG: &str = "Only a common job can be the default job";
 
 /// デフォルトジョブは共通ジョブのうち常に1つだけにするため、新しく設定する前に既存の印を外す。
-fn clear_default_flags(jobs: &mut Map<String, Value>) {
+pub(crate) fn clear_default_flags(jobs: &mut Map<String, Value>) {
     for entry in jobs.values_mut() {
         if let Some(obj) = entry.as_object_mut() {
             obj.remove("default");
