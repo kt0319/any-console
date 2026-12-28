@@ -27,6 +27,12 @@ test.afterEach(async () => {
 });
 
 const heading = (name) => page.getByRole("heading", { name });
+/** スマホ幅でも、横にはみ出さず、進むボタンがスクロールせずに押せること。 */
+async function expectFitsScreen() {
+  await expect(page.locator(".setup-nav-primary")).toBeInViewport({ ratio: 1 });
+  const overflow = await page.locator(".setup-body").evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBe(0);
+}
 const primary = (name) => page.locator(".setup-footer").getByRole("button", { name, exact: true });
 
 test("サインイン用リンクから、5つの画面を最後まで進められる", async () => {
@@ -34,19 +40,23 @@ test("サインイン用リンクから、5つの画面を最後まで進めら�
 
   await expect(heading("Choose workspaces")).toBeVisible({ timeout: 15_000 });
   await page.getByRole("checkbox", { name: /blog/ }).check();
+  await expectFitsScreen();
   await primary("Save and continue").click();
 
   await expect(heading("Choose an agent")).toBeVisible();
+  await expectFitsScreen();
   await page.getByRole("radio", { name: /Claude/ }).check();
   await primary("Save and continue").click();
 
   await expect(heading("Claude Code hooks")).toBeVisible();
+  await expectFitsScreen();
   await expect(page.locator(".setup-code").first()).toHaveText(path.join(home, ".claude", "settings.json"));
   await primary("Save and continue").click();
 
   await expect(heading("Publish with Tailscale")).toBeVisible();
+  await expectFitsScreen();
   await expect(page.getByText("Port 443 is used by another app.")).toBeVisible();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await page.getByRole("button", { name: /Publish$/ }).click();
   await expect(page.getByText("any-console is published.")).toBeVisible();
   await expect(page.locator(".setup-code")).toHaveText("https://home-server.example.ts.net:8443");
   await primary("Next").click();
@@ -54,6 +64,7 @@ test("サインイン用リンクから、5つの画面を最後まで進めら�
   await expect(heading("Connect your phone")).toBeVisible();
   await expect(page.locator(".pair-qr svg")).toBeVisible();
   await expect(page.locator(".pair-url")).toContainText("https://home-server.example.ts.net:8443/pair/");
+  await expectFitsScreen();
   await primary("Done").click();
 
   await expect(page.locator(".setup-wizard")).toHaveCount(0);
