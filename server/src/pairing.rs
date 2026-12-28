@@ -9,7 +9,8 @@
 //!   新デバイス・発行元の両方から未認証でポーリング可能。
 //! - POST /auth/pairing/{id}/claim
 //!   pairingToken を検証し、成功したら既存のデバイス cookie 発行ロジック
-//!   （`crate::devices`）を再利用してログインを完了する。
+//!   （`crate::devices`）を再利用してログインを完了する。CLI が発行する1回限りの
+//!   サインイン用リンク（`crate::setup_link`）もここで受ける。
 //!
 //! セキュリティ:
 //! - ペアリングエントリはプロセス内メモリのみに保持する。ディスクへは書かない。
@@ -26,8 +27,9 @@
 //!   しない — 同一 UA の 2 台を続けてペアリングした場合に、再利用ロジックが後発
 //!   デバイスのために先発デバイスの secret を回転させ、先発デバイスを無言で
 //!   ログアウトさせてしまうため）。
-//! - QR に埋め込む URL は、Tailscale の MagicDNS 名が引ければ「ホスト名 + リクエストが
-//!   実際に使ったポート」で組み立てる。bind 自体が loopback 専用の場合は使わない。
+//! - QR に埋め込む URL は、Tailscale Serve がこのサーバを公開していればその https の URL、
+//!   公開が無く MagicDNS 名が引ければ「ホスト名 + リクエストが実際に使ったポート」で組み立てる。
+//!   MagicDNS 名は、bind 自体が loopback 専用の場合は使わない。
 //!   MagicDNS 名が引けず、かつ発行元が loopback アドレスで開いている場合は、QR の
 //!   宛先が「スキャンした端末自身の localhost」になってしまうため明確なエラーで拒否する。
 
@@ -44,8 +46,9 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::auth::{constant_time_eq, AuthKind, RequireAuth};
-use crate::errors::{bad_request, gone, too_many_requests, unauthorized, ApiError};
+use crate::errors::{bad_request, gone, server_error, too_many_requests, unauthorized, ApiError};
 use crate::rate_limit::FixedWindowCounter;
+use crate::setup_link::{self, ConsumeError};
 use crate::state::AppState;
 use crate::util::{now_epoch, JsonBody};
 
@@ -181,14 +184,6 @@ fn bind_is_loopback_only(state: &AppState) -> bool {
     is_loopback_host(&host)
 }
 
-/// この端末の Tailscale MagicDNS ホスト名を返す。
-async fn resolve_tailscale_name() -> Option<String> {
-    let data = crate::subprocess::run_tailscale_json(&["status", "--json"]).await?;
-    let dns_name = data.get("Self")?.get("DNSName")?.as_str()?;
-    let trimmed = dns_name.trim_end_matches('.');
-    (!trimmed.is_empty()).then(|| trimmed.to_string())
-}
-
 fn magicdns_pairing_url(
     scheme: &str,
     hostname: &str,
@@ -236,7 +231,12 @@ async fn build_pairing_url(
     pairing_id: &str,
     pairing_token: &str,
 ) -> Result<String, ApiError> {
-    let hostname = resolve_tailscale_name().await;
+    // 発行元が localhost で開いていても、スマホには公開中の https の URL を渡す（PWA と通知に HTTPS が要る）。
+    let (_, listen_port) = crate::tmux::resolve_effective_bind(&state.config);
+    if let Some(base) = crate::tailscale::serve_url(listen_port).await {
+        return Ok(format!("{base}/pair/{pairing_id}?t={pairing_token}"));
+    }
+    let hostname = crate::tailscale::hostname().await;
     let scheme = request_scheme(headers);
     let port = effective_port(headers, scheme);
     if let (Some(hostname), Some(port)) = (&hostname, port) {
@@ -344,6 +344,42 @@ pub struct ClaimBody {
     pub token: String,
 }
 
+fn consume_setup_link(state: &AppState, id: &str, token: &str) -> Result<(), ApiError> {
+    setup_link::consume(&state.paths.data_dir, id, token).map_err(|e| match e {
+        ConsumeError::Gone => gone("Pairing request expired or already used"),
+        ConsumeError::WrongToken => unauthorized("Invalid pairing token"),
+        ConsumeError::Io(e) => server_error(format!("Could not use up the sign-in link: {e}")),
+    })
+}
+
+fn consume_entry(
+    pairings: &mut HashMap<String, PairingEntry>,
+    pairing_id: &str,
+    token: &str,
+    now: i64,
+) -> Result<(), ApiError> {
+    let Some(entry) = pairings.get_mut(pairing_id) else {
+        return Err(gone("Pairing request not found or already used"));
+    };
+    if is_expired(entry, now) {
+        pairings.remove(pairing_id);
+        return Err(gone("Pairing request expired or already used"));
+    }
+    if entry.claimed {
+        return Err(gone("Pairing request expired or already used"));
+    }
+    let expected = entry.token.as_deref().unwrap_or("");
+    if token.is_empty() || !constant_time_eq(token, expected) {
+        return Err(unauthorized("Invalid pairing token"));
+    }
+    // claimed 後も tombstone としてエントリを残し、expires_at を観測猶予分
+    // 延長する（token 自体は既に破棄済みなので延命してもリプレイのリスクは無い）。
+    entry.claimed = true;
+    entry.token = None;
+    entry.expires_at = now + CLAIMED_OBSERVATION_SEC;
+    Ok(())
+}
+
 pub async fn claim_pairing(
     State(state): State<std::sync::Arc<AppState>>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
@@ -364,19 +400,10 @@ pub async fn claim_pairing(
             .pairings
             .lock()
             .expect("pairing lock poisoned");
-        let Some(entry) = pairings.get_mut(&pairing_id) else {
-            return Err(gone("Pairing request not found or already used"));
-        };
-        if is_expired(entry, now) {
-            pairings.remove(&pairing_id);
-            return Err(gone("Pairing request expired or already used"));
-        }
-        if entry.claimed {
-            return Err(gone("Pairing request expired or already used"));
-        }
-        let expected = entry.token.as_deref().unwrap_or("");
-        if body.token.is_empty() || !constant_time_eq(&body.token, expected) {
-            return Err(unauthorized("Invalid pairing token"));
+        if setup_link::is_setup_link_id(&pairing_id) {
+            consume_setup_link(&state, &pairing_id, &body.token)?;
+        } else {
+            consume_entry(&mut pairings, &pairing_id, &body.token, now)?;
         }
 
         let ua = headers
@@ -394,12 +421,6 @@ pub async fn claim_pairing(
             ua,
             "pairing",
         );
-
-        // claimed 後も tombstone としてエントリを残し、expires_at を観測猶予分
-        // 延長する（token 自体は既に破棄済みなので延命してもリプレイのリスクは無い）。
-        entry.claimed = true;
-        entry.token = None;
-        entry.expires_at = now + CLAIMED_OBSERVATION_SEC;
         (device_id, name, raw_secret)
     };
     tracing::info!("pairing claimed id={pairing_id} device={device_id} client={client_ip}");

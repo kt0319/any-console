@@ -53,6 +53,9 @@ pub mod screen_regions;
 pub mod session_autotag;
 pub mod session_watch;
 pub mod settings;
+pub mod setup_api;
+pub mod setup_link;
+pub mod setup_tasks;
 pub mod state;
 pub mod static_files;
 pub mod status_stream;
@@ -60,6 +63,7 @@ pub mod subprocess;
 pub mod system;
 pub mod system_info;
 pub mod system_update;
+pub mod tailscale;
 pub mod terminal;
 pub mod terminal_session;
 pub mod tmux;
@@ -122,6 +126,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/sw.js", get(sw_js))
         .merge(system_routes())
         .merge(settings_routes())
+        .merge(setup_routes())
         .merge(git_routes())
         .merge(jobs_routes())
         .merge(workspace_routes())
@@ -212,6 +217,17 @@ fn settings_routes() -> AppRouter {
             put(groups::update_group).delete(groups::delete_group),
         )
         .route("/group-order", put(groups::update_group_order))
+}
+
+/// ブラウザの初回設定（`setup_api.rs`）。
+fn setup_routes() -> AppRouter {
+    Router::new()
+        .route("/setup/status", get(setup_api::status))
+        .route("/setup/repositories", get(setup_api::repositories))
+        .route("/setup/workspaces", post(setup_api::add_workspaces))
+        .route("/setup/agents", post(setup_api::add_agents))
+        .route("/setup/claude-hooks", post(setup_api::install_claude_hooks))
+        .route("/setup/tailscale-serve", post(setup_api::tailscale_serve))
 }
 
 /// `/workspaces/{name}/...` 配下の git 操作（履歴・差分・ブランチ・ファイル・worktree・GitHub）。

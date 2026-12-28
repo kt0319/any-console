@@ -55,7 +55,7 @@ Downloads a prebuilt release from [GitHub Releases](https://github.com/kt0319/an
 curl -fsSL https://raw.githubusercontent.com/kt0319/any-console/main/install.sh | bash
 ```
 
-Then finish service registration interactively — this registers a systemd (Linux, requires `sudo` unless you are root) or launchd (macOS) service; the `./any-console` helper detects the OS. Your SSH keys and git/gh config carry over. On Linux, the `PATH` you run setup with is saved into the service, and setup enables systemd lingering for your user, so terminal sessions keep running after you log out. The service starts again after a reboot, but tmux sessions do not survive one:
+Then finish service registration interactively — this registers a systemd (Linux, requires `sudo` unless you are root) or launchd (macOS) service; the `./any-console` helper detects the OS. Your SSH keys and git/gh config carry over. The `PATH` you run setup with is saved into the service. On Linux, setup also enables systemd lingering for your user, so terminal sessions keep running after you log out. The service starts again after a reboot, but tmux sessions do not survive one:
 
 ```bash
 cd ~/.any-console && ./any-console setup
@@ -91,6 +91,7 @@ macOS shows a one-time permission dialog whenever the server process reads a TCC
 > **Read [SECURITY.md](SECURITY.md) before deploying.** any-console gives the browser full shell access to the host — the token must be treated like an SSH key, and the app must never be exposed to the public internet.
 
 - During setup (`install.sh` / `./any-console setup`), if `data/auth.json` does not exist, a random 32-character token is generated, saved, and printed once in the setup output. Open the app URL on your device and sign in with it — the device gets a revocable cookie, so you only enter the token once per device.
+- To sign in without typing the token, run `./any-console open` on the host. It opens a one-time sign-in link in your browser and prints it (valid 10 minutes, one use), so it also works over SSH — and when you have no signed-in device left.
 - An existing `data/auth.json` is never overwritten.
 - The token can be changed from Settings > Auth in the UI.
 
@@ -249,6 +250,7 @@ For the systemd (Linux) and launchd (macOS) setups, all operations go through th
 ./any-console start        Start the service          (systemctl / launchctl)
 ./any-console stop         Stop the service           (systemctl / launchctl)
 ./any-console restart      Restart the service        (systemctl / launchctl)
+./any-console open         Open a one-time sign-in link in your browser (no token typing)
 ./any-console status       Show status (service state, URL, version)
 ./any-console logs         Show service logs          (journalctl / latest file under logs/)
 ./any-console run          Run in foreground (no service; any OS)

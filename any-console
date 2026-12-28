@@ -676,6 +676,81 @@ print_pairing_qr() {
   echo "  $url"
 }
 
+# この機械のブラウザで開くときの URL（パスなし）。
+local_base_url() {
+  local host
+  host="$(get_host)"
+  case "$host" in
+    ""|0.0.0.0|::|127.0.0.1|::1) host="localhost" ;;
+    *:*) host="[$host]" ;;
+  esac
+  echo "http://${host}:$(get_port)"
+}
+
+# 他の端末から開くときの URL（パスなし）。届く URL が無ければ何も出さない。
+remote_base_url() {
+  local port host url
+  port="$(get_port)"
+  url=$("$RUST_BIN" tailscale serve-url "$port" 2>/dev/null || true)
+  if [ -n "$url" ]; then echo "$url"; return 0; fi
+  # 特定のアドレスで待ち受けているときは、local_base_url と同じになる。
+  case "$(get_host)" in
+    ""|0.0.0.0|::) ;;
+    *) return 0 ;;
+  esac
+  host="$(tailscale_hostname || true)"
+  if [ -z "$host" ]; then
+    if is_macos; then host="$(hostname)"; else host="$(hostname -I 2>/dev/null | awk '{ print $1 }')"; fi
+  fi
+  [ -n "$host" ] || return 0
+  echo "http://${host}:${port}"
+}
+
+# 同じポートで別のアプリが答えていることがあるため、any-console だけが返す応答で確かめる。
+server_is_responding() {
+  curl -fsS -m 3 "$1/auth/pairing/none/status" 2>/dev/null | grep -q '"status":"not_found"'
+}
+
+can_open_browser() {
+  [ -z "${SSH_CONNECTION:-}" ] || return 1
+  if is_macos; then
+    command -v open >/dev/null 2>&1
+  else
+    [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1
+  fi
+}
+
+# 1回限りのリンクを発行して、トークンを入力せずにサインインできるようにする。
+cmd_open() {
+  local bin local_url remote_url link
+  bin="$(rust_binary)"
+  command -v curl >/dev/null 2>&1 || error "curl is required (not found)"
+  local_url="$(local_base_url)"
+  server_is_responding "$local_url" \
+    || error "any-console is not responding at $local_url — start it with './any-console start' (or './any-console run')"
+  link="$("$bin" auth setup-link)" || error "Could not create a sign-in link"
+  if [ "$link" = "/" ]; then
+    info "Authentication is disabled — no sign-in needed:"
+  else
+    info "Sign-in link (valid for 10 minutes, one use; running this again replaces it):"
+  fi
+  echo "  ${local_url}${link}"
+  remote_url="$(remote_base_url)"
+  if [ -n "$remote_url" ]; then
+    echo "  From another device: ${remote_url}${link}"
+  fi
+  if can_open_browser; then
+    echo ""
+    echo "Opening your browser..."
+    if is_macos; then
+      open "${local_url}${link}" || warn "Could not open a browser — open the link above instead."
+    else
+      # ブラウザが前面で動き続ける環境でも、コマンドを終えられるようにする。
+      nohup xdg-open "${local_url}${link}" >/dev/null 2>&1 &
+    fi
+  fi
+}
+
 cmd_setup() {
   local non_interactive=0
   if [ "${1:-}" = "--non-interactive" ] || [ "${CI:-}" = "true" ]; then
@@ -749,7 +824,7 @@ cmd_setup() {
     if is_macos; then
       info "Optional: launchd service"
       echo "  Registers any-console as a LaunchAgent that starts at login."
-      echo "  Recommended for an always-on Mac (e.g. a Mac mini server). Requires sudo."
+      echo "  Recommended for an always-on Mac (e.g. a Mac mini server)."
       echo ""
       read -rp "Register a launchd service? [Y/n] " answer
     else
@@ -839,10 +914,12 @@ cmd_setup() {
     echo "  2. You will be prompted to enter a token on first visit"
     echo "  3. Paste the token above and sign in"
     echo "  Token is stored in data/auth.json — keep it secret."
+    echo "  Or run './any-console open' to sign in without typing the token."
     echo ""
     echo "(Settings > Workspaces to add more directories after signing in.)"
   else
     echo "Auth token already exists in data/auth.json."
+    echo "Run './any-console open' to sign in without typing it."
     echo "(Settings > Workspaces to add more directories.)"
   fi
   # サービスが落ちていると、同じポートを使う別プロセスに Serve 経由で認証トークンを渡してしまう。
@@ -910,6 +987,22 @@ install_systemd() {
   info "systemd service registered"
 }
 
+# setup 時の PATH に、LaunchAgent で最低限要るディレクトリを足したもの。
+# setup で見つけた ~/.local/bin などの claude を、サーバと UI のターミナルからも使えるようにする。
+launchd_path() {
+  local path="$PATH" dir
+  for dir in /opt/homebrew/bin /usr/local/bin /usr/bin /bin /usr/sbin /sbin; do
+    case ":$path:" in
+      *":$dir:"*) ;;
+      *) path="$path:$dir" ;;
+    esac
+  done
+  path=${path//&/\&amp;}
+  path=${path//</\&lt;}
+  path=${path//>/\&gt;}
+  printf '%s' "$path"
+}
+
 generate_plist() {
   local bin ssl_cert ssl_key ssl_env=""
   bin="$(rust_binary)"
@@ -963,7 +1056,7 @@ generate_plist() {
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key>
-    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <string>$(launchd_path)</string>
     <key>HOME</key>
     <string>$HOME</string>
 $ssl_env  </dict>
@@ -1248,6 +1341,7 @@ usage() {
   echo "  start        Start service (systemd / launchd)"
   echo "  stop         Stop service (systemd / launchd)"
   echo "  restart      Restart service (systemd / launchd)"
+  echo "  open         Open a one-time sign-in link in your browser (no token typing)"
   echo "  status       Show service state, URL, version"
   echo "  logs         Tail service logs (journalctl / log file)"
   echo "  run          Run in foreground (no service; any OS)"
@@ -1290,6 +1384,7 @@ case "$command" in
   start)   cmd_start ;;
   stop)    cmd_stop ;;
   restart) cmd_restart ;;
+  open)    cmd_open ;;
   status)  cmd_status ;;
   logs)    cmd_logs ;;
   run)         cmd_run ;;

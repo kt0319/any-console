@@ -35,8 +35,9 @@ Open `https://<your-host>.ts.net/` in Safari. How you sign in depends on
 whether this is your first device or you already have one signed in
 elsewhere:
 
-**First device ever** — type the token. It was printed once in the output
-of `./any-console setup` on the host; see
+**First device ever** — run `./any-console open` on the host and open the
+link it prints for other devices (valid 10 minutes, one use), or type the
+token. The token was printed once in the output of `./any-console setup`; see
 [README &gt; Authentication](../README.md#authentication).
 
 **Already have a signed-in laptop/PC** — skip typing the token entirely:

@@ -53,7 +53,7 @@ const TMUX_META_ENV_NAMES: &[&str] = &[
     "TMUX_PENDING_AGENT_ONLY",
 ];
 
-fn connect_bind_host(host: &str) -> String {
+pub(crate) fn connect_bind_host(host: &str) -> String {
     if matches!(host, "0.0.0.0" | "::" | "") {
         "127.0.0.1".to_string()
     } else {
