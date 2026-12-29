@@ -5,7 +5,7 @@ import { setActivePinia, createPinia } from "pinia";
 import { useCircleKeypad } from "../../ui/composables/useCircleKeypad.ts";
 import { useCircleKeypadConfigStore } from "../../ui/stores/circle-keypad-config.ts";
 import { SPECIAL_POSITIONS } from "../../ui/utils/circle-keypad-geometry.ts";
-import { REPEAT_DELAY, REPEAT_INTERVAL, MIN_REPEAT_INTERVAL, REPEAT_ACCELERATION } from "../../ui/utils/constants.ts";
+import { REPEAT_DELAY, REPEAT_INTERVAL, MIN_REPEAT_INTERVAL, REPEAT_ACCELERATION, CIRCLE_KEYPAD_SHIFT_RELEASE_GRACE_MS } from "../../ui/utils/constants.ts";
 
 describe("useCircleKeypad: コーナーアクション None", () => {
   beforeEach(() => {
@@ -168,6 +168,49 @@ describe("useCircleKeypad: Shift 層", () => {
     expect(pad.state.shiftLayer).toBe(false);
   });
 
+  describe("両方の指を離すとき、Shift の指が先に離れた", () => {
+    let sent;
+    let tab;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      sent = [];
+      tab = { ws: { readyState: WebSocket.OPEN, send: vi.fn((bytes) => sent.push(new TextDecoder().decode(bytes))) } };
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    function releaseShiftThenCommit(delayMs) {
+      const pad = useCircleKeypad();
+      pad.open(0, 0);
+      pad.setShiftLayer(true);
+      pad.state.activeId = "key:0";
+      pad.setShiftLayer(false);
+      expect(pad.keys.value[0].label).toBe("a");
+      vi.advanceTimersByTime(delayMs);
+      pad.commitAndClose(tab);
+      return pad;
+    }
+
+    it("直後にもう一方も離せば、Shift のキーを送る", () => {
+      releaseShiftThenCommit(CIRCLE_KEYPAD_SHIFT_RELEASE_GRACE_MS);
+      expect(sent).toEqual(["b"]);
+    });
+
+    it("時間をおいて離せば、通常のキーを送る", () => {
+      releaseShiftThenCommit(CIRCLE_KEYPAD_SHIFT_RELEASE_GRACE_MS + 1);
+      expect(sent).toEqual(["a"]);
+    });
+
+    it("次に開いたキーパッドには持ち越さない", () => {
+      const pad = releaseShiftThenCommit(0);
+      pad.open(0, 0);
+      pad.state.activeId = "key:0";
+      pad.commitAndClose(tab);
+      expect(sent).toEqual(["b", "a"]);
+    });
+  });
+
   it("確定・キャンセル・開き直しで通常に戻る", () => {
     const pad = useCircleKeypad();
     pad.open(0, 0);
@@ -301,6 +344,17 @@ describe("useCircleKeypad: キーのリピート", () => {
     vi.advanceTimersByTime(REPEAT_DELAY - 1);
     expect(sent).toEqual([]);
     vi.advanceTimersByTime(1);
+    expect(sent).toEqual(["c"]);
+  });
+
+  it("Shift 層でリピートした後、Shift の指が先に離れても、離したときには何も送らない", () => {
+    const pad = useCircleKeypad();
+    pad.open(0, 0);
+    pad.setShiftLayer(true);
+    pad.update(...north, tab);
+    vi.advanceTimersByTime(REPEAT_DELAY);
+    pad.setShiftLayer(false);
+    pad.commitAndClose(tab);
     expect(sent).toEqual(["c"]);
   });
 });

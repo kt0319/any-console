@@ -6,7 +6,7 @@ import { useTerminalStore } from "../stores/terminal.ts";
 import type { TerminalTab } from "../stores/terminal.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useCircleKeypadConfigStore } from "../stores/circle-keypad-config.ts";
-import { CIRCLE_KEYPAD_SCROLL_LINES, CIRCLE_KEYPAD_WHEEL_LINES, REPEAT_DELAY, REPEAT_INTERVAL } from "../utils/constants.ts";
+import { CIRCLE_KEYPAD_SCROLL_LINES, CIRCLE_KEYPAD_SHIFT_RELEASE_GRACE_MS, CIRCLE_KEYPAD_WHEEL_LINES, REPEAT_DELAY, REPEAT_INTERVAL } from "../utils/constants.ts";
 import { acceleratedRepeatInterval } from "../utils/key-repeat.ts";
 import { circleKeypadSpecialLabel } from "../utils/circle-keypad-presets.ts";
 import {
@@ -28,13 +28,15 @@ export function useCircleKeypad() {
   const config = useCircleKeypadConfigStore();
 
   // Shift 層は、2 本目の指を置くたびに、方向のキーを通常と入れ替える。
-  const keys = computed(() => (state.shiftLayer ? config.shiftKeys : config.keys).map((k, i) => ({
+  const keys = computed(() => toPadKeys(state.shiftLayer ? config.shiftKeys : config.keys));
+
+  const toPadKeys = (source: typeof config.keys) => source.map((k, i) => ({
     id: `key:${i}`,
     angle: CIRCLE_KEYPAD_ANGLES[i],
     label: k.label || k.key || "",
     repeat: !!k.repeat,
     keyDef: { key: k.key, ctrl: !!k.ctrl, shift: !!k.shift, alt: !!k.alt },
-  })));
+  }));
 
   const specials = computed(() => config.specials.map((s, i) => ({
     id: `special:${i}`,
@@ -57,6 +59,8 @@ export function useCircleKeypad() {
   let repeatTimer: ReturnType<typeof setTimeout> | null = null;
   let repeatTab: TerminalTab | null | undefined = null;
   let repeatFired = false;
+  // Shift の指が離れた時刻と、その時点で Shift 層のキーをリピートしていたか。
+  let shiftRelease: { at: number, repeated: boolean } | null = null;
 
   function stopRepeat() {
     if (repeatTimer !== null) clearTimeout(repeatTimer);
@@ -84,6 +88,7 @@ export function useCircleKeypad() {
     state.activeId = null;
     state.shiftLayer = false;
     state.visible = true;
+    shiftRelease = null;
     stopRepeat();
   }
 
@@ -91,6 +96,7 @@ export function useCircleKeypad() {
     if (!state.visible) return;
     const next = on && config.shiftKeys.some((k) => k.key);
     if (next === state.shiftLayer) return;
+    shiftRelease = next ? null : { at: Date.now(), repeated: repeatFired };
     state.shiftLayer = next;
     restartRepeat();
   }
@@ -199,10 +205,12 @@ export function useCircleKeypad() {
 
   function commitAndClose(tab: TerminalTab | null | undefined) {
     const id = state.activeId;
+    const justReleasedShift = shiftRelease && Date.now() - shiftRelease.at <= CIRCLE_KEYPAD_SHIFT_RELEASE_GRACE_MS ? shiftRelease : null;
     // 層を戻すと keys が通常の層に変わるので、確定するキーは先に取り出す。
-    const keyDef = id?.startsWith("key:") ? keys.value[Number(id.slice("key:".length))]?.keyDef : undefined;
+    const layer = justReleasedShift ? toPadKeys(config.shiftKeys) : keys.value;
+    const keyDef = id?.startsWith("key:") ? layer[Number(id.slice("key:".length))]?.keyDef : undefined;
     // リピートが始まっていたら、離したときの 1 回は送らない。
-    const repeated = repeatFired;
+    const repeated = repeatFired || !!justReleasedShift?.repeated;
     stopRepeat();
     state.visible = false;
     state.activeId = null;
