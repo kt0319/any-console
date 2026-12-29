@@ -2,7 +2,7 @@
 //!
 //! - Tailscale Serve で公開済みの別のアプリを上書きしない（`tailscale serve --bg` は、
 //!   同じ入口の設定を確認なしに置き換える）
-//! - サービスを起動したら、最後にサインイン用リンクを開く
+//! - サービスを起動したら、最後にサインイン用リンクを開き、スマホ用のリンクも出す
 //!
 //! `tailscale` は代役を使う。
 
@@ -163,64 +163,165 @@ fn status_suggests_a_command_that_does_not_replace_another_app() {
     assert!(!output.contains("serve --bg http"), "{output}");
 }
 
-/// サービスの登録はこの機械に触れないよう `sudo` と `systemctl` を代役にし、起動だけ実際に行う。
-/// macOS の launchctl は代役にしていないため、Linux でだけ実行する。
+/// 起動したサーバ。サービスの登録はこの機械に触れないよう `sudo` と `systemctl` を代役にし、起動だけ実際に行う。
+/// macOS の launchctl は代役にしていないため、Linux でだけ使う。
 #[cfg(target_os = "linux")]
-#[test]
-fn setup_opens_a_sign_in_link_after_starting_the_service() {
-    struct Server<'a>(&'a std::path::Path);
-    impl Drop for Server<'_> {
-        fn drop(&mut self) {
-            // 起動していなければ止めるものが無いだけなので、失敗してよい
-            let _ = std::process::Command::new("sh")
-                .args(["-c", "kill \"$(cat server.pid)\""])
-                .current_dir(self.0)
-                .status();
-        }
-    }
+struct RunningSetup {
+    launcher: Launcher,
+    port: u16,
+    output: String,
+}
 
-    let launcher = launcher_with_tailscale(Some(NOTHING_PUBLISHED));
-    let root = launcher.root();
-    let _server = Server(root);
-    launcher.write_command(
-        "bin/sudo",
-        r#"case "$*" in
+#[cfg(target_os = "linux")]
+impl Drop for RunningSetup {
+    fn drop(&mut self) {
+        // 起動していなければ止めるものが無いだけなので、失敗してよい
+        let _ = std::process::Command::new("sh")
+            .args(["-c", "kill \"$(cat server.pid)\""])
+            .current_dir(self.launcher.root())
+            .status();
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl RunningSetup {
+    /// サービスを登録する setup を最後まで進める。`public_url` は、公開先 `https://h.ts.net` に届いたときの
+    /// curl の代役の動き（`$path` がパス）。None なら公開しない。
+    fn new(public_url: Option<&str>) -> Self {
+        let launcher = launcher_with_tailscale(Some(NOTHING_PUBLISHED));
+        launcher.write_command(
+            "bin/sudo",
+            r#"case "$*" in
   tee*) cat > /dev/null ;;
   "systemctl restart"*)
     "$HOME/any-console-server" > /dev/null 2>&1 &
     echo $! > "$HOME/server.pid" ;;
 esac"#,
-    );
-    // root だとスクリプトは sudo を通さず、実際の /etc に書いてしまう。
-    launcher.write_command("bin/id", "echo 1000");
-    launcher.write_command("bin/systemctl", "exit 0");
-    launcher.write_command("bin/xdg-open", r#"echo "$1" > "$HOME/opened""#);
-    let port = std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port();
+        );
+        // root だとスクリプトは sudo を通さず、実際の /etc に書いてしまう。
+        launcher.write_command("bin/id", "echo 1000");
+        launcher.write_command("bin/systemctl", "exit 0");
+        launcher.write_command("bin/xdg-open", r#"echo "$1" > "$HOME/opened""#);
+        let port = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        launcher.write_command(
+            "bin/curl",
+            &format!(
+                r#"echo "$*" >> "$HOME/curl-calls"
+port={port}
+for arg; do
+  case "$arg" in https://h.ts.net*) path=${{arg#https://h.ts.net}}; {} ;; esac
+done
+exec /usr/bin/curl "$@""#,
+                public_url.unwrap_or("exit 7")
+            ),
+        );
 
-    // 待ち受けアドレス・ポート・ワークスペース・サービス登録・HTTPS の公開
-    let output = launcher.run(&["setup"], &format!("127.0.0.1\n{port}\n\ny\nn\n"));
+        // 待ち受けアドレス・ポート・ワークスペース・サービス登録・HTTPS の公開
+        let publish = if public_url.is_some() { "y" } else { "n" };
+        let out = launcher.output(&["setup"], &format!("127.0.0.1\n{port}\n\ny\n{publish}\n"));
+        let setup = Self {
+            launcher,
+            port,
+            output: String::from_utf8_lossy(&out.stdout).into_owned(),
+        };
+        assert!(out.status.success(), "{out:?}");
+        setup
+    }
 
-    let link = output
-        .lines()
-        .map(str::trim)
-        .find(|line| line.starts_with(&format!("http://localhost:{port}/pair/su_")))
-        .unwrap_or_else(|| panic!("no sign-in link: {output}"));
-    let opened = root.join("opened");
+    /// 出力のうち、`base` で始まるリンクの行。
+    fn link(&self, base: &str) -> Option<&str> {
+        self.output
+            .lines()
+            .map(str::trim)
+            .find(|line| line.starts_with(base))
+    }
+
+    fn browser_link(&self) -> &str {
+        self.link(&format!("http://localhost:{}/pair/su_", self.port))
+            .unwrap_or_else(|| panic!("no sign-in link: {}", self.output))
+    }
+
+    /// リンクを開いた画面と同じように、サインインを完了する。
+    async fn claim(&self, link: &str) -> reqwest::StatusCode {
+        let (_, pair) = link.split_once("/pair/").unwrap();
+        let (id, token) = pair.split_once("?t=").unwrap();
+        common::client()
+            .post(format!(
+                "http://127.0.0.1:{}/auth/pairing/{id}/claim",
+                self.port
+            ))
+            .json(&serde_json::json!({ "token": token }))
+            .send()
+            .await
+            .unwrap()
+            .status()
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn setup_opens_a_sign_in_link_after_starting_the_service() {
+    let setup = RunningSetup::new(None);
+    let opened = setup.launcher.root().join("opened");
     for _ in 0..50 {
         if opened.exists() {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
-    assert_eq!(std::fs::read_to_string(opened).unwrap().trim(), link);
+    assert_eq!(
+        std::fs::read_to_string(opened).unwrap().trim(),
+        setup.browser_link()
+    );
+    assert!(!setup.output.contains("/pair/ph_"), "{}", setup.output);
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn setup_shows_a_phone_link_without_sending_the_auth_token() {
+    let setup = RunningSetup::new(Some(
+        r#"exec /usr/bin/curl -fsS "http://127.0.0.1:$port$path""#,
+    ));
+    let phone_link = setup
+        .link("https://h.ts.net/pair/ph_")
+        .unwrap_or_else(|| panic!("no phone link: {}", setup.output));
+
+    // あとからブラウザ用のリンクを出しても、両方使える。どちらも1回だけ。
+    for link in [setup.browser_link(), phone_link] {
+        assert_eq!(setup.claim(link).await, reqwest::StatusCode::OK, "{link}");
+        assert_eq!(setup.claim(link).await, reqwest::StatusCode::GONE, "{link}");
+    }
+
+    let root = setup.launcher.root();
+    let auth = std::fs::read_to_string(root.join("data/auth.json")).unwrap();
+    let auth: serde_json::Value = serde_json::from_str(&auth).unwrap();
+    let calls = setup.launcher.recorded("curl-calls").join("\n");
+    assert!(calls.contains("https://h.ts.net/"), "{calls}");
+    assert!(!calls.contains(auth["token"].as_str().unwrap()), "{calls}");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn setup_shows_no_phone_link_when_the_public_url_is_not_any_console() {
+    for public_url in ["exit 7", "echo '<html></html>'; exit 0"] {
+        let setup = RunningSetup::new(Some(public_url));
+        assert!(!setup.output.contains("/pair/ph_"), "{}", setup.output);
+        assert!(
+            setup.output.contains("Could not create a pairing QR"),
+            "{}",
+            setup.output
+        );
+        // スマホ用を出せなくても、ブラウザ用のリンクは出す。
+        setup.browser_link();
+    }
 }
 
 #[test]
 fn setup_does_not_open_a_link_without_the_service() {
     let output = setup(&launcher_with_tailscale(Some(NOTHING_PUBLISHED)));
-    assert!(!output.contains("/pair/su_"), "{output}");
+    assert!(!output.contains("/pair/"), "{output}");
 }

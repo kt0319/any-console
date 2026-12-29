@@ -27,8 +27,9 @@ server/                       Backend (Rust, axum)
   src/auth.rs                 Bearer token auth (optional) + API tokens; sole writer of auth.json
                                (device-cookie verification is delegated to devices.rs)
   src/devices.rs               Device cookie storage (registration, listing, revocation)
-  src/setup_link.rs            One-time sign-in link issued by `./any-console open`; handed from the CLI to
-                               the running server through data/setup_link.json (see DECISIONS.md #43)
+  src/setup_link.rs            One-time sign-in links issued by `./any-console open` (browser) and at the end of
+                               `setup` (phone QR); handed from the CLI to the running server through
+                               data/setup_link.json / data/phone_link.json (see DECISIONS.md #43)
   src/setup_api.rs             /setup/* — API for the browser first-run setup
   src/setup_tasks.rs           What setup actually does (repo discovery, workspace / agent job
                                registration, Claude Code hooks), shared by cli.rs and setup_api.rs

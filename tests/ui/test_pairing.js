@@ -1,6 +1,14 @@
 // @ts-check
 import { describe, it, expect } from "vitest";
-import { parsePairUrl, formatPairingCountdown } from "../../ui/utils/pairing.ts";
+import { parsePairUrl, formatPairingCountdown, homeUrlAfterPairing } from "../../ui/utils/pairing.ts";
+
+describe("homeUrlAfterPairing", () => {
+  it("offers the first-run setup only for the link opened in the browser on the host", () => {
+    expect(homeUrlAfterPairing("su_abc123")).toBe("/?setup=1");
+    expect(homeUrlAfterPairing("ph_abc123")).toBe("/");
+    expect(homeUrlAfterPairing("pr_abc123")).toBe("/");
+  });
+});
 
 describe("parsePairUrl", () => {
   it("parses id and token from a pairing url", () => {
