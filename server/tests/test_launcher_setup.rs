@@ -9,7 +9,7 @@
 
 mod common;
 
-use common::launcher::Launcher;
+use common::launcher::{output_with_timeout, run_within, Launcher};
 
 const NOTHING_PUBLISHED: &str = "{}";
 const OTHER_APP_ON_443: &str = r#"{
@@ -48,12 +48,13 @@ esac"#,
 }
 
 fn config(launcher: &Launcher, key: &str) -> String {
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_any-console-server"))
-        .args(["config", "get", key])
-        .env("ANY_CONSOLE_PROJECT_ROOT", launcher.root())
-        .env("ANY_CONSOLE_DATA_DIR", launcher.root().join("data"))
-        .output()
-        .unwrap();
+    let out = output_with_timeout(
+        std::process::Command::new(env!("CARGO_BIN_EXE_any-console-server"))
+            .args(["config", "get", key])
+            .env("ANY_CONSOLE_PROJECT_ROOT", launcher.root())
+            .env("ANY_CONSOLE_DATA_DIR", launcher.root().join("data")),
+        "",
+    );
     assert!(out.status.success(), "{out:?}");
     String::from_utf8(out.stdout).unwrap().trim().to_string()
 }
@@ -490,4 +491,20 @@ fn ask_port_does_not_ask_again_once_the_port_is_saved() {
     launcher.run(&["setup", "--non-interactive", "--port", "9123"], "");
     let out = launcher.output(&["ask-port"], "9124\n");
     assert!(out.status.success() && out.stdout.is_empty() && out.stderr.is_empty());
+}
+
+#[test]
+fn a_hung_command_fails_and_leaves_no_child_behind() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut command = std::process::Command::new("bash");
+    // 子が生き残れば、後でファイルができる。
+    command
+        .args(["-c", "(sleep 2; : > survived) & wait"])
+        .current_dir(dir.path());
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        run_within(&mut command, "", std::time::Duration::from_millis(500))
+    }));
+    assert!(result.is_err());
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    assert!(!dir.path().join("survived").exists());
 }

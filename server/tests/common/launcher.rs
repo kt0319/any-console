@@ -5,8 +5,46 @@
 
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
+use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
+use std::sync::mpsc;
+use std::time::Duration;
+
+const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
+
+pub fn output_with_timeout(command: &mut Command, stdin: &str) -> Output {
+    run_within(command, stdin, COMMAND_TIMEOUT)
+}
+
+/// 時間内に終わらなければ、子孫ごと止めて失敗させる。孫がパイプを持ったままだと読み取りが
+/// 終わらないため、プロセスグループ単位で止める。
+pub fn run_within(command: &mut Command, stdin: &str, timeout: Duration) -> Output {
+    let mut child = command
+        .process_group(0)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let group = child.id() as libc::pid_t;
+    let mut input = child.stdin.take().unwrap();
+    let stdin = stdin.as_bytes().to_vec();
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || {
+        // 読まずに終わるコマンドもあるため、書き込みの失敗は見ない。
+        let _ = input.write_all(&stdin);
+        drop(input);
+        let _ = sender.send(child.wait_with_output());
+    });
+    match receiver.recv_timeout(timeout) {
+        Ok(out) => out.unwrap(),
+        Err(_) => {
+            unsafe { libc::killpg(group, libc::SIGKILL) };
+            panic!("command did not finish within {timeout:?}: {command:?}");
+        }
+    }
+}
 
 pub struct Launcher {
     dir: tempfile::TempDir,
@@ -25,6 +63,8 @@ impl Launcher {
         launcher.write_command("bin/tmux", "echo 'tmux 3.4'");
         launcher.write_command("bin/systemctl", "exit 0");
         launcher.write_command("bin/launchctl", "exit 0");
+        // 本物だと、この機械で動いている any-console に届く。
+        launcher.write_command("bin/curl", "exit 7");
         launcher
     }
 
@@ -49,7 +89,8 @@ impl Launcher {
 
     pub fn output(&self, args: &[&str], stdin: &str) -> Output {
         let root = self.root();
-        let mut child = Command::new("bash")
+        let mut command = Command::new("bash");
+        command
             .arg(root.join("any-console"))
             .args(args)
             .env("HOME", root)
@@ -65,19 +106,8 @@ impl Launcher {
             // CI=true だと setup が質問を省く。
             .env_remove("CI")
             .env_remove("SSH_CONNECTION")
-            .env("DISPLAY", ":0")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        child
-            .stdin
-            .take()
-            .unwrap()
-            .write_all(stdin.as_bytes())
-            .unwrap();
-        child.wait_with_output().unwrap()
+            .env("DISPLAY", ":0");
+        output_with_timeout(&mut command, stdin)
     }
 
     /// 代役が残した記録の各行。記録が無ければ空。

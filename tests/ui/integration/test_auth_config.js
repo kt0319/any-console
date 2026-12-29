@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import AuthConfig from "../../../ui/components/AuthConfig.vue";
+import { expectNoA11yViolations } from "../components/axe-helper.js";
 import { useConfirm } from "../../../ui/composables/useConfirm.ts";
 import { EP_SETTINGS_AUTH } from "../../../ui/utils/endpoints.ts";
 
@@ -29,7 +30,7 @@ describe("AuthConfig", () => {
   }, 500);
 
   async function mountConfig() {
-    const wrapper = mount(AuthConfig, { global: { provide: { modalTitle: ref(""), pushView: () => {} } } });
+    const wrapper = mount(AuthConfig, { attachTo: document.body, global: { provide: { modalTitle: ref(""), pushView: () => {} } } });
     await flushPromises();
     return wrapper;
   }
@@ -62,6 +63,14 @@ describe("AuthConfig", () => {
     expect(message.text()).toContain("Nothing was changed");
     expect(message.text()).toContain("disk full");
     expect(/** @type {HTMLInputElement} */ (wrapper.find(".security-token-input").element).value).toBe("new-token");
+    await expectNoA11yViolations(wrapper.element);
+    wrapper.unmount();
+  });
+
+  it("a11y: 認証の設定の画面に違反がない", async () => {
+    stubFetch(notSaved);
+    const wrapper = await mountConfig();
+    await expectNoA11yViolations(wrapper.element);
     wrapper.unmount();
   });
 

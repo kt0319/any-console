@@ -5,7 +5,7 @@
 
 mod common;
 
-use common::launcher::Launcher;
+use common::launcher::{output_with_timeout, Launcher};
 
 struct Installer {
     /// `HOME` と、コマンドの代役の置き場所に使う。
@@ -50,7 +50,8 @@ exit 7"#,
     }
 
     fn sh(&self, script: &str) -> std::process::Output {
-        std::process::Command::new("bash")
+        let mut command = std::process::Command::new("bash");
+        command
             .args(["-c", script])
             .current_dir(self.home.root())
             .env("HOME", self.home.root())
@@ -61,10 +62,8 @@ exit 7"#,
                 format!("{}:/usr/bin:/bin", self.home.root().join("bin").display()),
             )
             .env_remove("CI")
-            .env_remove("ANY_CONSOLE_PROJECT_ROOT")
-            .stdin(std::process::Stdio::null())
-            .output()
-            .unwrap()
+            .env_remove("ANY_CONSOLE_PROJECT_ROOT");
+        output_with_timeout(&mut command, "")
     }
 
     /// 最新のリリースを作る。`edit` で、入る `any-console` を書き換えられる。

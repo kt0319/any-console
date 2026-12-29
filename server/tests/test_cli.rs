@@ -5,27 +5,37 @@
 //! `./any-console`スクリプトが実際に行うのと同じ「呼ぶたびに新規プロセス」
 //! の形でテストする）。
 
+mod common;
+
 use std::path::Path;
 use std::process::Command;
+
+use common::launcher::output_with_timeout;
 
 fn bin() -> &'static str {
     env!("CARGO_BIN_EXE_any-console-server")
 }
 
-fn run(root: &Path, args: &[&str]) -> std::process::Output {
-    Command::new(bin())
+fn command(root: &Path, args: &[&str]) -> Command {
+    let mut command = Command::new(bin());
+    command
         .args(args)
         .env("ANY_CONSOLE_PROJECT_ROOT", root)
         .env_remove("ANY_CONSOLE_DATA_DIR")
+        // any-console のターミナルから実行すると引き継がれ、出力がログファイルへ流れる。
+        .env_remove("ANY_CONSOLE_LOG_DIR")
         // `workspaces discover` は $HOME を直接読んで ~/work 等を走査する
         // （`cli.rs` の `discover_git_repos`）。HOME を隔離しないと開発機の
         // 実ホームディレクトリ（多数のリポジトリを含みうる）を毎回スキャン
         // してしまい、テストが実環境依存で極端に遅く・不安定になる。root は
         // 呼び出しごとに空の一時ディレクトリのため、HOMEとして流用しても
         // 走査対象のルート名（work/src/ghq等）は存在せず、即座に完了する。
-        .env("HOME", root)
-        .output()
-        .expect("binary should run")
+        .env("HOME", root);
+    command
+}
+
+fn run(root: &Path, args: &[&str]) -> std::process::Output {
+    command(root, args).output().expect("binary should run")
 }
 
 fn stdout(out: &std::process::Output) -> String {
@@ -149,7 +159,16 @@ fn broken_auth_file_stops_the_server_and_the_auth_commands() {
         &["auth", "phone-link"],
         &["auth", "check"],
     ] {
-        let out = run(dir.path(), args);
+        // 起動中の any-console とポートが重なると、auth.json を読む前に終わる。
+        let port = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        let out = output_with_timeout(
+            command(dir.path(), args).env("ANY_CONSOLE_RS_PORT", port.to_string()),
+            "",
+        );
         assert!(!out.status.success(), "{args:?}");
         let output = stdout(&out) + &String::from_utf8_lossy(&out.stderr);
         assert!(output.contains("auth.json is broken"), "{args:?}: {output}");

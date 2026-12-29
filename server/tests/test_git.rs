@@ -588,10 +588,8 @@ async fn branches_listing_marks_detached_head_row_as_current() {
     let arr = branches.as_array().unwrap();
     let current: Vec<&Value> = arr.iter().filter(|b| b["current"] == true).collect();
     assert_eq!(current.len(), 1);
-    assert!(current[0]["name"]
-        .as_str()
-        .unwrap()
-        .starts_with("(HEAD detached"));
+    // 疑似行の文言は git の言語設定で変わる（"(HEAD detached at …)" など）。
+    assert!(current[0]["name"].as_str().unwrap().starts_with('('));
     let main = arr.iter().find(|b| b["name"] == "main").unwrap();
     assert_eq!(main["current"], false);
 }
