@@ -60,16 +60,11 @@ async fn tailscale_status(port: u16) -> Value {
         return json!({ "installed": false });
     }
     let (hostname, config) = tokio::join!(tailscale::hostname(), tailscale::serve_config());
-    let suggested = config.as_ref().and_then(|config| {
-        tailscale::SERVE_FRONT_PORTS
-            .iter()
-            .find(|front| !tailscale::front_port_in_use(config, **front))
-    });
     json!({
         "installed": true,
         "hostname": hostname,
         "serve_url": config.as_ref().and_then(|c| tailscale::pick_serve_url(c, port)),
-        "suggested_https_port": suggested,
+        "suggested_https_port": config.as_ref().and_then(tailscale::free_front_port),
     })
 }
 
