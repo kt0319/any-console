@@ -103,6 +103,17 @@ exit 7"#,
         output
     }
 
+    /// ポートの質問で Ctrl+C を押す（端末に \x03 を送る）。
+    fn install_interrupted(&self) -> String {
+        let install = concat!(env!("CARGO_MANIFEST_DIR"), "/../install.sh");
+        let out = self.sh(&format!(
+            "touch typescript
+             (until grep -q 'Port \\[' typescript; do /usr/bin/sleep 0.1; done; printf '\\003'; /usr/bin/sleep 1) \\
+               | timeout 30 script -qfec 'cat {install} | bash' typescript"
+        ));
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    }
+
     fn registered(&self) -> bool {
         self.home
             .root()
@@ -121,6 +132,7 @@ exit 7"#,
 }
 
 const NEXT_COMMAND: &str = "/.any-console && ./any-console setup";
+const RUN_COMMAND: &str = "/.any-console && ./any-console run";
 
 #[test]
 fn a_new_install_registers_and_starts_the_service() {
@@ -174,6 +186,44 @@ fn a_new_install_asks_for_the_port_once_and_saves_it() {
         let output = installer.install_answering(terminal, env, "9124");
         assert!(!output.contains("Port ["), "{case}{output}");
     }
+}
+
+/// ポートの質問で Ctrl+C を押した人が、案内どおり ANY_CONSOLE_NO_SERVICE=1 を付けてやり直す。
+#[test]
+fn an_interrupted_new_install_starts_over() {
+    for (env, registered) in [("ANY_CONSOLE_NO_SERVICE=1", false), ("", true)] {
+        let installer = Installer::new();
+        let output = installer.install_interrupted();
+        assert!(output.contains("Port ["), "{output}");
+        assert!(!output.contains("any-console setup ==="), "{output}");
+
+        let output = installer.install_answering(true, env, "9123");
+        assert!(output.contains("was interrupted"), "{output}");
+        assert_eq!(installer.saved_port(), "9123", "{output}");
+        assert_eq!(installer.registered(), registered, "{output}");
+        assert_eq!(output.contains(RUN_COMMAND), !registered, "{output}");
+
+        let output = installer.install(true, env);
+        assert!(output.contains("already up to date"), "{output}");
+        assert_eq!(output.contains(RUN_COMMAND), !registered, "{output}");
+    }
+}
+
+/// 中断のあとに自分で setup を済ませた人は、導入済みとして扱う。
+#[test]
+fn an_interrupted_install_finished_by_hand_does_not_start_over() {
+    let installer = Installer::new();
+    installer.install_interrupted();
+    let out = installer.sh(".any-console/any-console setup --non-interactive");
+    assert!(out.status.success(), "{out:?}");
+
+    let output = installer.install(true, "");
+    assert!(output.contains("already up to date"), "{output}");
+    assert!(!installer.registered(), "{output}");
+    installer.release("v1.1.0", |_| {});
+    let output = installer.install(true, "");
+    assert!(!output.contains("Port ["), "{output}");
+    assert!(!installer.registered(), "{output}");
 }
 
 /// install.sh は main から配られるため、それより古いリリースも入れられないといけない。
