@@ -1,7 +1,8 @@
 //! `./any-console setup` の統合テスト。
 //!
-//! - Tailscale Serve で公開済みの別のアプリを上書きしない（`tailscale serve --bg` は、
-//!   同じ入口の設定を確認なしに置き換える）
+//! - 質問はサービスの登録だけ。待ち受けはオプションで変え、残りはブラウザの初回設定に任せる
+//! - 案内するコマンドは、Tailscale Serve で公開済みの別のアプリを上書きしない
+//!   （`tailscale serve --bg` は、同じ入口の設定を確認なしに置き換える）
 //! - サービスを起動したら、最後にサインイン用リンクを開き、スマホ用のリンクも出す
 //!
 //! `tailscale` は代役を使う。
@@ -39,128 +40,202 @@ fn launcher_with_tailscale(serve_config: Option<&str>) -> Launcher {
         r#"case "$*" in
   "status --json") echo '{"Self":{"DNSName":"h.ts.net."}}' ;;
   "serve status --json") cat "$HOME/serve.json" ;;
-  "serve --bg "*)
-    echo "$*" >> "$HOME/serve-calls"
-    port=443
-    case "$3" in --https=*) port=${3#--https=} ;; esac
-    for target; do :; done
-    echo "{\"TCP\":{\"$port\":{\"HTTPS\":true}},\"Web\":{\"h.ts.net:$port\":{\"Handlers\":{\"/\":{\"Proxy\":\"$target\"}}}}}" > "$HOME/serve.json" ;;
+  serve*) echo "$*" >> "$HOME/serve-calls" ;;
   *) exit 1 ;;
 esac"#,
     );
     launcher
 }
 
-/// 対話の setup を最後まで進める（HTTPS の公開だけ「はい」）。
-fn setup(launcher: &Launcher) -> String {
-    // 待ち受けアドレス・ポート・ワークスペース・サービス登録・HTTPS の公開
-    launcher.run(&["setup"], "\n\n\nn\ny\n")
+fn config(launcher: &Launcher, key: &str) -> String {
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_any-console-server"))
+        .args(["config", "get", key])
+        .env("ANY_CONSOLE_PROJECT_ROOT", launcher.root())
+        .env("ANY_CONSOLE_DATA_DIR", launcher.root().join("data"))
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    String::from_utf8(out.stdout).unwrap().trim().to_string()
 }
 
-fn serve_calls(launcher: &Launcher) -> Vec<String> {
-    launcher.recorded("serve-calls")
+/// サーバのサブコマンドの一部だけを代役にする。`body` で終わらなければ、本物を実行する。
+fn wrap_server(launcher: &Launcher, body: &str) {
+    let server = launcher.root().join("any-console-server");
+    std::fs::rename(&server, launcher.root().join("server")).unwrap();
+    launcher.write_command(
+        "any-console-server",
+        &format!("{body}\nexec \"$HOME/server\" \"$@\""),
+    );
 }
 
 #[test]
-fn setup_publishes_on_443_when_it_is_free() {
+fn setup_asks_only_about_the_service() {
     let launcher = launcher_with_tailscale(Some(NOTHING_PUBLISHED));
-    let output = setup(&launcher);
-    assert_eq!(
-        serve_calls(&launcher),
-        ["serve --bg http://127.0.0.1:8888"],
-        "{output}"
-    );
-    assert!(output.contains("OK: https://h.ts.net\u{1b}"), "{output}");
+    launcher.write_command("bin/claude", "exit 0");
+    std::fs::create_dir_all(launcher.root().join("work/app/.git")).unwrap();
+    // 2つ目の質問があれば、入力が尽きて失敗する。
+    let output = launcher.run(&["setup"], "n\n");
+
+    // 聞かなくなった設定は、代わりに決めたりせず、ブラウザの初回設定に残す。
+    assert_eq!(config(&launcher, "jobs"), "");
+    assert!(!launcher.root().join(".claude").exists());
+    assert!(launcher.recorded("serve-calls").is_empty(), "{output}");
+    assert!(output.contains("Next, in your browser"), "{output}");
+    assert!(output.contains("./any-console open"), "{output}");
 }
 
 #[test]
-fn setup_publishes_on_8443_when_443_belongs_to_another_app() {
-    let launcher = launcher_with_tailscale(Some(OTHER_APP_ON_443));
-    let output = setup(&launcher);
-    assert_eq!(
-        serve_calls(&launcher),
-        ["serve --bg --https=8443 http://127.0.0.1:8888"],
-        "{output}"
-    );
-    assert!(output.contains("OK: https://h.ts.net:8443"), "{output}");
+fn non_interactive_setup_asks_nothing_and_registers_agents() {
+    let launcher = launcher_with_tailscale(Some(NOTHING_PUBLISHED));
+    launcher.write_command("bin/claude", "exit 0");
+    launcher.run(&["setup", "--non-interactive", "--port", "9100"], "");
+    assert!(config(&launcher, "jobs").contains("Claude Code"));
+    assert_eq!(config(&launcher, "port"), "9100");
 }
 
 #[test]
-fn setup_does_not_replace_other_kinds_of_entries_on_443() {
-    for config in [
-        r#"{"TCP": {"443": {"TCPForward": "127.0.0.1:22"}}}"#,
-        // `--bg` なしで一時的に公開しているもの
-        r#"{"Foreground": {"s1": {"TCP": {"443": {"HTTPS": true}}}}}"#,
-        // any-console 自身が、別のアプリの下のパスにだけ公開されている
-        r#"{"TCP": {"443": {"HTTPS": true}}, "Web": {"h.ts.net:443": {"Handlers": {
-            "/": {"Proxy": "http://127.0.0.1:3000"},
-            "/console": {"Proxy": "http://127.0.0.1:8888"}}}}}"#,
+fn setup_saves_the_bind_options_and_keeps_them_when_run_again() {
+    let launcher = launcher_with_tailscale(None);
+    let output = launcher.run(&["setup", "--host", "127.0.0.1", "--port=9100"], "n\n");
+    assert!(
+        output.contains("127.0.0.1:9100 (this machine only)"),
+        "{output}"
+    );
+
+    launcher.run(&["setup"], "n\n");
+    assert_eq!(config(&launcher, "host"), "127.0.0.1");
+    assert_eq!(config(&launcher, "port"), "9100");
+
+    // 片方だけ指定しても、もう片方は変えない。
+    launcher.run(&["setup", "--port", "9200"], "n\n");
+    assert_eq!(config(&launcher, "host"), "127.0.0.1");
+    assert_eq!(config(&launcher, "port"), "9200");
+}
+
+#[test]
+fn setup_rejects_bad_options_before_doing_anything() {
+    for (args, message) in [
+        (vec!["setup", "--port", "70000"], "Invalid port: 70000"),
+        (vec!["setup", "--port", "0"], "Invalid port: 0"),
+        (vec!["setup", "--port"], "--port needs a value"),
+        (vec!["setup", "--host", "--port"], "--host needs a value"),
+        (
+            vec!["setup", "--prot", "9000"],
+            "Unknown option for setup: --prot",
+        ),
     ] {
-        let launcher = launcher_with_tailscale(Some(config));
-        setup(&launcher);
-        assert_eq!(
-            serve_calls(&launcher),
-            ["serve --bg --https=8443 http://127.0.0.1:8888"],
-            "{config}"
-        );
+        let launcher = launcher_with_tailscale(None);
+        let out = launcher.output(&args, "");
+        assert!(!out.status.success(), "{args:?}");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains(message), "{stderr}");
+        assert!(!launcher.root().join("data").exists(), "{args:?}");
     }
 }
 
+/// 8888 を別のアプリが使っていて、8890 が空いているときの代役。
+const PORT_8888_IN_USE: &str = r#"[ "$*" != "config free-port" ] || { echo 8890; exit 0; }"#;
+
 #[test]
-fn setup_does_not_publish_when_no_port_is_known_to_be_free() {
-    let both_used = r#"{"TCP": {"443": {"HTTPS": true}, "8443": {"HTTPS": true}}}"#;
-    for (config, message) in [
-        (Some(both_used), "Ports 443 and 8443 are already used"),
-        (None, "Could not read the current Tailscale Serve entries"),
+fn setup_uses_another_port_when_a_new_install_finds_the_default_in_use() {
+    let launcher = launcher_with_tailscale(None);
+    wrap_server(&launcher, PORT_8888_IN_USE);
+    let output = launcher.run(&["setup"], "n\n");
+    assert!(output.contains("will use 8890"), "{output}");
+    assert_eq!(config(&launcher, "port"), "8890");
+}
+
+#[test]
+fn setup_does_not_change_the_port_of_an_existing_install() {
+    // ポートを決めてある
+    let launcher = launcher_with_tailscale(None);
+    launcher.run(&["setup", "--port", "8888"], "n\n");
+    wrap_server(&launcher, PORT_8888_IN_USE);
+    launcher.run(&["setup"], "n\n");
+    assert_eq!(config(&launcher, "port"), "8888");
+
+    // サービスを登録済み（使っているのは、自分のサービス）
+    let launcher = launcher_with_tailscale(None);
+    wrap_server(&launcher, PORT_8888_IN_USE);
+    launcher.write_command("bin/uname", "echo Darwin");
+    launcher.write_command("bin/launchctl", "exit 1");
+    launcher.write_command(
+        "Library/LaunchAgents/net.highedge.any-console.plist",
+        "登録済み",
+    );
+    launcher.run(&["setup"], "n\n");
+    assert_eq!(config(&launcher, "port"), "");
+
+    // `run` で起動した any-console が答えている
+    let launcher = launcher_with_tailscale(None);
+    wrap_server(&launcher, PORT_8888_IN_USE);
+    launcher.write_command("bin/curl", r#"echo '{"status":"not_found"}'"#);
+    launcher.run(&["setup"], "n\n");
+    assert_eq!(config(&launcher, "port"), "");
+}
+
+/// `status` が案内する Tailscale Serve の行。
+fn serve_hint(launcher: &Launcher) -> Option<String> {
+    let output = launcher.run(&["status"], "");
+    let line = output.lines().find(|l| l.contains("Tailscale Serve"))?;
+    Some(line.split_once(": ").unwrap().1.to_string())
+}
+
+#[test]
+fn the_serve_hint_never_replaces_another_entry() {
+    let on_443 = "tailscale serve --bg http://127.0.0.1:8888";
+    let on_8443 = "tailscale serve --bg --https=8443 http://127.0.0.1:8888";
+    for (config, expected) in [
+        (Some(NOTHING_PUBLISHED), Some(on_443)),
+        (Some(OTHER_APP_ON_443), Some(on_8443)),
+        (
+            Some(r#"{"TCP": {"443": {"TCPForward": "127.0.0.1:22"}}}"#),
+            Some(on_8443),
+        ),
+        // `--bg` なしで一時的に公開しているもの
+        (
+            Some(r#"{"Foreground": {"s1": {"TCP": {"443": {"HTTPS": true}}}}}"#),
+            Some(on_8443),
+        ),
+        // any-console 自身が、別のアプリの下のパスにだけ公開されている
+        (
+            Some(
+                r#"{"TCP": {"443": {"HTTPS": true}}, "Web": {"h.ts.net:443": {"Handlers": {
+                "/": {"Proxy": "http://127.0.0.1:3000"},
+                "/console": {"Proxy": "http://127.0.0.1:8888"}}}}}"#,
+            ),
+            Some(on_8443),
+        ),
+        // 空きが無い、または今の設定を読めない
+        (
+            Some(r#"{"TCP": {"443": {"HTTPS": true}, "8443": {"HTTPS": true}}}"#),
+            None,
+        ),
+        (None, None),
+        // 公開済みなら、その URL
+        (
+            Some(
+                r#"{"TCP": {"443": {"HTTPS": true}, "8443": {"HTTPS": true}}, "Web": {
+                "h.ts.net:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:3000"}}},
+                "h.ts.net:8443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8888"}}}}}"#,
+            ),
+            Some("https://h.ts.net:8443"),
+        ),
     ] {
-        let launcher = launcher_with_tailscale(config);
-        let output = setup(&launcher);
-        assert!(serve_calls(&launcher).is_empty(), "{output}");
-        assert!(output.contains(message), "{output}");
+        let hint = serve_hint(&launcher_with_tailscale(config));
+        assert_eq!(hint.as_deref(), expected, "{config:?}");
     }
 }
 
 /// 画面からの更新はスクリプトだけを先に新しくすることがある。
 #[test]
-fn setup_does_not_publish_when_the_server_is_too_old_to_pick_a_port() {
+fn no_serve_hint_when_the_server_is_too_old_to_pick_a_port() {
     let launcher = launcher_with_tailscale(Some(NOTHING_PUBLISHED));
-    let server = launcher.root().join("any-console-server");
-    std::fs::rename(&server, launcher.root().join("server")).unwrap();
-    launcher.write_command(
-        "any-console-server",
-        "[ \"${2:-}\" != free-front-port ] || set -- tailscale unknown\nexec \"$HOME/server\" \"$@\"",
+    wrap_server(
+        &launcher,
+        r#"[ "${2:-}" != free-front-port ] || set -- tailscale unknown"#,
     );
-    let output = setup(&launcher);
-    assert!(serve_calls(&launcher).is_empty(), "{output}");
-    assert!(output.contains("Could not read the current"), "{output}");
-}
-
-#[test]
-fn setup_keeps_an_existing_any_console_entry_and_shows_its_url() {
-    let config = r#"{
-        "TCP": {"443": {"HTTPS": true}, "8443": {"HTTPS": true}},
-        "Web": {
-            "h.ts.net:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:3000"}}},
-            "h.ts.net:8443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8888"}}}
-        }
-    }"#;
-    let launcher = launcher_with_tailscale(Some(config));
-    let output = setup(&launcher);
-    assert!(serve_calls(&launcher).is_empty(), "{output}");
-    assert!(
-        output.contains("Already exposed via Tailscale Serve (https://h.ts.net:8443)"),
-        "{output}"
-    );
-}
-
-#[test]
-fn status_suggests_a_command_that_does_not_replace_another_app() {
-    let output = launcher_with_tailscale(Some(OTHER_APP_ON_443)).run(&["status"], "");
-    assert!(
-        output.contains("tailscale serve --bg --https=8443 http://127.0.0.1:8888"),
-        "{output}"
-    );
-    assert!(!output.contains("serve --bg http"), "{output}");
+    assert_eq!(serve_hint(&launcher), None);
 }
 
 /// 起動したサーバ。サービスの登録はこの機械に触れないよう `sudo` と `systemctl` を代役にし、起動だけ実際に行う。
@@ -186,9 +261,21 @@ impl Drop for RunningSetup {
 #[cfg(target_os = "linux")]
 impl RunningSetup {
     /// サービスを登録する setup を最後まで進める。`public_url` は、公開先 `https://h.ts.net` に届いたときの
-    /// curl の代役の動き（`$path` がパス）。None なら公開しない。
+    /// curl の代役の動き（`$path` がパス）。None なら公開していない。
     fn new(public_url: Option<&str>) -> Self {
-        let launcher = launcher_with_tailscale(Some(NOTHING_PUBLISHED));
+        let port = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        let published = format!(
+            r#"{{"TCP": {{"443": {{"HTTPS": true}}}},
+                "Web": {{"h.ts.net:443": {{"Handlers": {{"/": {{"Proxy": "http://127.0.0.1:{port}"}}}}}}}}}}"#
+        );
+        let launcher = launcher_with_tailscale(Some(match public_url {
+            Some(_) => &published,
+            None => NOTHING_PUBLISHED,
+        }));
         launcher.write_command(
             "bin/sudo",
             r#"case "$*" in
@@ -202,11 +289,6 @@ esac"#,
         launcher.write_command("bin/id", "echo 1000");
         launcher.write_command("bin/systemctl", "exit 0");
         launcher.write_command("bin/xdg-open", r#"echo "$1" > "$HOME/opened""#);
-        let port = std::net::TcpListener::bind("127.0.0.1:0")
-            .unwrap()
-            .local_addr()
-            .unwrap()
-            .port();
         launcher.write_command(
             "bin/curl",
             &format!(
@@ -220,9 +302,8 @@ exec /usr/bin/curl "$@""#,
             ),
         );
 
-        // 待ち受けアドレス・ポート・ワークスペース・サービス登録・HTTPS の公開
-        let publish = if public_url.is_some() { "y" } else { "n" };
-        let out = launcher.output(&["setup"], &format!("127.0.0.1\n{port}\n\ny\n{publish}\n"));
+        let bind = ["--host", "127.0.0.1", "--port", &port.to_string()];
+        let out = launcher.output(&[&["setup"], &bind[..]].concat(), "y\n");
         let setup = Self {
             launcher,
             port,
@@ -322,6 +403,6 @@ fn setup_shows_no_phone_link_when_the_public_url_is_not_any_console() {
 
 #[test]
 fn setup_does_not_open_a_link_without_the_service() {
-    let output = setup(&launcher_with_tailscale(Some(NOTHING_PUBLISHED)));
+    let output = launcher_with_tailscale(Some(NOTHING_PUBLISHED)).run(&["setup"], "n\n");
     assert!(!output.contains("/pair/"), "{output}");
 }

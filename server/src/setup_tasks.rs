@@ -1,9 +1,11 @@
 //! 初回設定で行う処理の本体（リポジトリの探索・ワークスペース登録・エージェントのジョブ登録・
-//! Claude Code フック）。ターミナルの `./any-console setup`（`cli.rs`）と、画面用の API
-//! （`setup_api.rs`）の両方から呼ぶ。
+//! Claude Code フック・空きポートの選択）。画面用の API（`setup_api.rs`）と、`./any-console` が使う
+//! サブコマンド（`cli.rs`）から呼ぶ。
 
 use std::collections::HashSet;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use serde_json::{json, Map, Value};
 
@@ -252,6 +254,26 @@ pub fn set_default_agent(jobs: &mut Map<String, Value>, command: &str) -> Result
         .to_string())
 }
 
+const FREE_PORT_ATTEMPTS: u16 = 100;
+
+/// `start` から順に、待ち受けに使える最初のポートを返す。
+pub fn first_free_port(host: &str, start: u16) -> Option<u16> {
+    (start..=start.saturating_add(FREE_PORT_ATTEMPTS)).find(|port| !port_in_use(host, *port))
+}
+
+/// 待ち受けられても、localhost で別のアプリが答えるなら使用中とみなす
+/// （macOS では、別のアプリが 127.0.0.1 だけで使っているポートも、0.0.0.0 では待ち受けられる）。
+fn port_in_use(host: &str, port: u16) -> bool {
+    let answered = [
+        IpAddr::from(Ipv4Addr::LOCALHOST),
+        IpAddr::from(Ipv6Addr::LOCALHOST),
+    ]
+    .into_iter()
+    .any(|ip| TcpStream::connect_timeout(&(ip, port).into(), Duration::from_millis(300)).is_ok());
+    answered
+        || TcpListener::bind((host, port)).is_err_and(|e| e.kind() == std::io::ErrorKind::AddrInUse)
+}
+
 const CLAUDE_HOOK_EVENTS: &[&str] = &[
     "PreToolUse",
     "PostToolUse",
@@ -452,6 +474,46 @@ mod tests {
             names(discover_git_repos(home.path(), MACOS_PROTECTED_DIRS)),
             vec!["app"]
         );
+    }
+
+    #[test]
+    fn register_skips_known_and_missing_paths_and_numbers_duplicate_names() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = ConfigStore::new(dir.path().join("config.json"));
+        let register = |name: &str| {
+            let path = dir.path().join(name).to_string_lossy().into_owned();
+            register_workspaces(&store, &[path]).unwrap()
+        };
+        std::fs::create_dir_all(dir.path().join("app")).unwrap();
+        std::fs::create_dir_all(dir.path().join("other/app")).unwrap();
+        assert_eq!(register("app"), ["app"]);
+        assert!(register("app").is_empty());
+        assert_eq!(register("other/app"), ["app-2"]);
+        assert!(register("missing").is_empty());
+    }
+
+    #[test]
+    fn only_one_agent_is_the_default() {
+        let mut jobs = Map::new();
+        add_agent_jobs(&mut jobs, &["claude".into(), "codex".into()]);
+        set_default_agent(&mut jobs, "claude").unwrap();
+        assert_eq!(set_default_agent(&mut jobs, "codex").unwrap(), "Codex");
+        let defaults: Vec<_> = jobs.values().filter(|j| j["default"] == true).collect();
+        assert_eq!(defaults.len(), 1);
+        assert_eq!(defaults[0]["command"], "codex");
+        assert!(set_default_agent(&mut jobs, "gemini").is_err());
+    }
+
+    #[test]
+    fn free_port_skips_ports_that_answer_on_localhost_or_cannot_be_bound() {
+        let on_localhost = TcpListener::bind("127.0.0.1:0").unwrap();
+        let used = on_localhost.local_addr().unwrap().port();
+        for host in ["0.0.0.0", "127.0.0.1"] {
+            let free = first_free_port(host, used).unwrap();
+            assert!(free > used, "{host}: {free}");
+        }
+        drop(on_localhost);
+        assert_eq!(first_free_port("127.0.0.1", used), Some(used));
     }
 
     #[test]

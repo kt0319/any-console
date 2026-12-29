@@ -32,7 +32,7 @@ server/                       Backend (Rust, axum)
                                data/setup_link.json / data/phone_link.json (see DECISIONS.md #43)
   src/setup_api.rs             /setup/* — API for the browser first-run setup
   src/setup_tasks.rs           What setup actually does (repo discovery, workspace / agent job
-                               registration, Claude Code hooks), shared by cli.rs and setup_api.rs
+                               registration, Claude Code hooks, free port), used by cli.rs and setup_api.rs
   src/tailscale.rs             MagicDNS name, Tailscale Serve status, and publishing without replacing other entries
   src/middleware.rs            Security headers, rate-limit middleware, access log of mutating requests
   src/errors.rs                ApiError — the {"detail": ...} error response used by all handlers

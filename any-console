@@ -241,196 +241,51 @@ has_https() {
   [ -n "$(get_ssl_certfile)" ] && [ -n "$(get_ssl_keyfile)" ]
 }
 
-prompt_bind_config() {
-  local current_host current_port new_host new_port
-  current_host=$(get_host)
-  current_port=$(get_port)
+# 待ち受けの設定を質問せずに決める。指定（$1 ホスト・$2 ポート、空なら指定なし）があれば保存し、
+# 無ければ今の設定のまま使う。
+configure_bind() {
+  local host="$1" port="$2" current_port
+  current_port="$(get_port)"
+  if [ -z "$port" ]; then
+    port="$(free_port_for_new_install)"
+    [ -z "$port" ] || warn "  Port ${current_port} is used by another app, so any-console will use ${port}."
+  fi
+  if [ -n "$host" ] || [ -n "$port" ]; then
+    "$RUST_BIN" config set-bind "${host:-$(get_host)}" "${port:-$current_port}"
+  fi
 
-  echo "  - 0.0.0.0   : listen on all interfaces (LAN / Tailscale reachable)"
-  echo "  - 127.0.0.1 : localhost only"
-  echo ""
-  read -rp "Bind host [${current_host}]: " new_host
-  new_host=${new_host:-$current_host}
-  read -rp "Port [${current_port}]: " new_port
-  new_port=${new_port:-$current_port}
-
-  "$RUST_BIN" config set-bind "$new_host" "$new_port"
-  info "Saved to config.json (host=${new_host}, port=${new_port})"
+  host="$(get_host)"
+  case "$host" in
+    0.0.0.0|::) echo "  Listening on ${host}:$(get_port) (reachable from your LAN and Tailscale)" ;;
+    127.*|::1|localhost) echo "  Listening on ${host}:$(get_port) (this machine only)" ;;
+    *) echo "  Listening on ${host}:$(get_port)" ;;
+  esac
+  echo "  To change it: ./any-console setup --host <address> --port <port>"
 }
 
-# よくある開発ディレクトリを走査して git リポジトリのパス一覧を返す（1行1パス）。
-discover_git_repos() {
-  "$RUST_BIN" workspaces discover
+# 新しく入れたときに限り、既定のポートを別のアプリが使っていたら、代わりの空きポートを出す。
+# ポートを決めてある・サービスを登録済み・any-console 自身が答えている場合は、今のポートを変えない。
+free_port_for_new_install() {
+  local current free
+  [ -z "$(get_config_value port)" ] || return 0
+  ! is_service_installed || return 0
+  ! server_is_responding "$(local_base_url)" || return 0
+  current="$(get_port)"
+  free="$("$RUST_BIN" config free-port)" || return 0
+  [ "$free" = "$current" ] || echo "$free"
 }
 
-# 改行区切りのパス群をワークスペースとして登録する（パス重複・名前衝突を解決）。
-register_workspace_paths() {
-  local -a paths=()
-  local line
-  while IFS= read -r line; do
-    [ -n "$line" ] && paths+=("$line")
-  done <<< "$1"
-  [ ${#paths[@]} -eq 0 ] && { echo "No new workspaces registered"; return 0; }
-  "$RUST_BIN" workspaces register "${paths[@]}"
-}
-
-prompt_manual_workspace() {
-  local ws_path
-  read -rp "  Workspace path (leave blank to skip): " ws_path
-  [ -z "$ws_path" ] && { info "  Skipped (add workspaces from the UI later)"; return 0; }
-  register_workspace_paths "$ws_path"
-}
-
-# インストール済みのAIエージェントCLIを検知し、未登録なら common job として自動登録する。
-# 対話モードでは検出したツールをデフォルト全チェック済みで提示し、番号指定で解除できる。
+# インストール済みのAIエージェントCLIを検知し、共通ジョブとして登録する（非対話の setup だけ。
+# 対話のときは、ブラウザの初回設定で既定と一緒に選ぶ）。
 # 既に同じ command のジョブが登録済みなら二重登録しない（setup 再実行でも安全）。
 register_ai_agent_jobs() {
-  local non_interactive="${1:-0}"
   local -a detected=()
   local tool
   for tool in claude codex gemini copilot opencode; do
     command -v "$tool" >/dev/null 2>&1 && detected+=("$tool")
   done
   [ ${#detected[@]} -eq 0 ] && { info "  No AI agent CLI tools detected (claude/codex/gemini/copilot/opencode)"; return 0; }
-
-  local -a selected=("${detected[@]}")
-
-  if [ "$non_interactive" -ne 1 ]; then
-    echo "  Detected AI agent CLI tools (checked = will be registered as a common job):"
-    local i
-    for i in "${!detected[@]}"; do
-      printf "    [x] %2d) %s\n" "$((i + 1))" "${detected[$i]}"
-    done
-    echo ""
-    local sel
-    read -rp "  Register all, or type numbers to exclude (e.g. 2 4), or [n]one: " sel
-    case "$sel" in
-      ""|[Yy])
-        : ;;
-      [Nn])
-        selected=() ;;
-      *)
-        local -a exclude=()
-        local tok
-        for tok in $sel; do
-          if [[ "$tok" =~ ^[0-9]+$ ]] && [ "$tok" -ge 1 ] && [ "$tok" -le "${#detected[@]}" ]; then
-            exclude+=("${detected[$((tok - 1))]}")
-          fi
-        done
-        selected=()
-        for tool in "${detected[@]}"; do
-          local skip=0 ex
-          for ex in "${exclude[@]}"; do
-            [ "$ex" = "$tool" ] && skip=1
-          done
-          [ "$skip" -eq 0 ] && selected+=("$tool")
-        done
-        ;;
-    esac
-  fi
-
-  [ ${#selected[@]} -eq 0 ] && { info "  Skipped (no AI agent jobs registered)"; return 0; }
-
-  "$RUST_BIN" jobs register-ai-agents "${selected[@]}" | sed 's/^/  /'
-
-  [ "$non_interactive" -eq 1 ] && return 0
-  prompt_default_ai_agent_job "${selected[@]}"
-}
-
-# 登録したAIエージェントのうち1つを、デフォルトジョブ（UIでワークスペースをタップした時に
-# 直接起動される）にするか尋ねる。Enterで設定しない（UIのジョブ編集でいつでも変更できる）。
-prompt_default_ai_agent_job() {
-  local -a tools=("$@")
-  echo ""
-  echo "  Default job: started when you tap a workspace in the UI (changeable later in the job settings)."
-  local i
-  for i in "${!tools[@]}"; do
-    printf "    %2d) %s\n" "$((i + 1))" "${tools[$i]}"
-  done
-  local sel
-  read -rp "  Default job number (Enter to skip): " sel
-  if [ -z "$sel" ]; then
-    info "  Skipped (no default job)"
-    return 0
-  fi
-  if [[ "$sel" =~ ^[0-9]+$ ]] && [ "$sel" -ge 1 ] && [ "$sel" -le "${#tools[@]}" ]; then
-    "$RUST_BIN" jobs set-default "${tools[$((sel - 1))]}" | sed 's/^/  /'
-  else
-    warn "  Invalid selection; no default job set."
-  fi
-}
-
-# Claude Code の hooks（作業中/待機/承認待ちの正確な状態検出と通知）を登録するか尋ねる。
-# ~/.claude/settings.json に追記する（既存の hooks は保持し、再実行しても重複しない）。
-prompt_claude_hooks() {
-  command -v claude >/dev/null 2>&1 || return 0
-  echo "  Claude Code hooks give accurate working / idle / blocked state and notifications."
-  echo "  This adds entries to ~/.claude/settings.json (existing hooks are kept)."
-  echo ""
-  local answer
-  read -rp "Install Claude Code hooks now? [Y/n] " answer
-  if [[ "$answer" =~ ^[Nn]$ ]]; then
-    info "  Skipped (run './any-console hooks-setup' anytime)"
-    return 0
-  fi
-  "$RUST_BIN" hooks install-claude | sed 's/^/  /' \
-    || warn "  Hooks setup failed — run './any-console hooks-setup' to retry"
-}
-
-prompt_initial_workspace() {
-  echo "  A workspace is a directory you manage (typically a git repository)."
-  echo "  More can be added later from the UI."
-  echo ""
-  info "  Scanning common dev directories for git repositories..."
-
-  local repos_raw
-  repos_raw="$(discover_git_repos)"
-  if [ -z "$repos_raw" ]; then
-    echo "  No git repositories found automatically."
-    prompt_manual_workspace
-    return 0
-  fi
-
-  local -a repos=()
-  while IFS= read -r line; do
-    [ -n "$line" ] && repos+=("$line")
-  done <<< "$repos_raw"
-
-  echo "  Found ${#repos[@]} git repositories:"
-  local i
-  for i in "${!repos[@]}"; do
-    printf "    %2d) %s\n" "$((i + 1))" "${repos[$i]}"
-  done
-  echo ""
-  echo "  Select: [a]ll, numbers (e.g. 1 3 5), [m]anual path, or Enter to skip"
-
-  local sel
-  read -rp "  > " sel
-
-  local -a chosen=()
-  case "$sel" in
-    ""|[Nn])
-      info "  Skipped (add workspaces from the UI later)"
-      return 0 ;;
-    [Aa])
-      chosen=("${repos[@]}") ;;
-    [Mm])
-      prompt_manual_workspace
-      return 0 ;;
-    *)
-      local tok
-      for tok in $sel; do
-        if [[ "$tok" =~ ^[0-9]+$ ]] && [ "$tok" -ge 1 ] && [ "$tok" -le "${#repos[@]}" ]; then
-          chosen+=("${repos[$((tok - 1))]}")
-        fi
-      done ;;
-  esac
-
-  if [ ${#chosen[@]} -eq 0 ]; then
-    warn "  No valid selection; skipped."
-    return 0
-  fi
-  register_workspace_paths "$(printf '%s\n' "${chosen[@]}")"
+  "$RUST_BIN" jobs register-ai-agents "${detected[@]}" | sed 's/^/  /'
 }
 
 tailscale_hostname() {
@@ -542,59 +397,6 @@ print_tailscale_serve_hint() {
   echo "  Tailscale Serve (HTTPS): $text"
 }
 
-# 本体を Tailscale Serve で HTTPS 公開するか尋ねる（PWA インストールとプッシュ通知に
-# HTTPS が必要）。既に公開済みなら何もしない。
-prompt_tailscale_serve() {
-  local target url front_port serve_command
-  target="http://127.0.0.1:$(get_port)"
-
-  if ! command -v tailscale >/dev/null 2>&1; then
-    echo "  Tailscale not detected — skipped."
-    echo "  HTTPS is required for PWA install and push notifications; install Tailscale to enable it."
-    return 0
-  fi
-  if [ -z "$(tailscale_hostname)" ]; then
-    echo "  Tailscale daemon not reachable — skipped."
-    echo "  Run 'tailscale up' first, then: tailscale serve --bg ${target}"
-    return 0
-  fi
-  url=$(tailscale_serve_url || true)
-  if [ -n "$url" ]; then
-    info "  Already exposed via Tailscale Serve ($url)"
-    return 0
-  fi
-  if ! front_port=$(tailscale_free_front_port); then
-    warn "  Could not read the current Tailscale Serve entries — skipped, so that none is replaced."
-    echo "  Check 'tailscale serve status', then run: tailscale serve --bg ${target}"
-    return 0
-  elif [ -z "$front_port" ]; then
-    warn "  Ports 443 and 8443 are already used by other Tailscale Serve entries — skipped."
-    echo "  Pick a free port and run: tailscale serve --bg --https=<port> ${target}"
-    return 0
-  fi
-  serve_command=$(tailscale_serve_command "$front_port")
-
-  echo "  HTTPS is required for PWA install and push notifications."
-  if [ "$front_port" != 443 ]; then
-    echo "  Port 443 is already used by another Tailscale Serve entry, so another port is used."
-  fi
-  echo "  This runs: ${serve_command}"
-  echo ""
-  local answer
-  read -rp "Expose any-console over HTTPS with Tailscale Serve now? [Y/n] " answer
-  if [[ "$answer" =~ ^[Nn]$ ]]; then
-    info "  Skipped (run '${serve_command}' anytime)"
-    return 0
-  fi
-  # 固定の語と数字だけでできたコマンドなので、単語に分割して実行できる。
-  if $serve_command; then
-    url=$(tailscale_serve_url || true)
-    info "  OK: ${url:-see tailscale serve status}"
-  else
-    warn "  Tailscale Serve failed — enable HTTPS in the Tailscale admin console, then run: ${serve_command}"
-  fi
-}
-
 is_service_active() {
   if is_macos; then
     # launchd サービス自体の稼働で判定する（sudo 不要の gui ドメイン）。
@@ -639,7 +441,7 @@ confirm_service_running() {
   is_service_active && return 0
   echo -e "${RED}Error: the service exited right after starting.${NC}" >&2
   echo "  Port $(get_port) may be in use by another process. See: ./any-console logs" >&2
-  echo "  To use another port, re-run: ./any-console setup" >&2
+  echo "  To use another port: ./any-console setup --port <port>" >&2
   return 1
 }
 
@@ -704,7 +506,7 @@ verify_install() {
         info "  OK: server responding at http://localhost:${port}/ (HTTP $code)"
       else
         warn "  Port ${port} is already answered by a process other than the any-console service."
-        warn "  Stop it before starting the service, or re-run setup and choose another port."
+        warn "  Stop it before starting the service, or use another port: ./any-console setup --port <port>"
       fi
     else
       echo "  (server not started yet — it will answer on port ${port} once started)"
@@ -813,6 +615,20 @@ cmd_open() {
   fi
 }
 
+# setup で聞かない設定（ワークスペース・エージェント・フック・HTTPS・スマホ）の行き先を案内する。
+print_browser_setup_guide() {
+  local service_running="$1" start_command=run
+  ! is_service_installed || start_command=start
+  echo ""
+  info "Next, in your browser: workspaces, default agent, Claude Code hooks, HTTPS, and your phone"
+  if [ "$service_running" -ne 1 ]; then
+    echo "  1. Start any-console:             ./any-console ${start_command}"
+    echo "  2. In another terminal, sign in:  ./any-console open"
+  fi
+  echo "  The setup screens open by themselves if no workspace is registered yet."
+  echo "  Any time later: \"Setup\" on the start screen, shown when no tab is open."
+}
+
 # setup の最後に、サインイン用リンクで初回設定の画面を開く。
 # サービスの起動直後はまだ応答しないことがあるため、少し待つ。
 open_after_setup() {
@@ -832,19 +648,38 @@ open_after_setup() {
 }
 
 cmd_setup() {
-  local non_interactive=0
-  if [ "${1:-}" = "--non-interactive" ] || [ "${CI:-}" = "true" ]; then
-    non_interactive=1
+  local non_interactive=0 bind_host="" bind_port=""
+  [ "${CI:-}" != "true" ] || non_interactive=1
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --non-interactive) non_interactive=1 ;;
+      --host|--port)
+        case "${2:-}" in ""|-*) error "$1 needs a value" ;; esac
+        if [ "$1" = --host ]; then bind_host="$2"; else bind_port="$2"; fi
+        shift ;;
+      --host=?*) bind_host="${1#*=}" ;;
+      --port=?*) bind_port="${1#*=}" ;;
+      *) error "Unknown option for setup: $1 (use --host, --port or --non-interactive)" ;;
+    esac
+    shift
+  done
+  if [ -n "$bind_port" ]; then
+    { [[ "$bind_port" =~ ^[1-9][0-9]{0,4}$ ]] && [ "$bind_port" -le 65535 ]; } \
+      || error "Invalid port: $bind_port (use 1 to 65535)"
   fi
 
   echo ""
   info "=== any-console setup ==="
   echo ""
-  echo "This will: check dependencies, install packages, build the UI,"
-  echo "and ask you a few questions about bind / workspace / service."
+  if [ "$non_interactive" -eq 1 ]; then
+    echo "This checks dependencies and prepares any-console, without asking anything."
+  else
+    echo "This prepares any-console and asks one question: whether to register it as a"
+    echo "service. You choose workspaces and everything else in your browser afterwards."
+  fi
   echo ""
 
-  info "[1/7] Checking dependencies"
+  info "[1/5] Checking dependencies"
   check_deps
   if is_binary_release; then
     info "  OK: git $(git --version | cut -d' ' -f3), tmux $(tmux -V | cut -d' ' -f2)"
@@ -855,44 +690,28 @@ cmd_setup() {
 
   echo ""
   if is_binary_release; then
-    info "[2-4/7] Skipping build (binary release layout — server binary and frontend assets are already bundled)"
+    info "[2-4/5] Skipping build (binary release layout — server binary and frontend assets are already bundled)"
   else
-    info "[2/7] Building the server (cargo build --release)"
+    info "[2/5] Building the server (cargo build --release)"
     (cd "$SCRIPT_DIR/server" && cargo build --release)
 
     echo ""
-    info "[3/7] Installing Node.js dependencies"
+    info "[3/5] Installing Node.js dependencies"
     npm install
 
     echo ""
-    info "[4/7] Building frontend"
+    info "[4/5] Building frontend"
     npm run build
   fi
 
   echo ""
-  info "[5/7] Network bind configuration"
+  info "[5/5] Network"
+  configure_bind "$bind_host" "$bind_port"
+
   if [ "$non_interactive" -eq 1 ]; then
-    info "  Non-interactive: keeping default bind ($(get_host):$(get_port))"
-  else
-    prompt_bind_config
-  fi
-
-  echo ""
-  info "[6/7] Initial workspace registration"
-  if [ "$non_interactive" -eq 1 ]; then
-    info "  Non-interactive: skipped (add workspaces from the UI later)"
-  else
-    prompt_initial_workspace
-  fi
-
-  echo ""
-  info "[7/7] AI agent CLI detection"
-  register_ai_agent_jobs "$non_interactive"
-
-  if [ "$non_interactive" -ne 1 ] && command -v claude >/dev/null 2>&1; then
     echo ""
-    info "Optional: Claude Code hooks"
-    prompt_claude_hooks
+    info "AI agent CLI detection"
+    register_ai_agent_jobs
   fi
 
   # auth.json が無いサーバは認証なしで動くため、起動する前に作る（macOS は登録した時点で起動する）。
@@ -903,17 +722,17 @@ cmd_setup() {
   local service_registered=0
   echo ""
   if [ "$non_interactive" -eq 1 ]; then
-    info "Optional: service registration"
+    info "Service registration"
     info "  Non-interactive: skipped (register later via './any-console setup')"
   else
     if is_macos; then
-      info "Optional: launchd service"
+      info "Service (launchd)"
       echo "  Registers any-console as a LaunchAgent that starts at login."
       echo "  Recommended for an always-on Mac (e.g. a Mac mini server)."
       echo ""
       read -rp "Register a launchd service? [Y/n] " answer
     else
-      info "Optional: systemd service"
+      info "Service (systemd)"
       echo "  Registers any-console as a background service that starts on boot."
       echo "  Recommended for Linux hosts (skip for WSL — use './any-console run' instead)."
       echo ""
@@ -926,22 +745,14 @@ cmd_setup() {
   fi
 
   echo ""
-  info "Optional: HTTPS via Tailscale Serve"
-  if [ "$non_interactive" -eq 1 ]; then
-    info "  Non-interactive: skipped (run './any-console setup' to set it up later)"
-  else
-    prompt_tailscale_serve
-  fi
-
-  echo ""
   info "[verify] Health check"
   verify_install
 
   echo ""
   info "=== Setup complete ==="
-  echo ""
   local service_running=0
   if [ "$service_registered" -eq 1 ]; then
+    echo ""
     info "Starting service..."
     # systemctl start は稼働中だと何もせず、変えた bind 設定が反映されないため restart する
     # （macOS は install_launchd が読み込み直している）。失敗してもトークンの表示までは進める。
@@ -954,9 +765,9 @@ cmd_setup() {
       warn "  The service is registered but not running."
     fi
     echo ""
-    echo "Next steps:"
-    echo "  Check status:  ./any-console status"
-  else
+    echo "Check status:  ./any-console status"
+  elif [ "$non_interactive" -eq 1 ]; then
+    echo ""
     echo "Next steps:"
     echo "  Start in foreground: ./any-console run"
     echo "  (or register the service later via ./any-console setup)"
@@ -977,7 +788,6 @@ cmd_setup() {
   fi
   # 本体の待受は常に平文 HTTP（has_https は preview proxy 用証明書の有無で
   # あって本体ポートの HTTPS 化ではない — run / status と同じ案内に揃える）
-  local bind_port
   bind_port=$(get_port)
   echo ""
   echo "Open:"
@@ -995,13 +805,11 @@ cmd_setup() {
     echo "  3. Paste the token above and sign in"
     echo "  Token is stored in data/auth.json — keep it secret."
     echo "  Or run './any-console open' to sign in without typing the token."
-    echo ""
-    echo "(Settings > Workspaces to add more directories after signing in.)"
   else
     echo "Auth token already exists in data/auth.json."
     echo "Run './any-console open' to sign in without typing it."
-    echo "(Settings > Workspaces to add more directories.)"
   fi
+  [ "$non_interactive" -eq 1 ] || print_browser_setup_guide "$service_running"
   # サービスが落ちていると、サインインできないリンクを、同じポートを使う別プロセスに向けて出してしまう。
   if [ "$service_running" -eq 1 ]; then
     print_pairing_qr "$bind_port"
@@ -1419,8 +1227,9 @@ usage() {
   echo -e "${BOLD}Usage:${NC} ./any-console <command>"
   echo ""
   echo "Commands:"
-  echo "  setup        Initial setup (register service)"
-  echo "               --non-interactive: skip prompts, use defaults (also auto-detected via CI=true)"
+  echo "  setup        Initial setup (register service; everything else is set up in the browser)"
+  echo "               --host <address>, --port <port>: where to listen (default 0.0.0.0:8888, saved)"
+  echo "               --non-interactive: ask nothing, do not register the service (also via CI=true)"
   echo "  update       Update to latest (checksum-verified download + restart)"
   echo "  start        Start service (systemd / launchd)"
   echo "  stop         Stop service (systemd / launchd)"
@@ -1463,7 +1272,7 @@ command="${1:-}"
 adopt_installed_data_dir
 
 case "$command" in
-  setup)   cmd_setup "${2:-}" ;;
+  setup)   shift; cmd_setup "$@" ;;
   update)  cmd_update ;;
   start)   cmd_start ;;
   stop)    cmd_stop ;;

@@ -1,6 +1,6 @@
 //! any-console-server の軽量CLIサブコマンド群。
 //!
-//! config.json 操作・ワークスペース自動検出・AIエージェントjob登録・tailscaleホスト名取得・
+//! config.json 操作・AIエージェントjob登録・tailscaleホスト名取得・
 //! 認証トークン生成を、バイナリ自身のサブコマンドとして提供する（python3 を前提にしない）。
 //! `run_subcommand` はサブコマンドとして認識できた時だけ `Some(exit_code)` を返し、
 //! 未認識（0個含む）は `None` を返して main.rs が通常のサーバ起動へ進む。
@@ -21,7 +21,6 @@ pub async fn run_subcommand(args: &[String]) -> Option<i32> {
             Some(0)
         }
         Some("config") => Some(cmd_config(&args[1..])),
-        Some("workspaces") => Some(cmd_workspaces(&args[1..])),
         Some("jobs") => Some(cmd_jobs(&args[1..])),
         Some("hooks") => Some(cmd_hooks(&args[1..])),
         Some("tailscale") => Some(cmd_tailscale(&args[1..]).await),
@@ -63,6 +62,17 @@ fn cmd_config(args: &[String]) -> i32 {
         Some("get-host") => {
             println!("{}", store.resolve_bind().0);
             0
+        }
+        // 今の設定から順に試し、待ち受けに使える最初のポートを出す（保存はしない）。
+        Some("free-port") => {
+            let (host, port) = store.resolve_bind();
+            match setup_tasks::first_free_port(&host, port) {
+                Some(free) => {
+                    println!("{free}");
+                    0
+                }
+                None => usage_error("no free port found"),
+            }
         }
         Some("get") => {
             let Some(key) = args.get(1) else {
@@ -110,59 +120,10 @@ fn cmd_config(args: &[String]) -> i32 {
     }
 }
 
-fn cmd_workspaces(args: &[String]) -> i32 {
-    match args.first().map(String::as_str) {
-        Some("discover") => {
-            if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
-                for path in setup_tasks::discover_git_repos(&home, &[]) {
-                    println!("{path}");
-                }
-            }
-            0
-        }
-        Some("register") => cmd_workspaces_register(&args[1..]),
-        _ => usage_error("unknown workspaces subcommand"),
-    }
-}
-
-/// 渡されたパス群をワークスペースとして登録する（パス重複・名前衝突を解決）。
-fn cmd_workspaces_register(raw_paths: &[String]) -> i32 {
-    match setup_tasks::register_workspaces(&store_for_cwd(), raw_paths) {
-        Ok(added) if added.is_empty() => println!("No new workspaces registered"),
-        Ok(added) => {
-            for name in &added {
-                println!("Registered: {name}");
-            }
-        }
-        Err(e) => return usage_error(&e.detail),
-    }
-    0
-}
-
 fn cmd_jobs(args: &[String]) -> i32 {
     match args.first().map(String::as_str) {
         Some("register-ai-agents") => cmd_jobs_register_ai_agents(&args[1..]),
-        Some("set-default") => cmd_jobs_set_default(&args[1..]),
         _ => usage_error("unknown jobs subcommand"),
-    }
-}
-
-/// 登録済みの共通ジョブのうち command が一致するものを、唯一のデフォルトジョブにする
-/// （Open Session でワークスペースをタップした時に起動される）。
-fn cmd_jobs_set_default(args: &[String]) -> i32 {
-    let [command] = args else {
-        return usage_error("usage: jobs set-default <command>");
-    };
-    let mut label = String::new();
-    match jobs_common::update_common_jobs(&store_for_cwd(), |jobs| {
-        label = setup_tasks::set_default_agent(jobs, command)?;
-        Ok(())
-    }) {
-        Ok(()) => {
-            println!("Default job: {label}");
-            0
-        }
-        Err(e) => usage_error(&e.detail),
     }
 }
 

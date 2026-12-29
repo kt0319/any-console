@@ -43,8 +43,8 @@ token. The token was printed once in the output of `./any-console setup`; see
 **Already have a signed-in laptop/PC** — skip typing the token entirely:
 
 1. On the already-signed-in device, open **Settings → Auth** and tap **Add
-   new device** (an **Open on your phone** shortcut is also available in
-   the empty-state Setup checklist).
+   new device** (**Connect your phone** under **Setup** on the start screen
+   does the same).
 2. Scan the QR code with the iPhone's Camera app and open the link it
    detects.
 3. The iPhone signs in automatically — no token entry needed.

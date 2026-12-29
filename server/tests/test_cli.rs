@@ -88,51 +88,6 @@ fn config_set_ssl_and_get_roundtrip() {
 }
 
 #[test]
-fn workspaces_register_dedups_by_resolved_path_and_name_collision() {
-    let dir = tempfile::tempdir().unwrap();
-    let ws_a = dir.path().join("myproject");
-    std::fs::create_dir_all(&ws_a).unwrap();
-    let ws_b = dir.path().join("other").join("myproject");
-    std::fs::create_dir_all(&ws_b).unwrap();
-
-    let out = run(
-        dir.path(),
-        &["workspaces", "register", ws_a.to_str().unwrap()],
-    );
-    assert!(out.status.success());
-    assert_eq!(stdout(&out), "Registered: myproject");
-
-    // 同じパスをもう一度 → 何も登録しない。
-    let out = run(
-        dir.path(),
-        &["workspaces", "register", ws_a.to_str().unwrap()],
-    );
-    assert_eq!(stdout(&out), "No new workspaces registered");
-
-    // 別パスだが同名（basename衝突）→ サフィックス付きで登録。
-    let out = run(
-        dir.path(),
-        &["workspaces", "register", ws_b.to_str().unwrap()],
-    );
-    assert_eq!(stdout(&out), "Registered: myproject-2");
-
-    // 存在しないディレクトリは無視される。
-    let missing = dir.path().join("does-not-exist");
-    let out = run(
-        dir.path(),
-        &["workspaces", "register", missing.to_str().unwrap()],
-    );
-    assert_eq!(stdout(&out), "No new workspaces registered");
-}
-
-#[test]
-fn workspaces_discover_runs_without_error() {
-    let dir = tempfile::tempdir().unwrap();
-    let out = run(dir.path(), &["workspaces", "discover"]);
-    assert!(out.status.success());
-}
-
-#[test]
 fn jobs_register_ai_agents_dedups_by_command_and_skips_unknown_tools() {
     let dir = tempfile::tempdir().unwrap();
     let out = run(
@@ -145,36 +100,6 @@ fn jobs_register_ai_agents_dedups_by_command_and_skips_unknown_tools() {
     // 同じcommandをもう一度 → 二重登録しない。
     let out = run(dir.path(), &["jobs", "register-ai-agents", "claude"]);
     assert_eq!(stdout(&out), "No new AI agent jobs registered");
-}
-
-#[test]
-fn jobs_set_default_marks_only_the_matching_common_job() {
-    let dir = tempfile::tempdir().unwrap();
-    let out = run(
-        dir.path(),
-        &["jobs", "register-ai-agents", "claude", "codex"],
-    );
-    assert!(out.status.success());
-
-    let out = run(dir.path(), &["jobs", "set-default", "claude"]);
-    assert_eq!(stdout(&out), "Default job: Claude Code");
-    let out = run(dir.path(), &["jobs", "set-default", "codex"]);
-    assert_eq!(stdout(&out), "Default job: Codex");
-
-    let config: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(dir.path().join("config.json")).unwrap())
-            .unwrap();
-    let jobs = config["__global__"]["jobs"].as_object().unwrap();
-    let defaults: Vec<&str> = jobs
-        .values()
-        .filter(|j| j["default"] == true)
-        .map(|j| j["command"].as_str().unwrap())
-        .collect();
-    assert_eq!(defaults, vec!["codex"]);
-
-    let out = run(dir.path(), &["jobs", "set-default", "gemini"]);
-    assert!(!out.status.success());
-    assert!(String::from_utf8_lossy(&out.stderr).contains("no common job"));
 }
 
 #[test]

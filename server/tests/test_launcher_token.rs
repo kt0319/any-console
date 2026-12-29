@@ -56,8 +56,7 @@ fn token(launcher: &Launcher) -> String {
 fn setup_creates_the_token_before_starting_the_service() {
     for os_name in ["Linux", "Darwin"] {
         let launcher = launcher_recording_starts(os_name);
-        // 待ち受けアドレス・ポート・ワークスペース・サービス登録
-        let output = launcher.run(&["setup"], "\n\n\ny\n");
+        let output = launcher.run(&["setup"], "y\n");
         let starts = starts(&launcher);
         assert!(!starts.is_empty(), "{os_name}: {output}");
         assert!(starts.iter().all(|s| s == "ready"), "{os_name}: {starts:?}");
@@ -82,13 +81,12 @@ fn run_creates_and_shows_the_token_when_there_is_none() {
 #[test]
 fn nothing_starts_when_the_token_cannot_be_saved() {
     for (os_name, args, stdin, message) in [
-        ("Linux", ["setup"], "\n\n\ny\n", "Setup stopped before"),
-        ("Darwin", ["setup"], "\n\n\ny\n", "Setup stopped before"),
+        ("Linux", ["setup"], "y\n", "Setup stopped before"),
+        ("Darwin", ["setup"], "y\n", "Setup stopped before"),
         ("Linux", ["run"], "", "The server was not started"),
     ] {
         let launcher = launcher_recording_starts(os_name);
-        // トークンを作るときだけ、書けない場所（ファイルの下）へ保存させる。データ全体を書けなくすると、
-        // setup はその前の設定の保存で止まり、ここを通らない。
+        // トークンを作るときだけ、書けない場所（ファイルの下）へ保存させる。
         let server = launcher.root().join("any-console-server");
         std::fs::rename(&server, launcher.root().join("server")).unwrap();
         launcher.write_command(
@@ -117,8 +115,8 @@ fn run_keeps_authentication_turned_off() {
 #[test]
 fn nothing_starts_or_restarts_when_the_auth_file_is_broken() {
     for (os_name, args, stdin) in [
-        ("Linux", ["setup"], "\n\n\ny\n"),
-        ("Darwin", ["setup"], "\n\n\ny\n"),
+        ("Linux", ["setup"], "y\n"),
+        ("Darwin", ["setup"], "y\n"),
         ("Linux", ["run"], ""),
         ("Linux", ["start"], ""),
         ("Darwin", ["start"], ""),
