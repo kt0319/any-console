@@ -55,17 +55,25 @@ Downloads a prebuilt release from [GitHub Releases](https://github.com/kt0319/an
 curl -fsSL https://raw.githubusercontent.com/kt0319/any-console/main/install.sh | bash
 ```
 
-Then finish service registration interactively — this registers a systemd (Linux, requires `sudo` unless you are root) or launchd (macOS) service; the `./any-console` helper detects the OS. Your SSH keys and git/gh config carry over. The `PATH` you run setup with is saved into the service. On Linux, setup also enables systemd lingering for your user, so terminal sessions keep running after you log out. The service starts again after a reboot, but tmux sessions do not survive one:
+Then register the service — this registers a systemd (Linux, requires `sudo` unless you are root) or launchd (macOS) service; the `./any-console` helper detects the OS. Your SSH keys and git/gh config carry over. The `PATH` you run setup with is saved into the service. On Linux, setup also enables systemd lingering for your user, so terminal sessions keep running after you log out. The service starts again after a reboot, but tmux sessions do not survive one:
 
 ```bash
 cd ~/.any-console && ./any-console setup
 ```
 
-The interactive `setup` asks about, in order: network bind, initial workspaces, AI agent CLIs found on `PATH` (registered as common jobs, plus which one is the **default job** — started when you tap a workspace in the UI), Claude Code hooks (only when `claude` is found), the service, and HTTPS through Tailscale Serve (`tailscale serve --bg`, needed for PWA install and push notifications). Preview HTTPS certificates are not part of `setup`; run `./any-console https-setup` when you want them (Settings > Preview Server shows whether one is installed). Every question can be skipped and revisited later; `--non-interactive` (or `CI=true`) skips them all.
+`setup` asks one question: whether to register the service. (If `git` or `tmux` is missing, it first offers to install it.) `--non-interactive` (or `CI=true`) asks nothing and does not register the service.
 
-When the service is running and Tailscale Serve is exposing any-console, the setup ends by printing a one-time sign-in link for your phone (valid 90 seconds) — as a QR code if `qrencode` is installed — so you can sign in there without typing the token.
+any-console listens on `0.0.0.0:8888` by default. To change that, pass `--host` and `--port`; they are saved, and running `setup` again without them keeps the saved values. On a new install, if another app already uses port 8888, `setup` picks the next free port and tells you:
 
-With the service running, `setup` also opens a one-time sign-in link in your browser (over SSH it only prints the link). If no workspace is registered yet, the first-time setup screens open: workspaces, default agent, Claude Code hooks, Tailscale Serve, and connecting your phone. You can skip any of them. **Setup** on the start screen (shown when no tab is open) lists the same settings one by one, checks off the ones that are done, and opens each on its own.
+```bash
+./any-console setup --host 127.0.0.1 --port 9000
+```
+
+Everything else is set up in your browser. With the service running, `setup` opens a one-time sign-in link (over SSH it only prints the link). If no workspace is registered yet, the first-time setup screens open: workspaces, the default agent (started when you tap a workspace), Claude Code hooks, HTTPS with Tailscale Serve (needed for PWA install and push notifications), and connecting your phone. You can skip any of them. **Setup** on the start screen (shown when no tab is open) lists the same settings one by one, checks off the ones that are done, and opens each on its own. If you did not register the service, start any-console with `./any-console run`, then run `./any-console open` in another terminal.
+
+If Tailscale Serve is already exposing any-console, `setup` also prints a one-time sign-in link for your phone (valid 90 seconds) — as a QR code if `qrencode` is installed.
+
+Preview HTTPS certificates are not part of `setup`; run `./any-console https-setup` when you want them (Settings > Preview Server shows whether one is installed).
 
 After this, manage the service with `./any-console start|stop|update|logs|...` (see [Commands](#commands)). To update later, see [Updating](#updating).
 
@@ -101,7 +109,7 @@ macOS shows a one-time permission dialog whenever the server process reads a TCC
 
 Once one device is signed in, you can add another (e.g. add your iPhone from your already-authenticated laptop) without typing the token:
 
-1. On the signed-in device, open Settings > Auth and tap "Add new device" (an "Open on your phone" shortcut is also available in the empty-state Setup checklist).
+1. On the signed-in device, open Settings > Auth and tap "Add new device" ("Connect your phone" under **Setup** on the start screen does the same).
 2. Scan the QR code with the new device's camera app.
 3. The new device opens the link, signs in automatically, and lands on the normal app screen.
 
@@ -242,7 +250,7 @@ Direct-port dev server previews can still use HTTPS. `./any-console https-setup`
 
 Tailscale certificates expire after ~90 days — re-run the command to renew.
 
-The default port is 8888. To change it, set `__global__.port` in `config.json`.
+The default port is 8888. To change it, run `./any-console setup --port <port>`.
 
 ## Commands
 
