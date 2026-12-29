@@ -86,10 +86,15 @@ exit 7"#,
 
     /// README の1行と同じように、パイプから実行する。
     fn install(&self, terminal: bool, env: &str) -> String {
+        self.install_answering(terminal, env, "")
+    }
+
+    /// `answer` は、端末から入力するポート。空なら Enter だけを押す。
+    fn install_answering(&self, terminal: bool, env: &str, answer: &str) -> String {
         let install = concat!(env!("CARGO_MANIFEST_DIR"), "/../install.sh");
         let pipe = format!("cat {install} | {env} bash");
         let out = self.sh(&if terminal {
-            format!("script -qec '{pipe}' /dev/null")
+            format!("echo {answer} | script -qec '{pipe}' /dev/null")
         } else {
             format!("setsid -w bash -c '{pipe}' 2>&1")
         });
@@ -103,6 +108,11 @@ exit 7"#,
             .root()
             .join("Library/LaunchAgents/net.highedge.any-console.plist")
             .exists()
+    }
+
+    fn saved_port(&self) -> String {
+        let out = self.sh(".any-console/any-console-server config get port");
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
     }
 
     fn starts(&self) -> usize {
@@ -141,15 +151,43 @@ fn a_new_install_without_a_terminal_or_on_request_only_shows_the_next_command() 
     }
 }
 
+#[test]
+fn a_new_install_asks_for_the_port_once_and_saves_it() {
+    for (terminal, env, answer, asked, saved) in [
+        (true, "", "9123", 1, "9123"),
+        (true, "ANY_CONSOLE_NO_SERVICE=1", "9123", 1, "9123"),
+        (true, "CI=true", "9123", 0, ""),
+        (false, "", "", 0, ""),
+    ] {
+        let installer = Installer::new();
+        let output = installer.install_answering(terminal, env, answer);
+        let case = format!("{terminal} {env}: {output}");
+        assert_eq!(output.matches("Port [").count(), asked, "{case}");
+        // 既定の 8888 をこの機械の別のアプリが使っていると、聞かなくても空きポートが保存される。
+        if asked == 1 {
+            assert_eq!(installer.saved_port(), saved, "{case}");
+        } else {
+            assert_ne!(installer.saved_port(), "9123", "{case}");
+        }
+
+        installer.release("v1.1.0", |_| {});
+        let output = installer.install_answering(terminal, env, "9124");
+        assert!(!output.contains("Port ["), "{case}{output}");
+    }
+}
+
 /// install.sh は main から配られるため、それより古いリリースも入れられないといけない。
 #[test]
 fn a_release_without_the_option_is_installed_as_before() {
     let installer = Installer::new();
     installer.release("v0.9.0", |script| {
-        *script = script.replace("--register-service", "--unknown");
+        *script = script
+            .replace("--register-service", "--unknown")
+            .replace("ask-port", "unknown-command");
     });
     let output = installer.install(true, "");
     assert!(!installer.registered(), "{output}");
+    assert!(!output.contains("Port ["), "{output}");
     assert!(output.contains("Install complete (v0.9.0)"), "{output}");
     assert!(output.contains(NEXT_COMMAND), "{output}");
 }

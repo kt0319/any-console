@@ -49,7 +49,7 @@ Website: <https://any-console.highedge.net/>
 
 ## Setup
 
-One command downloads a prebuilt release from [GitHub Releases](https://github.com/kt0319/any-console/releases) into `~/.any-console`, registers and starts it as a service, and opens the first-time setup in your browser. No Rust/Node toolchain needed — only `git` and `tmux` at runtime:
+One command downloads a prebuilt release from [GitHub Releases](https://github.com/kt0319/any-console/releases) into `~/.any-console`, asks which port to use (press Enter for 8888), registers and starts it as a service, and opens the first-time setup in your browser. No Rust/Node toolchain needed — only `git` and `tmux` at runtime:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/kt0319/any-console/main/install.sh | bash
@@ -71,7 +71,7 @@ cd ~/.any-console && ./any-console setup
 
 `setup` asks one question: whether to register the service (`--register-service` skips the question). If `git` or `tmux` is missing, it first offers to install it. `--non-interactive` (or `CI=true`) asks nothing and does not register the service.
 
-any-console listens on `0.0.0.0:8888` by default. To change that, pass `--host` and `--port`; they are saved, and running `setup` again without them keeps the saved values. On a new install, if another app already uses port 8888, `setup` picks the next free port and tells you:
+any-console listens on `0.0.0.0:8888` by default. To change that, pass `--host` and `--port`; they are saved, and running `setup` again without them keeps the saved values. On a new install, the installer asks for the port, and suggests the next free one if another app already uses 8888. Without a terminal it asks nothing and `setup` picks that free port by itself:
 
 ```bash
 ./any-console setup --host 127.0.0.1 --port 9000

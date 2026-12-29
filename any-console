@@ -241,6 +241,10 @@ has_https() {
   [ -n "$(get_ssl_certfile)" ] && [ -n "$(get_ssl_keyfile)" ]
 }
 
+is_valid_port() {
+  [[ "$1" =~ ^[1-9][0-9]{0,4}$ ]] && [ "$1" -le 65535 ]
+}
+
 # 待ち受けの設定を質問せずに決める。指定（$1 ホスト・$2 ポート、空なら指定なし）があれば保存し、
 # 無ければ今の設定のまま使う。
 configure_bind() {
@@ -676,8 +680,7 @@ cmd_setup() {
     shift
   done
   if [ -n "$bind_port" ]; then
-    { [[ "$bind_port" =~ ^[1-9][0-9]{0,4}$ ]] && [ "$bind_port" -le 65535 ]; } \
-      || error "Invalid port: $bind_port (use 1 to 65535)"
+    is_valid_port "$bind_port" || error "Invalid port: $bind_port (use 1 to 65535)"
   fi
   if [ "$register_service" -eq 1 ]; then
     [ "$non_interactive" -eq 0 ] || error "--register-service and --non-interactive cannot be used together"
@@ -1006,7 +1009,8 @@ install_launchd() {
     info "  Migrating from system daemon to user agent (sudo required)..."
     sudo launchctl bootout "system/$LAUNCHD_LABEL" 2>/dev/null || true
     sudo launchctl disable "system/$LAUNCHD_LABEL" 2>/dev/null || true
-    sudo rm -f "$old_plist"
+    # 残したまま登録すると、2つのサービスが同じポートを取り合う。
+    sudo rm -f "$old_plist" || return 1
   fi
 
   mkdir -p "$SCRIPT_DIR/logs" "$(dirname "$LAUNCHD_PLIST")" || return 1
@@ -1242,6 +1246,32 @@ cmd_hooks_setup() {
   "$RUST_BIN" hooks install-claude
 }
 
+# install.sh が、新規導入のときに使う。質問は標準エラーへ、既定から変えたポートだけを標準出力へ出す。
+cmd_ask_port() {
+  local default suggested answer
+  # 決めてあるポートと、登録済みのサービスのポートは変えない。
+  [ -z "$(get_config_value port)" ] && ! is_service_installed || return 0
+  default="$(get_port)"
+  suggested="$("$RUST_BIN" config free-port)" || suggested="$default"
+  {
+    echo "Which port should any-console use? Press Enter for the one in brackets."
+    [ "$suggested" = "$default" ] || warn "Port $default is used by another app, so $suggested is suggested."
+  } >&2
+  while true; do
+    # 入力が閉じられた（Ctrl+D）ら、かっこ内のポートで進める。
+    read -rp "Port [$suggested]: " answer || { echo >&2; answer=""; }
+    answer="${answer:-$suggested}"
+    if ! is_valid_port "$answer"; then
+      warn "Enter a number from 1 to 65535." >&2
+    elif [ "$answer" != "$suggested" ] && [ "$("$RUST_BIN" config free-port "$answer" 2>/dev/null)" != "$answer" ]; then
+      warn "Port $answer cannot be used: another app is using it, or it needs administrator rights." >&2
+    else
+      break
+    fi
+  done
+  [ "$answer" = "$default" ] || echo "$answer"
+}
+
 # install.sh がリスタート要否（=更新か新規インストールか）を判定するための
 # 内部コマンド。出力は無く終了コードのみで答える（登録済みなら0）。
 cmd_is_registered() {
@@ -1275,6 +1305,7 @@ usage() {
   echo "  hooks-setup  Register Claude Code hooks (~/.claude/settings.json) for accurate/instant status"
   echo "  uninstall    Remove service registration and optionally clean up files"
   echo "  version      Print version"
+  echo "  ask-port     Ask which port to use and print the answer (used by install.sh)"
 }
 
 # インストール済みサービス定義に永続化された隔離ディレクトリを環境へ引き継ぐ。
@@ -1319,6 +1350,7 @@ case "$command" in
   uninstall)   cmd_uninstall ;;
   version|--version|-V) cmd_version ;;
   is-registered) cmd_is_registered ;;
+  ask-port)    cmd_ask_port ;;
   ""|help|-h|--help) usage ;;
   *)
     # typo をスクリプトから握りつぶさないよう、未知のコマンドは exit 1 にする

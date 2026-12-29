@@ -15,8 +15,8 @@
 # 再実行する）。サービスが既に登録済みなら（=更新シナリオ）反映のため
 # 自動で再起動する。
 #
-# 新規インストールでは、続けてサービスの登録と起動まで進み、ブラウザで初回設定を
-# 開く。ANY_CONSOLE_NO_SERVICE=1 を付けると登録しない。登録しない条件は
+# 新規インストールでは、使うポートを1回聞き、続けてサービスの登録と起動まで進んで、
+# ブラウザで初回設定を開く。ANY_CONSOLE_NO_SERVICE=1 を付けると登録しない。登録しない条件は
 # should_register_service にまとめてある。
 set -euo pipefail
 
@@ -109,18 +109,25 @@ atomic_install_dir() {
   return 0
 }
 
+# curl | bash では標準入力がパイプなので、人が見ている端末があるかは /dev/tty で確かめる。
+has_terminal() {
+  [ "${CI:-}" != "true" ] && (: < /dev/tty) 2>/dev/null
+}
+
+# このスクリプトは main から、本体はリリースから配られるため、本体が対応していないことがある。
+release_supports() {
+  case "$(./any-console help)" in *"$1"*) return 0 ;; esac
+  return 1
+}
+
 # サービスの登録まで進めるか（$1 は、置き換える前に入っていた版。新規なら空）。
 should_register_service() {
   # 更新では、サービスを使わずに動かしている人の分を勝手に登録しない。
   [ -z "$1" ] || return 1
-  [ -z "${ANY_CONSOLE_NO_SERVICE:-}" ] && [ "${CI:-}" != "true" ] || return 1
-  # curl | bash では標準入力がパイプなので、人が見ている端末があるかは /dev/tty で確かめる。
-  (: < /dev/tty) 2>/dev/null || return 1
+  [ -z "${ANY_CONSOLE_NO_SERVICE:-}" ] && has_terminal || return 1
   # 別の場所（ソースなど）から登録済みのサービスを、置き換えない。
   ! ./any-console is-registered 2>/dev/null || return 1
-  # このスクリプトは main から、本体はリリースから配られるため、本体が対応していないことがある。
-  case "$(./any-console help)" in *--register-service*) return 0 ;; esac
-  return 1
+  release_supports --register-service
 }
 
 print_setup_command() {
@@ -196,11 +203,17 @@ main() {
 
   cd "$INSTALL_DIR"
   echo ""
+  # 選んだポートは setup が保存するため、サービスを登録しない人にも聞く。
+  local port=""
+  if [ -z "$current_version" ] && has_terminal && release_supports ask-port; then
+    port="$(./any-console ask-port < /dev/tty)"
+    echo ""
+  fi
   if should_register_service "$current_version"; then
     info "Setting up any-console as a background service..."
     echo "(To install without a service, press Ctrl+C now and set ANY_CONSOLE_NO_SERVICE=1.)"
     # 標準入力には、このスクリプトの残りが流れている。sudo のパスワードは /dev/tty から読まれる。
-    if ./any-console setup --register-service < /dev/null; then
+    if ./any-console setup --register-service ${port:+--port "$port"} < /dev/null; then
       echo ""
       info "=== Install complete ($tag) ==="
       echo "Run ./any-console commands from: $INSTALL_DIR"
@@ -216,7 +229,7 @@ main() {
     fi
   else
     info "Running non-interactive setup (dependency check, default bind)..."
-    ./any-console setup --non-interactive
+    ./any-console setup --non-interactive ${port:+--port "$port"}
 
     echo ""
     if ./any-console is-registered 2>/dev/null; then
