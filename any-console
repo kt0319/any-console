@@ -1006,7 +1006,8 @@ install_launchd() {
     info "  Migrating from system daemon to user agent (sudo required)..."
     sudo launchctl bootout "system/$LAUNCHD_LABEL" 2>/dev/null || true
     sudo launchctl disable "system/$LAUNCHD_LABEL" 2>/dev/null || true
-    sudo rm -f "$old_plist"
+    # 残したまま登録すると、2つのサービスが同じポートを取り合う。
+    sudo rm -f "$old_plist" || return 1
   fi
 
   mkdir -p "$SCRIPT_DIR/logs" "$(dirname "$LAUNCHD_PLIST")" || return 1
