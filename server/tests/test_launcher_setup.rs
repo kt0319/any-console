@@ -448,3 +448,46 @@ fn setup_does_not_open_a_link_without_the_service() {
     let output = launcher_with_tailscale(Some(NOTHING_PUBLISHED)).run(&["setup"], "n\n");
     assert!(!output.contains("/pair/"), "{output}");
 }
+
+/// install.sh が使う質問。標準出力は、既定から変えたポートだけにする。
+#[test]
+fn ask_port_prints_only_a_port_that_differs_from_the_default() {
+    let used = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let used = used.local_addr().unwrap().port().to_string();
+    let retry = format!("abc\n0\n65536\n{used}\n9123\n");
+    for (in_use, stdin, answer) in [
+        (false, "\n", ""),
+        (false, "", ""),
+        (false, "9123\n", "9123"),
+        (false, retry.as_str(), "9123"),
+        (true, "\n", "8890"),
+    ] {
+        let launcher = launcher_with_tailscale(None);
+        let first = if in_use { "8890" } else { "8888" };
+        launcher.write_command(
+            "any-console-server",
+            &format!(
+                r#"case "$*" in "config free-port") echo {first}; exit ;; "config free-port 9123") echo 9123; exit ;; esac
+exec '{}' "$@""#,
+                env!("CARGO_BIN_EXE_any-console-server")
+            ),
+        );
+        let out = launcher.output(&["ask-port"], stdin);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{stderr}");
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), answer);
+        assert_eq!(stderr.contains("Port 8888 is used by another app"), in_use);
+        if stdin == retry {
+            assert_eq!(stderr.matches("Enter a number").count(), 3, "{stderr}");
+            assert!(stderr.contains(&format!("Port {used} cannot be used")));
+        }
+    }
+}
+
+#[test]
+fn ask_port_does_not_ask_again_once_the_port_is_saved() {
+    let launcher = launcher_with_tailscale(None);
+    launcher.run(&["setup", "--non-interactive", "--port", "9123"], "");
+    let out = launcher.output(&["ask-port"], "9124\n");
+    assert!(out.status.success() && out.stdout.is_empty() && out.stderr.is_empty());
+}

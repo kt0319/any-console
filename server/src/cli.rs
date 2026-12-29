@@ -63,9 +63,14 @@ fn cmd_config(args: &[String]) -> i32 {
             println!("{}", store.resolve_bind().0);
             0
         }
-        // 今の設定から順に試し、待ち受けに使える最初のポートを出す（保存はしない）。
+        // 指定（無ければ今の設定）から順に試し、待ち受けに使える最初のポートを出す（保存はしない）。
         Some("free-port") => {
-            let (host, port) = store.resolve_bind();
+            let (host, current) = store.resolve_bind();
+            let port = match args.get(1).map(|port| port.parse::<u16>()) {
+                None => current,
+                Some(Ok(port)) => port,
+                Some(Err(_)) => return usage_error("config free-port takes a port number"),
+            };
             match setup_tasks::first_free_port(&host, port) {
                 Some(free) => {
                     println!("{free}");

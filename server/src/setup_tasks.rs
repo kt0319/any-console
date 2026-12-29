@@ -258,12 +258,13 @@ const FREE_PORT_ATTEMPTS: u16 = 100;
 
 /// `start` から順に、待ち受けに使える最初のポートを返す。
 pub fn first_free_port(host: &str, start: u16) -> Option<u16> {
-    (start..=start.saturating_add(FREE_PORT_ATTEMPTS)).find(|port| !port_in_use(host, *port))
+    (start..=start.saturating_add(FREE_PORT_ATTEMPTS)).find(|port| !port_unavailable(host, *port))
 }
 
 /// 待ち受けられても、localhost で別のアプリが答えるなら使用中とみなす
 /// （macOS では、別のアプリが 127.0.0.1 だけで使っているポートも、0.0.0.0 では待ち受けられる）。
-fn port_in_use(host: &str, port: u16) -> bool {
+/// 権限が無くて待ち受けられないポート（Linux の 1023 以下など）も使えない。
+fn port_unavailable(host: &str, port: u16) -> bool {
     let answered = [
         IpAddr::from(Ipv4Addr::LOCALHOST),
         IpAddr::from(Ipv6Addr::LOCALHOST),
@@ -271,7 +272,10 @@ fn port_in_use(host: &str, port: u16) -> bool {
     .into_iter()
     .any(|ip| TcpStream::connect_timeout(&(ip, port).into(), Duration::from_millis(300)).is_ok());
     answered
-        || TcpListener::bind((host, port)).is_err_and(|e| e.kind() == std::io::ErrorKind::AddrInUse)
+        || TcpListener::bind((host, port)).is_err_and(|e| {
+            use std::io::ErrorKind::{AddrInUse, PermissionDenied};
+            matches!(e.kind(), AddrInUse | PermissionDenied)
+        })
 }
 
 const CLAUDE_HOOK_EVENTS: &[&str] = &[
