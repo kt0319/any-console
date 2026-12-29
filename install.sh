@@ -135,6 +135,19 @@ print_setup_command() {
   echo "  cd $INSTALL_DIR && ./any-console setup"
 }
 
+print_run_command() {
+  echo ""
+  echo "Or start it without a service (then run './any-console open' in another terminal):"
+  echo ""
+  echo "  cd $INSTALL_DIR && ./any-console run"
+}
+
+print_next_command() {
+  echo "To finish setup and start any-console as a background service, run:"
+  print_setup_command
+  [ -z "${ANY_CONSOLE_NO_SERVICE:-}" ] || print_run_command
+}
+
 main() {
   require_cmd curl
   require_cmd tar
@@ -157,11 +170,17 @@ main() {
 
   local current_version=""
   [ -f "$INSTALL_DIR/VERSION" ] && current_version="$(cat "$INSTALL_DIR/VERSION")"
+  # 新規導入が setup の途中で中断されていたら、新規としてやり直す。中断のあとに自分で setup や run を
+  # 実行した人（トークンがある）は、導入済みとして扱う。
+  local setup_pending="$INSTALL_DIR/.setup-pending"
+  if [ -f "$setup_pending" ] && [ ! -f "${ANY_CONSOLE_DATA_DIR:-$INSTALL_DIR/data}/auth.json" ]; then
+    info "The previous installation was interrupted, so it starts over."
+    current_version=""
+  fi
   if [ "$current_version" = "$tag" ] && [ "${ANY_CONSOLE_FORCE:-}" != "1" ]; then
     info "any-console is already up to date ($tag)"
     if ! (cd "$INSTALL_DIR" && ./any-console is-registered) 2>/dev/null; then
-      echo "To finish setup and start any-console as a background service, run:"
-      print_setup_command
+      print_next_command
     fi
     return
   fi
@@ -186,6 +205,7 @@ main() {
   [ -d "$stage" ] || error "Unexpected archive layout (missing $stage)"
 
   mkdir -p "$INSTALL_DIR"
+  [ -n "$current_version" ] || touch "$setup_pending"
   # data/・config.json・certs/ には一切触れず、配布物のみを差し替える。
   atomic_install_file "$stage/any-console-server" "$INSTALL_DIR/any-console-server"
   atomic_install_file "$stage/any-console" "$INSTALL_DIR/any-console"
@@ -222,10 +242,7 @@ main() {
       warn "=== Installed ($tag), but any-console is not running as a service yet ==="
       echo "The files are in place. Once the problem above is fixed, continue with:"
       print_setup_command
-      echo ""
-      echo "Or start it without a service (then run './any-console open' in another terminal):"
-      echo ""
-      echo "  cd $INSTALL_DIR && ./any-console run"
+      print_run_command
     fi
   else
     info "Running non-interactive setup (dependency check, default bind)..."
@@ -242,10 +259,10 @@ main() {
     else
       info "=== Install complete ($tag) ==="
       echo ""
-      echo "To finish setup and start any-console as a background service, run:"
-      print_setup_command
+      print_next_command
     fi
   fi
+  rm -f "$setup_pending"
   echo ""
   echo "To update later, just re-run this installer (or run './any-console update'):"
   echo ""
