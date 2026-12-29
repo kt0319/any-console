@@ -27,6 +27,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { t } from "../utils/i18n.ts";
+import { emit } from "../app-bridge.ts";
 import { useApi } from "../composables/useApi.ts";
 import { extractApiError } from "../utils/api-error.ts";
 import { EP_SETUP_AGENTS } from "../utils/endpoints.ts";
@@ -49,8 +50,12 @@ async function save() {
     commands: detected.value.map((agent) => agent.command),
     default: defaultCommand.value || null,
   });
-  if (!ok) saveError.value = extractApiError(data, t("common.saveFailed"));
-  return ok;
+  if (!ok) {
+    saveError.value = extractApiError(data, t("common.saveFailed"));
+    return false;
+  }
+  emit("jobs:refresh");
+  return true;
 }
 
 defineExpose({ hasChanges, save });
