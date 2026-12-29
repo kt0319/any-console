@@ -25,7 +25,6 @@ fn launcher_recording_starts(os_name: &str) -> Launcher {
     // root だとスクリプトは sudo を通さず、実際の /etc に書いてしまう。
     launcher.write_command("bin/id", "echo 1000");
     launcher.write_command("bin/codesign", "exit 0");
-    launcher.write_command("bin/systemctl", "exit 0");
     launcher.write_command(
         "bin/sudo",
         &format!(
