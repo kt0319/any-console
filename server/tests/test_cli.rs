@@ -221,6 +221,7 @@ fn broken_auth_file_stops_the_server_and_the_auth_commands() {
         &[][..],
         &["auth", "ensure-token"],
         &["auth", "setup-link"],
+        &["auth", "phone-link"],
         &["auth", "check"],
     ] {
         let out = run(dir.path(), args);

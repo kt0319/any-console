@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use crate::config::ConfigStore;
 use crate::paths::{project_root_from_env, Paths};
+use crate::setup_link::LinkKind;
 use crate::{jobs_common, setup_tasks, tailscale};
 
 pub async fn run_subcommand(args: &[String]) -> Option<i32> {
@@ -253,7 +254,8 @@ fn cmd_auth(args: &[String]) -> i32 {
     match args.first().map(String::as_str) {
         Some("ensure-token") => cmd_auth_ensure_token(),
         Some("check") => cmd_auth_check(),
-        Some("setup-link") => cmd_auth_setup_link(),
+        Some("setup-link") => cmd_auth_sign_in_link(LinkKind::Browser),
+        Some("phone-link") => cmd_auth_sign_in_link(LinkKind::Phone),
         _ => usage_error("unknown auth subcommand"),
     }
 }
@@ -297,9 +299,9 @@ fn cmd_auth_check() -> i32 {
 }
 
 /// 1回限りのサインイン用リンクを発行し、パスとクエリだけを標準出力へ出す
-/// （ホスト名は開く場所で変わるため、呼び出し側の `./any-console open` が付ける）。
+/// （ホスト名は開く場所で変わるため、呼び出し側の `./any-console` が付ける）。
 /// 認証が無効ならサインインが要らないため `/` を返す。
-fn cmd_auth_setup_link() -> i32 {
+fn cmd_auth_sign_in_link(kind: LinkKind) -> i32 {
     let data_dir = data_dir_for_cwd();
     let auth = match crate::auth::Auth::new(data_dir.clone()) {
         Ok(auth) => auth,
@@ -309,7 +311,7 @@ fn cmd_auth_setup_link() -> i32 {
         println!("/");
         return 0;
     }
-    match crate::setup_link::issue(&data_dir) {
+    match crate::setup_link::issue(&data_dir, kind) {
         Ok(link) => {
             println!("/pair/{}?t={}", link.id, link.token);
             0

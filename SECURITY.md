@@ -55,6 +55,10 @@ no user separation):
   grants nothing new. The link is passed to the browser as a command
   argument, so other OS users on the same machine may briefly see it. See
   `docs/DECISIONS.md` #43.
+- The QR code that `./any-console setup` prints for your phone is the same
+  kind of link, valid for 90 seconds and kept separately in
+  `data/phone_link.json`, so it works alongside the browser link. The auth
+  token itself is never sent to create it.
 - There are no user accounts or roles. One token means full access. The one
   exception is scoped **API tokens** (Settings → Auth → API Tokens): they
   only work on `POST /dispatch`. A `dispatch`-scope token can only queue

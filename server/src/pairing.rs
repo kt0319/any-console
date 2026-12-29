@@ -48,7 +48,7 @@ use serde_json::{json, Value};
 use crate::auth::{constant_time_eq, AuthKind, RequireAuth};
 use crate::errors::{bad_request, gone, server_error, too_many_requests, unauthorized, ApiError};
 use crate::rate_limit::FixedWindowCounter;
-use crate::setup_link::{self, ConsumeError};
+use crate::setup_link::{self, ConsumeError, LinkKind};
 use crate::state::AppState;
 use crate::util::{now_epoch, JsonBody};
 
@@ -344,8 +344,13 @@ pub struct ClaimBody {
     pub token: String,
 }
 
-fn consume_setup_link(state: &AppState, id: &str, token: &str) -> Result<(), ApiError> {
-    setup_link::consume(&state.paths.data_dir, id, token).map_err(|e| match e {
+fn consume_setup_link(
+    state: &AppState,
+    kind: LinkKind,
+    id: &str,
+    token: &str,
+) -> Result<(), ApiError> {
+    setup_link::consume(&state.paths.data_dir, kind, id, token).map_err(|e| match e {
         ConsumeError::Gone => gone("Pairing request expired or already used"),
         ConsumeError::WrongToken => unauthorized("Invalid pairing token"),
         ConsumeError::Io(e) => server_error(format!("Could not use up the sign-in link: {e}")),
@@ -400,8 +405,8 @@ pub async fn claim_pairing(
             .pairings
             .lock()
             .expect("pairing lock poisoned");
-        if setup_link::is_setup_link_id(&pairing_id) {
-            consume_setup_link(&state, &pairing_id, &body.token)?;
+        if let Some(kind) = LinkKind::from_id(&pairing_id) {
+            consume_setup_link(&state, kind, &pairing_id, &body.token)?;
         } else {
             consume_entry(&mut pairings, &pairing_id, &body.token, now)?;
         }

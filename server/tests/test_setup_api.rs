@@ -175,9 +175,11 @@ async fn setup_link_signs_in_once_from_localhost() {
 }
 
 #[test]
-fn setup_link_is_the_root_when_auth_is_disabled() {
+fn sign_in_links_are_the_root_when_auth_is_disabled() {
     let dir = tempfile::tempdir().unwrap();
-    assert_eq!(cli(dir.path(), &["auth", "setup-link"]), "/");
+    for command in ["setup-link", "phone-link"] {
+        assert_eq!(cli(dir.path(), &["auth", command]), "/");
+    }
 }
 
 #[tokio::test]

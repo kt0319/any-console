@@ -712,22 +712,22 @@ verify_install() {
   fi
 }
 
-# 初回セットアップ直後に、スマホで読むためのペアリング QR（90秒・使い切り）を出す。
-# Tailscale Serve 経由の https URL を叩くのは、サーバが X-Forwarded-Proto と Host から
-# 他端末が到達できるペアリング URL を組み立てるため（localhost 経由だと拒否される）。
+# セットアップの最後に、スマホで読むためのサインイン用リンク（90秒・1回限り）を QR で出す。
 print_pairing_qr() {
-  local port="$1" serve_url token res url
-  token=$(sed -n 's/.*"token": *"\([^"]*\)".*/\1/p' "$("$RUST_BIN" paths data-dir)/auth.json" | head -n 1)
-  [ -n "$token" ] || return 0
-  # 443 が別のアプリを指していることがあるため、このポートを公開している URL にだけ送る。
+  local port="$1" serve_url link url
+  # 443 が別のアプリを指していることがあるため、このポートを公開している URL だけを使う。
   serve_url=$("$RUST_BIN" tailscale serve-url "$port" 2>/dev/null) || return 0
   [ -n "$serve_url" ] || return 0
-  if ! res=$(curl -fsS -m 10 -X POST "${serve_url}/auth/pairing/start" -H "Authorization: Bearer ${token}"); then
+  # 公開した直後は、証明書の用意で最初の応答が遅いことがある。
+  # サービスは ANY_CONSOLE_DISABLE_AUTH を引き継がないため、リンクを作るときも外す。
+  if ! server_is_responding "$serve_url" 10 \
+    || ! link=$(env -u ANY_CONSOLE_DISABLE_AUTH "$RUST_BIN" auth phone-link); then
     warn "Could not create a pairing QR — open Settings > Auth > Add new device instead."
     return 0
   fi
-  url=$(printf '%s' "$res" | sed -n 's/.*"url":"\([^"]*\)".*/\1/p')
-  [ -n "$url" ] || return 0
+  # 認証が無効なら、サインインは要らない。
+  [ "$link" != "/" ] || return 0
+  url="${serve_url}${link}"
   echo ""
   info "Scan with your phone's camera to sign in (valid for 90 seconds, one use):"
   if command -v qrencode >/dev/null 2>&1; then
@@ -770,7 +770,7 @@ remote_base_url() {
 
 # 同じポートで別のアプリが答えていることがあるため、any-console だけが返す応答で確かめる。
 server_is_responding() {
-  curl -fsS -m 3 "$1/auth/pairing/none/status" 2>/dev/null | grep -q '"status":"not_found"'
+  curl -fsS -m "${2:-3}" "$1/auth/pairing/none/status" 2>/dev/null | grep -q '"status":"not_found"'
 }
 
 can_open_browser() {
@@ -1002,7 +1002,7 @@ cmd_setup() {
     echo "Run './any-console open' to sign in without typing it."
     echo "(Settings > Workspaces to add more directories.)"
   fi
-  # サービスが落ちていると、同じポートを使う別プロセスに Serve 経由で認証トークンを渡してしまう。
+  # サービスが落ちていると、サインインできないリンクを、同じポートを使う別プロセスに向けて出してしまう。
   if [ "$service_running" -eq 1 ]; then
     print_pairing_qr "$bind_port"
     open_after_setup
