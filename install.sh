@@ -13,8 +13,11 @@
 # （= アップデート導線もこのスクリプトの再実行に一本化している。
 # `./any-console update` もバイナリ配布モードでは内部的にこのスクリプトを
 # 再実行する）。サービスが既に登録済みなら（=更新シナリオ）反映のため
-# 自動で再起動する。新規インストールでは対話が必要なサービス登録は行わず
-# 案内のみ表示する（標準入力がパイプ占有される curl | bash 実行を想定）。
+# 自動で再起動する。
+#
+# 新規インストールでは、続けてサービスの登録と起動まで進み、ブラウザで初回設定を
+# 開く。ANY_CONSOLE_NO_SERVICE=1 を付けると登録しない。登録しない条件は
+# should_register_service にまとめてある。
 set -euo pipefail
 
 REPO="kt0319/any-console"
@@ -106,6 +109,25 @@ atomic_install_dir() {
   return 0
 }
 
+# サービスの登録まで進めるか（$1 は、置き換える前に入っていた版。新規なら空）。
+should_register_service() {
+  # 更新では、サービスを使わずに動かしている人の分を勝手に登録しない。
+  [ -z "$1" ] || return 1
+  [ -z "${ANY_CONSOLE_NO_SERVICE:-}" ] && [ "${CI:-}" != "true" ] || return 1
+  # curl | bash では標準入力がパイプなので、人が見ている端末があるかは /dev/tty で確かめる。
+  (: < /dev/tty) 2>/dev/null || return 1
+  # 別の場所（ソースなど）から登録済みのサービスを、置き換えない。
+  ! ./any-console is-registered 2>/dev/null || return 1
+  # このスクリプトは main から、本体はリリースから配られるため、本体が対応していないことがある。
+  case "$(./any-console help)" in *--register-service*) return 0 ;; esac
+  return 1
+}
+
+print_setup_command() {
+  echo ""
+  echo "  cd $INSTALL_DIR && ./any-console setup"
+}
+
 main() {
   require_cmd curl
   require_cmd tar
@@ -132,8 +154,7 @@ main() {
     info "any-console is already up to date ($tag)"
     if ! (cd "$INSTALL_DIR" && ./any-console is-registered) 2>/dev/null; then
       echo "To finish setup and start any-console as a background service, run:"
-      echo ""
-      echo "  cd $INSTALL_DIR && ./any-console setup"
+      print_setup_command
     fi
     return
   fi
@@ -173,25 +194,44 @@ main() {
 
   info "Installed to $INSTALL_DIR"
 
+  cd "$INSTALL_DIR"
   echo ""
-  info "Running non-interactive setup (dependency check, default bind)..."
-  (cd "$INSTALL_DIR" && ./any-console setup --non-interactive)
-
-  echo ""
-  if (cd "$INSTALL_DIR" && ./any-console is-registered) 2>/dev/null; then
-    info "Restarting the any-console service to apply the update..."
-    if (cd "$INSTALL_DIR" && ./any-console restart); then
-      info "=== Update complete ($tag) ==="
+  if should_register_service "$current_version"; then
+    info "Setting up any-console as a background service..."
+    echo "(To install without a service, press Ctrl+C now and set ANY_CONSOLE_NO_SERVICE=1.)"
+    # 標準入力には、このスクリプトの残りが流れている。sudo のパスワードは /dev/tty から読まれる。
+    if ./any-console setup --register-service < /dev/null; then
+      echo ""
+      info "=== Install complete ($tag) ==="
+      echo "Run ./any-console commands from: $INSTALL_DIR"
     else
-      warn "Could not restart automatically — run: cd $INSTALL_DIR && ./any-console restart"
+      echo ""
+      warn "=== Installed ($tag), but any-console is not running as a service yet ==="
+      echo "The files are in place. Once the problem above is fixed, continue with:"
+      print_setup_command
+      echo ""
+      echo "Or start it without a service (then run './any-console open' in another terminal):"
+      echo ""
+      echo "  cd $INSTALL_DIR && ./any-console run"
     fi
   else
-    info "=== Install complete ($tag) ==="
+    info "Running non-interactive setup (dependency check, default bind)..."
+    ./any-console setup --non-interactive
+
     echo ""
-    echo "Service registration (systemd/launchd) requires an interactive step."
-    echo "To finish setup and start any-console as a background service, run:"
-    echo ""
-    echo "  cd $INSTALL_DIR && ./any-console setup"
+    if ./any-console is-registered 2>/dev/null; then
+      info "Restarting the any-console service to apply the update..."
+      if ./any-console restart; then
+        info "=== Update complete ($tag) ==="
+      else
+        warn "Could not restart automatically — run: cd $INSTALL_DIR && ./any-console restart"
+      fi
+    else
+      info "=== Install complete ($tag) ==="
+      echo ""
+      echo "To finish setup and start any-console as a background service, run:"
+      print_setup_command
+    fi
   fi
   echo ""
   echo "To update later, just re-run this installer (or run './any-console update'):"

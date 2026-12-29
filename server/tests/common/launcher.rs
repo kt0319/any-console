@@ -23,6 +23,8 @@ impl Launcher {
             &format!("exec '{}' \"$@\"", env!("CARGO_BIN_EXE_any-console-server")),
         );
         launcher.write_command("bin/tmux", "echo 'tmux 3.4'");
+        launcher.write_command("bin/systemctl", "exit 0");
+        launcher.write_command("bin/launchctl", "exit 0");
         launcher
     }
 

@@ -477,6 +477,18 @@ restart_service() {
   fi
 }
 
+# サービスを登録できない環境なら、その理由を出す（登録できるなら何も出さない）。
+service_unavailable_reason() {
+  if is_macos; then
+    launchctl print "$(_launchd_domain)" >/dev/null 2>&1 \
+      || echo "You are not logged in on this Mac's screen, and macOS runs the service in that login session."
+  else
+    systemctl list-units >/dev/null 2>&1 \
+      || echo "systemd is not running here (common in containers and some WSL setups)."
+  fi
+}
+
+# 呼び出し側が失敗後の案内を出せるよう、途中で失敗したら 1 を返す。
 install_service() {
   if is_macos; then
     install_launchd
@@ -648,18 +660,18 @@ open_after_setup() {
 }
 
 cmd_setup() {
-  local non_interactive=0 bind_host="" bind_port=""
-  [ "${CI:-}" != "true" ] || non_interactive=1
+  local non_interactive=0 register_service=0 bind_host="" bind_port=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --non-interactive) non_interactive=1 ;;
+      --register-service) register_service=1 ;;
       --host|--port)
         case "${2:-}" in ""|-*) error "$1 needs a value" ;; esac
         if [ "$1" = --host ]; then bind_host="$2"; else bind_port="$2"; fi
         shift ;;
       --host=?*) bind_host="${1#*=}" ;;
       --port=?*) bind_port="${1#*=}" ;;
-      *) error "Unknown option for setup: $1 (use --host, --port or --non-interactive)" ;;
+      *) error "Unknown option for setup: $1 (use --host, --port, --register-service or --non-interactive)" ;;
     esac
     shift
   done
@@ -667,11 +679,19 @@ cmd_setup() {
     { [[ "$bind_port" =~ ^[1-9][0-9]{0,4}$ ]] && [ "$bind_port" -le 65535 ]; } \
       || error "Invalid port: $bind_port (use 1 to 65535)"
   fi
+  if [ "$register_service" -eq 1 ]; then
+    [ "$non_interactive" -eq 0 ] || error "--register-service and --non-interactive cannot be used together"
+  elif [ "${CI:-}" = "true" ]; then
+    non_interactive=1
+  fi
 
   echo ""
   info "=== any-console setup ==="
   echo ""
-  if [ "$non_interactive" -eq 1 ]; then
+  if [ "$register_service" -eq 1 ]; then
+    echo "This prepares any-console and registers it as a service. You choose workspaces"
+    echo "and everything else in your browser afterwards."
+  elif [ "$non_interactive" -eq 1 ]; then
     echo "This checks dependencies and prepares any-console, without asking anything."
   else
     echo "This prepares any-console and asks one question: whether to register it as a"
@@ -719,28 +739,34 @@ cmd_setup() {
   auth_token=$("$RUST_BIN" auth ensure-token) \
     || error "Setup stopped before starting the service: without a saved token, the server would run without authentication. Fix the problem above and run './any-console setup' again."
 
-  local service_registered=0
+  local service_registered=0 failed=0 answer=y unavailable
   echo ""
   if [ "$non_interactive" -eq 1 ]; then
     info "Service registration"
     info "  Non-interactive: skipped (register later via './any-console setup')"
+  elif unavailable="$(service_unavailable_reason)"; [ -n "$unavailable" ]; then
+    info "Service registration"
+    warn "  Skipped: $unavailable"
+    failed=$register_service
   else
     if is_macos; then
       info "Service (launchd)"
       echo "  Registers any-console as a LaunchAgent that starts at login."
       echo "  Recommended for an always-on Mac (e.g. a Mac mini server)."
-      echo ""
-      read -rp "Register a launchd service? [Y/n] " answer
     else
       info "Service (systemd)"
       echo "  Registers any-console as a background service that starts on boot."
       echo "  Recommended for Linux hosts (skip for WSL — use './any-console run' instead)."
-      echo ""
-      read -rp "Register a systemd service? [Y/n] " answer
     fi
+    echo ""
+    [ "$register_service" -eq 1 ] || read -rp "Register the service? [Y/n] " answer
     if [[ ! "$answer" =~ ^[Nn]$ ]]; then
-      install_service
-      service_registered=1
+      if install_service; then
+        service_registered=1
+      else
+        warn "  The service could not be registered. To try again: ./any-console setup"
+        failed=1
+      fi
     fi
   fi
 
@@ -749,7 +775,11 @@ cmd_setup() {
   verify_install
 
   echo ""
-  info "=== Setup complete ==="
+  if [ "$failed" -eq 0 ]; then
+    info "=== Setup complete ==="
+  else
+    warn "=== Setup finished, but the service was not registered ==="
+  fi
   local service_running=0
   if [ "$service_registered" -eq 1 ]; then
     echo ""
@@ -763,6 +793,7 @@ cmd_setup() {
       service_running=1
     else
       warn "  The service is registered but not running."
+      failed=1
     fi
     echo ""
     echo "Check status:  ./any-console status"
@@ -815,6 +846,7 @@ cmd_setup() {
     print_pairing_qr "$bind_port"
     open_after_setup
   fi
+  return "$failed"
 }
 
 generate_service_unit() {
@@ -866,9 +898,10 @@ install_systemd() {
   local service_dest="/etc/systemd/system/$SERVICE_NAME.service"
 
   info "Registering systemd service..."
-  generate_service_unit | sudo tee "$service_dest" > /dev/null
-  sudo systemctl daemon-reload
-  sudo systemctl enable "$SERVICE_NAME"
+  [ "$(id -u)" -eq 0 ] || echo "  sudo may ask for your password."
+  generate_service_unit | sudo tee "$service_dest" > /dev/null || return 1
+  sudo systemctl daemon-reload || return 1
+  sudo systemctl enable "$SERVICE_NAME" || return 1
   # tmux は systemd のユーザースコープで動くため、linger が無いと SSH などの
   # ログアウト時にセッションごと終了する。
   sudo loginctl enable-linger "$USER" \
@@ -976,14 +1009,13 @@ install_launchd() {
     sudo rm -f "$old_plist"
   fi
 
-  mkdir -p "$SCRIPT_DIR/logs"
-  mkdir -p "$(dirname "$LAUNCHD_PLIST")"
-  generate_plist > "$LAUNCHD_PLIST"
-  chmod 644 "$LAUNCHD_PLIST"
+  mkdir -p "$SCRIPT_DIR/logs" "$(dirname "$LAUNCHD_PLIST")" || return 1
+  generate_plist > "$LAUNCHD_PLIST" || return 1
+  chmod 644 "$LAUNCHD_PLIST" || return 1
   # 既存ロードがあれば先に外す。disable 状態でも bootstrap できるよう enable を先に実行する。
   launchctl bootout "$(_launchd_domain)" "$LAUNCHD_PLIST" 2>/dev/null || true
-  launchctl enable "$(_launchd_domain)/$LAUNCHD_LABEL"
-  launchctl bootstrap "$(_launchd_domain)" "$LAUNCHD_PLIST"
+  launchctl enable "$(_launchd_domain)/$LAUNCHD_LABEL" || return 1
+  launchctl bootstrap "$(_launchd_domain)" "$LAUNCHD_PLIST" || return 1
   info "launchd agent registered (starts at login)"
 }
 
@@ -1229,6 +1261,7 @@ usage() {
   echo "Commands:"
   echo "  setup        Initial setup (register service; everything else is set up in the browser)"
   echo "               --host <address>, --port <port>: where to listen (default 0.0.0.0:8888, saved)"
+  echo "               --register-service: register the service without asking"
   echo "               --non-interactive: ask nothing, do not register the service (also via CI=true)"
   echo "  update       Update to latest (checksum-verified download + restart)"
   echo "  start        Start service (systemd / launchd)"

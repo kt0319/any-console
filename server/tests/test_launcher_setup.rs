@@ -123,6 +123,10 @@ fn setup_rejects_bad_options_before_doing_anything() {
             vec!["setup", "--prot", "9000"],
             "Unknown option for setup: --prot",
         ),
+        (
+            vec!["setup", "--register-service", "--non-interactive"],
+            "cannot be used together",
+        ),
     ] {
         let launcher = launcher_with_tailscale(None);
         let out = launcher.output(&args, "");
@@ -158,7 +162,6 @@ fn setup_does_not_change_the_port_of_an_existing_install() {
     let launcher = launcher_with_tailscale(None);
     wrap_server(&launcher, PORT_8888_IN_USE);
     launcher.write_command("bin/uname", "echo Darwin");
-    launcher.write_command("bin/launchctl", "exit 1");
     launcher.write_command(
         "Library/LaunchAgents/net.highedge.any-console.plist",
         "登録済み",
@@ -238,6 +241,46 @@ fn no_serve_hint_when_the_server_is_too_old_to_pick_a_port() {
     assert_eq!(serve_hint(&launcher), None);
 }
 
+/// 登録できない環境では聞かずに案内する。登録を指定していれば、失敗として伝える。
+#[test]
+fn setup_explains_why_the_service_cannot_be_registered() {
+    for (os_name, command, reason) in [
+        ("Linux", "bin/systemctl", "systemd is not running here"),
+        ("Darwin", "bin/launchctl", "You are not logged in"),
+    ] {
+        let launcher = launcher_with_tailscale(None);
+        launcher.write_command("bin/uname", &format!("echo {os_name}"));
+        launcher.write_command(command, "exit 1");
+        for (args, ok) in [
+            (vec!["setup"], true),
+            (vec!["setup", "--register-service"], false),
+        ] {
+            let out = launcher.output(&args, "");
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            assert_eq!(out.status.success(), ok, "{args:?}: {stdout}");
+            assert!(stdout.contains(reason), "{stdout}");
+            assert!(stdout.contains("./any-console run"), "{stdout}");
+        }
+    }
+}
+
+/// sudo を断った場合など。トークンは作り終えているので、表示までは進める。
+#[test]
+fn setup_continues_to_the_guide_when_the_registration_fails() {
+    for (os_name, command) in [("Linux", "bin/sudo"), ("Darwin", "bin/launchctl")] {
+        let launcher = launcher_with_tailscale(None);
+        launcher.write_command("bin/uname", &format!("echo {os_name}"));
+        launcher.write_command("bin/id", "echo 1000");
+        launcher.write_command(command, "[ \"$1\" = print ]");
+        let out = launcher.output(&["setup", "--register-service"], "");
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(!out.status.success(), "{stdout}");
+        assert!(stdout.contains("could not be registered"), "{stdout}");
+        assert!(stdout.contains("Auth token (save this"), "{stdout}");
+        assert!(!stdout.contains("Starting service"), "{stdout}");
+    }
+}
+
 /// 起動したサーバ。サービスの登録はこの機械に触れないよう `sudo` と `systemctl` を代役にし、起動だけ実際に行う。
 /// macOS の launchctl は代役にしていないため、Linux でだけ使う。
 #[cfg(target_os = "linux")]
@@ -287,7 +330,6 @@ esac"#,
         );
         // root だとスクリプトは sudo を通さず、実際の /etc に書いてしまう。
         launcher.write_command("bin/id", "echo 1000");
-        launcher.write_command("bin/systemctl", "exit 0");
         launcher.write_command("bin/xdg-open", r#"echo "$1" > "$HOME/opened""#);
         launcher.write_command(
             "bin/curl",
@@ -303,7 +345,7 @@ exec /usr/bin/curl "$@""#,
         );
 
         let bind = ["--host", "127.0.0.1", "--port", &port.to_string()];
-        let out = launcher.output(&[&["setup"], &bind[..]].concat(), "y\n");
+        let out = launcher.output(&[&["setup", "--register-service"], &bind[..]].concat(), "");
         let setup = Self {
             launcher,
             port,

@@ -49,19 +49,27 @@ Website: <https://any-console.highedge.net/>
 
 ## Setup
 
-Downloads a prebuilt release from [GitHub Releases](https://github.com/kt0319/any-console/releases) into `~/.any-console` and runs a non-interactive setup. No Rust/Node toolchain needed — only `git` and `tmux` at runtime:
+One command downloads a prebuilt release from [GitHub Releases](https://github.com/kt0319/any-console/releases) into `~/.any-console`, registers and starts it as a service, and opens the first-time setup in your browser. No Rust/Node toolchain needed — only `git` and `tmux` at runtime:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/kt0319/any-console/main/install.sh | bash
 ```
 
-Then register the service — this registers a systemd (Linux, requires `sudo` unless you are root) or launchd (macOS) service; the `./any-console` helper detects the OS. Your SSH keys and git/gh config carry over. The `PATH` you run setup with is saved into the service. On Linux, setup also enables systemd lingering for your user, so terminal sessions keep running after you log out. The service starts again after a reboot, but tmux sessions do not survive one:
+The service is systemd on Linux (`sudo` asks for your password unless you are root) and launchd on macOS (no `sudo`; you must be logged in on the Mac's screen). Your SSH keys and git/gh config carry over. The `PATH` you run the installer with is saved into the service. On Linux, systemd lingering is also enabled for your user, so terminal sessions keep running after you log out. The service starts again after a reboot, but tmux sessions do not survive one.
+
+To install without a service, set `ANY_CONSOLE_NO_SERVICE=1`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/kt0319/any-console/main/install.sh | ANY_CONSOLE_NO_SERVICE=1 bash
+```
+
+The installer also leaves the service alone when it runs without a terminal (scripts, containers, CI), when it updates an existing install that has no service, and when the release it installs is too old for this. In these cases, or if the registration fails, it prints the command that finishes the setup:
 
 ```bash
 cd ~/.any-console && ./any-console setup
 ```
 
-`setup` asks one question: whether to register the service. (If `git` or `tmux` is missing, it first offers to install it.) `--non-interactive` (or `CI=true`) asks nothing and does not register the service.
+`setup` asks one question: whether to register the service (`--register-service` skips the question). If `git` or `tmux` is missing, it first offers to install it. `--non-interactive` (or `CI=true`) asks nothing and does not register the service.
 
 any-console listens on `0.0.0.0:8888` by default. To change that, pass `--host` and `--port`; they are saved, and running `setup` again without them keeps the saved values. On a new install, if another app already uses port 8888, `setup` picks the next free port and tells you:
 
