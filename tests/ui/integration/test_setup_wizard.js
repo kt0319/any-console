@@ -121,14 +121,23 @@ describe("SetupWizard", () => {
     await open(undefined, at("agents"));
     expect(wrapper.text()).not.toContain("Gemini CLI");
     await wrapper.find('input[value="codex"]').setValue(true);
+    const refreshed = vi.fn();
+    const off = on("jobs:refresh", refreshed);
     await press("Save and continue");
+    off();
+    // 開いたままのサイドバーなどが、ジョブと既定を読み直せるようにする。
+    expect(refreshed).toHaveBeenCalledTimes(1);
     expect(posts).toEqual([{ url: "/setup/agents", body: { commands: ["claude", "codex"], default: "codex" } }]);
   });
 
   it("保存に失敗したら、理由を出して同じ画面に留まる", async () => {
     await open(undefined, at("agents"));
     responses["POST /setup/agents"] = { httpStatus: 400, body: { detail: "Broken config" } };
+    const refreshed = vi.fn();
+    const off = on("jobs:refresh", refreshed);
     await press("Save and continue");
+    off();
+    expect(refreshed).not.toHaveBeenCalled();
     expect(title()).toBe("Choose an agent");
     expect(wrapper.find(".form-message.error").text()).toBe("Broken config");
     expect(footerButton("Save and continue").attributes("disabled")).toBeUndefined();
