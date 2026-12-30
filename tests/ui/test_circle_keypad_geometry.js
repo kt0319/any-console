@@ -50,14 +50,14 @@ describe("specialIdAt", () => {
   });
 
   it("matches each corner button by index", () => {
-    expect(specialIdAt(-100, -100)).toBe("special:0");
-    expect(specialIdAt(100, -100)).toBe("special:1");
-    expect(specialIdAt(-100, 100)).toBe("special:2");
-    expect(specialIdAt(100, 100)).toBe("special:3");
+    expect(specialIdAt(-115, -115)).toBe("special:0");
+    expect(specialIdAt(115, -115)).toBe("special:1");
+    expect(specialIdAt(-115, 115)).toBe("special:2");
+    expect(specialIdAt(115, 115)).toBe("special:3");
   });
 
   it("returns null just outside a button's bounds", () => {
-    // 右下ボタン中心(100,100)・幅80高34なので、x=100+41 は範囲外。
-    expect(specialIdAt(141, 100)).toBeNull();
+    // 右下ボタン中心(115,115)・幅80高34なので、x=115+41 は範囲外。
+    expect(specialIdAt(156, 115)).toBeNull();
   });
 });

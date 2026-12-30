@@ -2,7 +2,7 @@
 
 const SPECIAL_WIDTH = 80;
 const SPECIAL_HEIGHT = 34;
-const SPECIAL_OFFSET = 100;
+const SPECIAL_OFFSET = 115;
 const CIRCLE_KEYPAD_DEADZONE_PX = 40;
 // 各セクターの中心 ±SECTOR_HALF° のみキー判定。隙間（中心から ±18°超〜±22.5°）はキャンセル。
 const SECTOR_HALF_DEG = 18;
