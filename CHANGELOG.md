@@ -5,6 +5,68 @@ All notable changes to this project will be documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.0](https://github.com/kt0319/any-console/compare/v0.26.0...v0.27.0) (2026-12-31)
+
+
+### Features
+
+* curl で入れる途中で、使うポートを1回聞く ([#236](https://github.com/kt0319/any-console/issues/236)) ([5b88f8d](https://github.com/kt0319/any-console/commit/5b88f8da65ecae28d41fcb9021d70b4df8002ceb))
+* curl の1行で、サービスの起動とブラウザの初回設定まで進める ([#235](https://github.com/kt0319/any-console/issues/235)) ([543965e](https://github.com/kt0319/any-console/commit/543965ec9bbc81410bed193cc78b9ddc0b449bbf))
+* setup の質問をサービス登録の1つに減らす ([#234](https://github.com/kt0319/any-console/issues/234)) ([63a3dac](https://github.com/kt0319/any-console/commit/63a3dac07016c727d51a8d0c76a436f4bff19e38))
+* ジョブのアイコンに文字を使えるようにし、文字の画面のクリアを外す ([82b1fdc](https://github.com/kt0319/any-console/commit/82b1fdcff4f8b281c589f3a2a8850970c2bdd1c6))
+* ジョブの文字アイコンの色を名前から自動で決める ([8a34836](https://github.com/kt0319/any-console/commit/8a348364f586bad7df75be751ebd2ec5a727e07b))
+* トークンを入力せずにサインインできる ./any-console open と、初回設定用の API を追加する ([#225](https://github.com/kt0319/any-console/issues/225)) ([cdc3f0a](https://github.com/kt0319/any-console/commit/cdc3f0aa2f0bed1049b546df68452fe0d2bddab0))
+* ワークスペースのアイコンに、名前の頭文字や指定の文字を使えるようにする ([7bf37ab](https://github.com/kt0319/any-console/commit/7bf37ab87428628f412fbbad88449364faed37b8))
+* ワークスペースの最後のタブを閉じたら非活性の行を出さない ([1d369a3](https://github.com/kt0319/any-console/commit/1d369a3f3ad979c476a6d9240469c38279cd78e9))
+* ワークスペース詳細のFilesに親ディレクトリへ戻る行を追加 ([053ba22](https://github.com/kt0319/any-console/commit/053ba229c4df97497f323d9c0742415990093c53))
+* 初回設定をブラウザの画面で進められるようにする ([#227](https://github.com/kt0319/any-console/issues/227)) ([85ff3dd](https://github.com/kt0319/any-console/commit/85ff3ddeda7c1788de059b98804f6df88963ea06))
+* 自動の文字アイコンは名前の大文字小文字を保ち、大文字の位置でも単語を区切る ([60dd490](https://github.com/kt0319/any-console/commit/60dd49006977a1a3de6174b74186adfa23503081))
+
+
+### Bug Fixes
+
+* auth.json が壊れているとき認証なしで起動しないようにする ([#230](https://github.com/kt0319/any-console/issues/230)) ([7862ec7](https://github.com/kt0319/any-console/commit/7862ec7806a5f1e6a963947c595e8716d0959776))
+* claude が無いときは、初回設定の Claude Code hooks の画面と案内を出さない ([a885724](https://github.com/kt0319/any-console/commit/a88572434d6d0dd579f554d5c906a8ace6cd46c3))
+* Linux で初めて導入した人がセットアップで行き止まりにならないようにする ([#223](https://github.com/kt0319/any-console/issues/223)) ([04eaf89](https://github.com/kt0319/any-console/commit/04eaf8984c8da5a77d57f28965c7792f9aeae0df))
+* setup が Tailscale Serve で公開済みの別のアプリを上書きしないようにする ([#226](https://github.com/kt0319/any-console/issues/226)) ([d168eeb](https://github.com/kt0319/any-console/commit/d168eeb7c6de8f71ccd84d3e428af8e730b03f0a))
+* setup のスマホ用 QR を、認証トークンを送らずに作る ([#232](https://github.com/kt0319/any-console/issues/232)) ([6323071](https://github.com/kt0319/any-console/commit/63230716c7375a6a0393b7cb71430bbcb103a77c))
+* アイコン選択の先頭が画面の上端に張り付かないようにする ([236fd1c](https://github.com/kt0319/any-console/commit/236fd1c9cdbde28bb50ef192d9d1b8613555058a))
+* サークルキーパッドで両方の指を離すとき、Shift の指が少し先に離れても Shift のキーを送る ([d14e0fe](https://github.com/kt0319/any-console/commit/d14e0fed521dc6f8ce9a95d60bcf5d3ba9c08132))
+* サークルキーパッドの四隅の特殊キーをサークルから離す ([98b84d3](https://github.com/kt0319/any-console/commit/98b84d31a1737aa8e19cffb6f245077a64aad80c))
+* セットアップのペアリングで認証トークンを別のアプリに送らない ([#224](https://github.com/kt0319/any-console/issues/224)) ([eb2067d](https://github.com/kt0319/any-console/commit/eb2067dbb9ee6f5dc7f159c06e227aa5af9b56e4))
+* 初回設定で選んだ既定のエージェントを、すぐ反映する ([#233](https://github.com/kt0319/any-console/issues/233)) ([7255c71](https://github.com/kt0319/any-console/commit/7255c715fff5b343f9cae348b0d14d82020b67eb))
+* 導入を途中で止めたあと、入れ直すと最初からやり直せるようにする ([#237](https://github.com/kt0319/any-console/issues/237)) ([2af15e8](https://github.com/kt0319/any-console/commit/2af15e8ea488255f1240251d7a6f346049ed4bb4))
+* 認証トークンを作ってからサーバを起動する ([#228](https://github.com/kt0319/any-console/issues/228)) ([4ce0e0e](https://github.com/kt0319/any-console/commit/4ce0e0e946cdd776ce310c9ba72f467a253a672d))
+* 認証トークンを保存できないときはサーバを起動しない ([#229](https://github.com/kt0319/any-console/issues/229)) ([aa03b65](https://github.com/kt0319/any-console/commit/aa03b65dad164774632ddf864ef4ab1259ec1fee))
+* 貼り付けボタンを押してもキーボードが閉じないようにする ([2eb7161](https://github.com/kt0319/any-console/commit/2eb716134482b0a0be484df34d81ac3cdcfd5cac))
+
+
+### Refactor
+
+* Tailscale Serve の空きポートの選択と起動スクリプトのテスト準備をまとめる ([#231](https://github.com/kt0319/any-console/issues/231)) ([c581545](https://github.com/kt0319/any-console/commit/c5815452574019d3092a2c5ba1a9de1e4f35b01e))
+
+
+### Tests
+
+* 起動スクリプトのテストにタイムアウトを付け、手元の環境に左右されないようにする ([e64150e](https://github.com/kt0319/any-console/commit/e64150e80413caa8782b1ed91581a97d7fc99801))
+
+
+### CI
+
+* Bump actions/upload-pages-artifact from 4 to 5 ([#219](https://github.com/kt0319/any-console/issues/219)) ([e7611e7](https://github.com/kt0319/any-console/commit/e7611e77d8516a840e101208d07059d2cc169135))
+* iOS シミュレータの Safari で主要画面の表示を確認する ([fd8da3f](https://github.com/kt0319/any-console/commit/fd8da3f0349c25c74574585e03e3512ae37cd391))
+* iOS シミュレータの確認を CI から外し、手動実行だけにする ([af01a91](https://github.com/kt0319/any-console/commit/af01a91b7a35fe20fb9d91c3021633950ffadf97))
+* iOS の確認で safaridriver の応答を長く待ち、状況をログに出す ([d1eafea](https://github.com/kt0319/any-console/commit/d1eafea826c080ab9d82815b125810d96bdcfd93))
+* iOS の確認を macos-15 で実行し、接続前に Safari を開いておく ([c505ef1](https://github.com/kt0319/any-console/commit/c505ef1d66e702a5bf1ac8c56a361784d5befad9))
+* Node.jsを22から26に上げる ([#222](https://github.com/kt0319/any-console/issues/222)) ([9d8c042](https://github.com/kt0319/any-console/commit/9d8c0426f7a65f323ca8c4e9bc3b2c5545029930))
+
+
+### Dependencies
+
+* Bump the cargo-minor-patch group in /server with 6 updates ([#220](https://github.com/kt0319/any-console/issues/220)) ([80c8b32](https://github.com/kt0319/any-console/commit/80c8b322f58707ab5a8dd41afd2e08a4d7aa552d))
+* Bump the npm-minor-patch group with 7 updates ([#221](https://github.com/kt0319/any-console/issues/221)) ([e1ebd63](https://github.com/kt0319/any-console/commit/e1ebd632f85c484aaa6dce081ec0e4a7f6531305))
+* 開発用の依存の脆弱性を直すため minimatch・glob・ws を更新する ([2fe01b2](https://github.com/kt0319/any-console/commit/2fe01b2a8633ca492aab93cf33247d369802afe9))
+
 ## [0.26.0](https://github.com/kt0319/any-console/compare/v0.25.0...v0.26.0) (2026-12-24)
 
 
