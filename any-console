@@ -633,10 +633,11 @@ cmd_open() {
 
 # setup で聞かない設定（ワークスペース・エージェント・フック・HTTPS・スマホ）の行き先を案内する。
 print_browser_setup_guide() {
-  local service_running="$1" start_command=run
+  local service_running="$1" start_command=run hooks_item=""
+  ! command -v claude >/dev/null 2>&1 || hooks_item=" Claude Code hooks,"
   ! is_service_installed || start_command=start
   echo ""
-  info "Next, in your browser: workspaces, default agent, Claude Code hooks, HTTPS, and your phone"
+  info "Next, in your browser: workspaces, default agent,${hooks_item} HTTPS, and your phone"
   if [ "$service_running" -ne 1 ]; then
     echo "  1. Start any-console:             ./any-console ${start_command}"
     echo "  2. In another terminal, sign in:  ./any-console open"

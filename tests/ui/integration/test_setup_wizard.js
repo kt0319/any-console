@@ -117,6 +117,13 @@ describe("SetupWizard", () => {
     expect(posts).toEqual([]);
   });
 
+  it("claude が無ければ、フックの画面を飛ばす", async () => {
+    await open(freshStatus({ agents: [agent("codex", "Codex")] }), at("agents"));
+    expect(wrapper.find(".setup-progress").text()).toBe("2 / 4");
+    await press("Skip");
+    expect(title()).toBe("Publish with Tailscale");
+  });
+
   it("見つかったエージェントを登録し、選んだものを既定にする", async () => {
     await open(undefined, at("agents"));
     expect(wrapper.text()).not.toContain("Gemini CLI");

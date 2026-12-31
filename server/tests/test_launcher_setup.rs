@@ -86,6 +86,18 @@ fn setup_asks_only_about_the_service() {
 }
 
 #[test]
+fn setup_mentions_claude_hooks_only_when_claude_is_found() {
+    let launcher = launcher_with_tailscale(Some(NOTHING_PUBLISHED));
+    let output = launcher.run(&["setup"], "n\n");
+    assert!(output.contains("Next, in your browser"), "{output}");
+    assert!(!output.contains("Claude Code hooks"), "{output}");
+
+    launcher.write_command("bin/claude", "exit 0");
+    let output = launcher.run(&["setup"], "n\n");
+    assert!(output.contains("Claude Code hooks"), "{output}");
+}
+
+#[test]
 fn non_interactive_setup_asks_nothing_and_registers_agents() {
     let launcher = launcher_with_tailscale(Some(NOTHING_PUBLISHED));
     launcher.write_command("bin/claude", "exit 0");

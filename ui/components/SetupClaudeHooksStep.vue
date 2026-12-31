@@ -5,10 +5,6 @@
       <span class="mdi mdi-check-circle"></span>
       <span>{{ t("setupWizard.claudeHooks.installed") }}</span>
     </div>
-    <div v-else-if="!claudeDetected" class="setup-note">
-      <span class="mdi mdi-information-outline"></span>
-      <span>{{ t("setupWizard.claudeHooks.notDetected") }}</span>
-    </div>
     <template v-else>
       <div class="setup-options">
         <label class="setup-option">

@@ -969,7 +969,6 @@ const ja: Record<MessageKey, string> = {
   "setupWizard.claudeHooks.enable": "フックを入れる",
   "setupWizard.claudeHooks.file": "書き換えるファイル",
   "setupWizard.claudeHooks.installed": "フックは登録済みです。",
-  "setupWizard.claudeHooks.notDetected": "サーバに claude コマンドが見つからないため、この設定は要りません。",
   "setupWizard.claudeHooks.title": "Claude Code のフック",
   "setupWizard.loadFailed": "今の状態を読み込めませんでした。",
   "setupWizard.next": "次へ",

@@ -966,7 +966,6 @@ const en = {
   "setupWizard.claudeHooks.enable": "Add the hooks",
   "setupWizard.claudeHooks.file": "File to change",
   "setupWizard.claudeHooks.installed": "The hooks are already added.",
-  "setupWizard.claudeHooks.notDetected": "Not needed: the claude command was not found on this server.",
   "setupWizard.claudeHooks.title": "Claude Code hooks",
   "setupWizard.loadFailed": "Could not load the current state.",
   "setupWizard.next": "Next",

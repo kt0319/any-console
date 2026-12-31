@@ -37,7 +37,7 @@ import { useApi } from "../composables/useApi.ts";
 import { useModalView } from "../composables/useModalView.ts";
 import { getWithRetry } from "../utils/api-retry.ts";
 import { EP_SETUP_STATUS } from "../utils/endpoints.ts";
-import { SETUP_STEPS, type SetupStatus, type SetupStep, type SetupStepHandle } from "../utils/setup-steps.ts";
+import { SETUP_STEPS, isClaudeDetected, type SetupStatus, type SetupStep, type SetupStepHandle } from "../utils/setup-steps.ts";
 import SetupWorkspacesStep from "./SetupWorkspacesStep.vue";
 import SetupAgentsStep from "./SetupAgentsStep.vue";
 import SetupClaudeHooksStep from "./SetupClaudeHooksStep.vue";
@@ -69,9 +69,12 @@ const selectedPaths = ref<string[]>([]);
 const stepView = ref<SetupStepHandle | null>(null);
 const headingEl = ref<HTMLElement | null>(null);
 
-const step = computed(() => SETUP_STEPS[index.value]);
-const isLast = computed(() => !!onlyStep || index.value === SETUP_STEPS.length - 1);
-const progress = computed(() => ({ step: index.value + 1, total: SETUP_STEPS.length }));
+// claude が無いサーバでは、順に進むときにフックの画面を挟まない。
+const steps = computed(() => SETUP_STEPS.filter((name) =>
+  !!onlyStep || name !== "claudeHooks" || !status.value || isClaudeDetected(status.value)));
+const step = computed(() => steps.value[index.value]);
+const isLast = computed(() => !!onlyStep || index.value === steps.value.length - 1);
+const progress = computed(() => ({ step: index.value + 1, total: steps.value.length }));
 const hasChanges = computed(() => !!stepView.value?.hasChanges);
 const primaryLabel = computed(() => {
   if (saving.value) return t("common.saving");
