@@ -3,14 +3,15 @@
 //! これらのルートはまだ `build_router` に配線されていない（`/devices/*`・
 //! `/auth/check`・`/auth/logout` と同時に配線する設計判断 — 詳細は
 //! `server/src/pairing.rs` の module doc 参照）ため、テスト専用の Router を
-//! 直接組み立てる。サンドボックスに `tailscale` バイナリは無い前提のため、
-//! MagicDNS による URL 組み立て分岐は必ずスキップされ、netloc フォールバック
-//! へ落ちる。
+//! 直接組み立てる。`tailscale` は失敗する代役に差し替え、URL の組み立てを
+//! netloc フォールバックに固定する。
 
 mod common;
 
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+use std::sync::{Arc, Once};
 
 use axum::routing::{get, post};
 use axum::Router;
@@ -46,7 +47,23 @@ fn pairing_router(state: Arc<AppState>) -> Router {
         .with_state(state)
 }
 
+/// この機械の Tailscale の状態で、期待する URL が変わらないようにする。
+fn hide_host_tailscale() {
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        let bin_dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("no-tailscale");
+        std::fs::create_dir_all(&bin_dir).unwrap();
+        let fake = bin_dir.join("tailscale");
+        std::fs::write(&fake, "#!/bin/sh\nexit 1\n").unwrap();
+        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        let paths = std::iter::once(bin_dir).chain(std::env::split_paths(&path));
+        std::env::set_var("PATH", std::env::join_paths(paths).unwrap());
+    });
+}
+
 async fn spawn_front_with_token(token: &str) -> TestFront {
+    hide_host_tailscale();
     let dir = tempfile::tempdir().unwrap();
     let data_dir = dir.path().join("data");
     save_json_file(&data_dir.join("auth.json"), &json!({"token": token})).unwrap();
