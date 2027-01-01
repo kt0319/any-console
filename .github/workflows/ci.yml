@@ -4,7 +4,8 @@ name: CI
 
 # PR ブランチへの push は pull_request の 1 回だけ実行する（push は main のみ）。
 # release-please のリリースPRはスキップする（マージ後の main push で走るため）。
-# PR を開く前のブランチ push では CI は走らない。ドキュメントのみの変更もスキップする。
+# PR を開く前のブランチ push では CI は走らない。ドキュメントのみの変更は main への push だけスキップする
+# （PR は main の必須チェックが報告されないとマージできないため、常に実行する）。
 on:
   push:
     branches: [main]
@@ -14,10 +15,6 @@ on:
       - "*.md"
   pull_request:
     branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "site/**"
-      - "*.md"
   workflow_dispatch:
 
 # 同一 PR への連続 push では古い実行をキャンセルする（main は完走させる）

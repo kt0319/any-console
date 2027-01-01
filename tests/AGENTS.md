@@ -30,7 +30,7 @@ npm run test:stress    # ローカル専用ストレステスト（CI では実�
 
 ### CI とスモーク
 
-- CI は PR・main への push・workflow_dispatch で**全スペック**を実行する（`npm run test:e2e`）。`docs/**`・`site/**`・`*.md` のみの変更は `paths-ignore` でスキップされる。詳細は `.github/workflows/ci.yml` 冒頭コメント
+- CI は PR・main への push・workflow_dispatch で**全スペック**を実行する（`npm run test:e2e`）。`main` への push は、`docs/**`・`site/**`・`*.md` のみの変更なら `paths-ignore` でスキップされる。詳細は `.github/workflows/ci.yml` 冒頭コメント
 - スモークサブセット（`smoke` / `terminal` / `mobile` / `api-contract`）はローカルでの素早い確認用。認証・ターミナル・モバイル主要フロー・API ワイヤ契約という、壊れたら即死する経路を含む
 - スモークに spec を足す・外す時は `package.json` の `test:e2e:smoke` を更新する。パターンは `e2e/<name>.spec.js` 形式で書く（部分一致のため `terminal` だけだと `mobile-terminal` にも一致する）
 - `api-contract.spec.js` は UI を介さず request / WS で API ワイヤ契約（`detail` エラー形式・セキュリティヘッダ・静的配信キャッシュ規則・/auth/check /pair 応答形・WS 認証拒否・ログアウト）を検証する。実装を差し替える変更では、必ずこのスペックを差し替え前後の両方に通す
