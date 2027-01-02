@@ -4,11 +4,13 @@ name: CI
 
 # PR ブランチへの push は pull_request の 1 回だけ実行する（push は main のみ）。
 # release-please のリリースPRはスキップする（マージ後の main push で走るため）。
-# PR を開く前のブランチ push では CI は走らない。ドキュメントのみの変更は main への push だけスキップする
-# （PR は main の必須チェックが報告されないとマージできないため、常に実行する）。
+# PR を開く前のブランチ push では CI は走らない。ドキュメントのみの変更は、main への push では起動せず、
+# PR では changes ジョブの判定で各ジョブを飛ばす（PR で paths-ignore を使うと、必須チェックが報告されず
+# マージできない。if で飛ばしたジョブは成功として報告される）。
 on:
   push:
     branches: [main]
+    # 範囲を変えるときは、changes ジョブの判定も合わせる
     paths-ignore:
       - "docs/**"
       - "site/**"
@@ -23,8 +25,34 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # 判定できないときは docs_only が空のままになり、後続の !cancelled() により全ジョブが走る。
+  changes:
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.detect.outputs.docs_only }}
+    steps:
+      # PR のマージコミットと、比較元になるその親（base）まで取得する
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Detect docs-only changes
+        id: detect
+        run: |
+          if git rev-parse --verify --quiet 'HEAD^2' > /dev/null &&
+            git diff --quiet 'HEAD^1' HEAD -- . \
+              ':(exclude,glob)docs/**' ':(exclude,glob)site/**' ':(exclude,glob)*.md'; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "Docs-only change: skipping frontend, rust and e2e"
+          else
+            echo "Running all jobs"
+          fi
+
   frontend:
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -80,7 +108,8 @@ jobs:
           fail_ci_if_error: false
 
   rust:
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -107,7 +136,8 @@ jobs:
         run: cargo test
 
   e2e:
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

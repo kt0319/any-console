@@ -1,9 +1,6 @@
 //! `/workspaces/statuses/ws`（status_stream）の統合テスト。
 //!
-//! このエンドポイントはまだ `build_router` に配線されていない（producer
-//! 一式 — git_watch の FS 監視ループ・agent_watch のポーリングループ・dispatch の
-//! 直接配信化 — が揃うまでは配信元が無いため）。ここではテスト専用の Router を
-//! 直接組み立てて `status_stream::status_stream_ws` ハンドラを検証する。
+//! テスト専用の Router を直接組み立てて `status_stream::status_stream_ws` ハンドラを検証する。
 
 mod common;
 

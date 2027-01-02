@@ -667,7 +667,7 @@ async fn ws_connect_attach_write_read_and_lifecycle() {
     }
     let front = spawn_front().await;
 
-    // 事前にセッションを作成しておく（/run 相当。まだルート未配線のため直接呼ぶ）。
+    // 事前にセッションを作成しておく（/run 相当。テスト用の Router に /run は無いため直接呼ぶ）。
     let (session_id, _session_arc) = front
         .state
         .terminal_registry
