@@ -1,10 +1,7 @@
 //! `/auth/pairing/*` の統合テスト。
 //!
-//! これらのルートはまだ `build_router` に配線されていない（`/devices/*`・
-//! `/auth/check`・`/auth/logout` と同時に配線する設計判断 — 詳細は
-//! `server/src/pairing.rs` の module doc 参照）ため、テスト専用の Router を
-//! 直接組み立てる。`tailscale` は失敗する代役に差し替え、URL の組み立てを
-//! netloc フォールバックに固定する。
+//! テスト専用の Router を直接組み立てる。`tailscale` は失敗する代役に差し替え、
+//! URL の組み立てを netloc フォールバックに固定する。
 
 mod common;
 
