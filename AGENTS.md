@@ -107,4 +107,4 @@ CHANGELOG は release-please が `type:` から自動生成する。英語タイ
 | `docs/IPHONE_QUICKSTART.md` | iPhone からの利用手順（Tailscale 経由の接続・ホーム画面追加・プッシュ通知） |
 | `site/` | 公式サイト（静的 HTML。`.github/workflows/pages.yml` が GitHub Pages へ公開） |
 | `package.json` / `server/Cargo.toml` | 依存関係（ランタイム・開発） |
-| `.github/workflows/ci.yml` | CI（codecov 連携。`main` への push は `docs/**`・`site/**`・`*.md` のみの変更をスキップ） |
+| `.github/workflows/ci.yml` | CI（codecov 連携。`docs/**`・`site/**`・`*.md` のみの変更は、PR でも `main` への push でもテストをスキップ） |
