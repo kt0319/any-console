@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.1](https://github.com/kt0319/any-console/compare/v0.27.0...v0.27.1) (2027-01-02)
+
+
+### Documentation
+
+* PR は Codex のレビュー結果を待ってからマージするルールを追加する ([9cc5227](https://github.com/kt0319/any-console/commit/9cc5227fd7328e47ede829c38988c4b35ca1aeaa))
+
+
+### Tests
+
+* ペアリングのテストが手元の Tailscale の状態に左右されないようにする ([a630c16](https://github.com/kt0319/any-console/commit/a630c160b30c2d42ddb0cf5cb0e82374e9b19bcf))
+
+
+### CI
+
+* ドキュメントだけの PR では、必須チェックを止めずに重いジョブを飛ばす ([#242](https://github.com/kt0319/any-console/issues/242)) ([d53c2c7](https://github.com/kt0319/any-console/commit/d53c2c7a66aa86e4bd59ce4ff0841a6039677cee))
+* ドキュメントだけの PR でも CI を実行し、必須チェックで止まらないようにする ([1e16fbe](https://github.com/kt0319/any-console/commit/1e16fbebfbc70efc958f7a41d603d3d6be186fa7))
+
+
+### Dependencies
+
+* Bump the cargo-minor-patch group in /server with 2 updates ([#239](https://github.com/kt0319/any-console/issues/239)) ([a20af62](https://github.com/kt0319/any-console/commit/a20af6241fb8d169b831cc661fbf586750e5d6e2))
+* Bump the npm-minor-patch group with 2 updates ([#240](https://github.com/kt0319/any-console/issues/240)) ([6cbc292](https://github.com/kt0319/any-console/commit/6cbc292c4d971149db6b4adb56a7aa410d8773b9))
+
 ## [0.27.0](https://github.com/kt0319/any-console/compare/v0.26.0...v0.27.0) (2026-12-31)
 
 
